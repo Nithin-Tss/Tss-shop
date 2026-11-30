@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { sanitizeHtml } from "@/components/RichTextEditor";
-import { getBlogPostBySlug, getBlogPosts } from "@/lib/blogPosts";
 import {
   fetchPublicBlogCategories,
   fetchPublicBlogPostBySlug,
@@ -45,108 +44,95 @@ function BlogCardSkeleton() {
 export default function Blog() {
   const { slug } = useParams();
 
-  const staticDetail = slug ? getBlogPostBySlug(slug) : null;
+  // Detail view state: strictly dynamic, no static pre-hydration or static fallbacks
+  const [detailPost, setDetailPost] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(slug));
+  const [detailNotFound, setDetailNotFound] = useState(false);
+  const [detailError, setDetailError] = useState(null);
 
-  // Detail view state: pre-hydrate with static article if available
-  const [detailPost, setDetailPost] = useState(() => staticDetail);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailNotFound, setDetailNotFound] = useState(() => (slug ? !staticDetail : false));
-  const [detailIsStatic, setDetailIsStatic] = useState(() => !!staticDetail);
-
-  // List view state: pre-hydrate with static posts so there is no layout shift or sync test failure
-  const [posts, setPosts] = useState(() => getBlogPosts());
-  const [listLoading, setListLoading] = useState(false);
-  const [isDynamic, setIsDynamic] = useState(false);
-  const [categories, setCategories] = useState(() => [
-    "All",
-    ...new Set(getBlogPosts().map((p) => p.category)),
-  ]);
+  // List view state: strictly dynamic from API
+  const [posts, setPosts] = useState([]);
+  const [listLoading, setListLoading] = useState(!slug);
+  const [listError, setListError] = useState(null);
+  const [categories, setCategories] = useState(["All"]);
   const [selectedCategory, setSelectedCategory] = useState("All");
 
   // Load article detail when slug is present
-  useEffect(() => {
+  const loadPost = useCallback(async () => {
     if (!slug) return;
-    let isMounted = true;
+    setDetailLoading(true);
+    setDetailNotFound(false);
+    setDetailError(null);
 
-    async function loadPost() {
-      // First attempt to fetch from dynamic platform API
-      const res = await fetchPublicBlogPostBySlug(slug);
-      if (!isMounted) return;
+    const res = await fetchPublicBlogPostBySlug(slug);
 
-      if (res.ok && res.data) {
-        setDetailPost(res.data);
-        setDetailIsStatic(false);
-        setDetailNotFound(false);
-        setDetailLoading(false);
-        return;
+    if (res?.ok && res.data) {
+      setDetailPost(res.data);
+      setDetailNotFound(false);
+      setDetailError(null);
+    } else {
+      setDetailPost(null);
+      const errMsg = res?.error || "";
+      const is404 =
+        res?.status === 404 ||
+        errMsg.toLowerCase().includes("not found") ||
+        errMsg.includes("404") ||
+        res?.data?.detail?.toLowerCase().includes("not found");
+      if (is404) {
+        setDetailNotFound(true);
+      } else {
+        setDetailError(errMsg || "Failed to load article. Please try again.");
       }
-
-      // If dynamic API call failed or returned 404, check static archive fallback
-      const fallbackPost = getBlogPostBySlug(slug);
-      if (fallbackPost) {
-        setDetailPost(fallbackPost);
-        setDetailIsStatic(true);
-        setDetailNotFound(false);
-        setDetailLoading(false);
-        return;
-      }
-
-      // Neither found
-      setDetailNotFound(true);
-      setDetailLoading(false);
     }
 
-    loadPost();
-
-    return () => {
-      isMounted = false;
-    };
+    setDetailLoading(false);
   }, [slug]);
 
-  // Load articles list and categories when on /blog
   useEffect(() => {
+    if (!slug) {
+      setDetailPost(null);
+      setDetailLoading(false);
+      setDetailNotFound(false);
+      setDetailError(null);
+      return;
+    }
+    loadPost();
+  }, [slug, loadPost]);
+
+  // Load articles list and categories when on /blog
+  const loadList = useCallback(async () => {
     if (slug) return;
-    let isMounted = true;
+    setListLoading(true);
+    setListError(null);
 
-    async function loadList() {
-      const [postsRes, catRes] = await Promise.all([
-        fetchPublicBlogPosts({
-          category: selectedCategory !== "All" ? selectedCategory : undefined,
-        }),
-        fetchPublicBlogCategories(),
-      ]);
+    const [postsRes, catRes] = await Promise.all([
+      fetchPublicBlogPosts({
+        category: selectedCategory !== "All" ? selectedCategory : undefined,
+      }),
+      fetchPublicBlogCategories(),
+    ]);
 
-      if (!isMounted) return;
-
-      if (postsRes.ok && postsRes.data) {
-        const livePosts = postsRes.data.posts || postsRes.data.results || [];
-        setPosts(livePosts);
-        setIsDynamic(true);
-      } else {
-        // Fallback to static articles
-        const staticList = getBlogPosts();
-        const filtered =
-          selectedCategory === "All"
-            ? staticList
-            : staticList.filter((p) => p.category.toLowerCase() === selectedCategory.toLowerCase());
-        setPosts(filtered);
-        setIsDynamic(false);
-      }
-
-      if (catRes.ok && catRes.data?.categories?.length) {
-        const unique = ["All", ...new Set(catRes.data.categories)];
-        setCategories(unique);
-      }
-
-      setListLoading(false);
+    if (postsRes?.ok && postsRes.data) {
+      const livePosts = postsRes.data.posts || postsRes.data.results || [];
+      setPosts(livePosts);
+      setListError(null);
+    } else {
+      setPosts([]);
+      setListError(postsRes?.error || "Failed to load blog articles. Please try again.");
     }
 
-    loadList();
+    if (catRes?.ok && catRes.data?.categories?.length) {
+      const unique = ["All", ...new Set(catRes.data.categories)];
+      setCategories(unique);
+    }
 
-    return () => {
-      isMounted = false;
-    };
+    setListLoading(false);
   }, [slug, selectedCategory]);
+
+  useEffect(() => {
+    if (slug) return;
+    loadList();
+  }, [slug, loadList]);
 
   // Render Article Detail View
   if (slug) {
@@ -173,6 +159,39 @@ export default function Blog() {
       );
     }
 
+    if (detailError) {
+      return (
+        <main className="min-h-screen bg-gray-50">
+          <section className="bg-[#111827] px-6 py-20 text-white">
+            <div className="mx-auto max-w-6xl">
+              <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-violet-600">
+                TSS Shop Blog
+              </p>
+              <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
+                Failed to load article
+              </h1>
+              <p className="mt-6 max-w-2xl text-lg leading-8 text-gray-300">{detailError}</p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <button
+                  type="button"
+                  onClick={loadPost}
+                  className="rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
+                >
+                  Retry
+                </button>
+                <Link
+                  to="/blog"
+                  className="inline-block rounded-xl border border-gray-700 bg-gray-800 px-6 py-3 text-sm font-semibold text-white transition hover:bg-gray-700"
+                >
+                  ← Back to TSS Shop Blog
+                </Link>
+              </div>
+            </div>
+          </section>
+        </main>
+      );
+    }
+
     if (detailNotFound || !detailPost) {
       return (
         <main className="min-h-screen bg-gray-50">
@@ -183,7 +202,7 @@ export default function Blog() {
               </p>
               <h1 className="text-4xl font-bold tracking-tight md:text-6xl">Article not found</h1>
               <p className="mt-6 max-w-2xl text-lg leading-8 text-gray-300">
-                The article you are looking for does not exist in our static archive.
+                The article you are looking for does not exist or has been removed.
               </p>
               <div className="mt-8">
                 <Link
@@ -218,17 +237,10 @@ export default function Blog() {
               <span className="text-sm font-semibold uppercase tracking-widest text-violet-400">
                 {detailPost.category}
               </span>
-              {detailIsStatic ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-800/60 bg-violet-950/70 px-2.5 py-0.5 text-xs font-medium text-violet-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
-                  Static article
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/60 bg-emerald-950/70 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  Live article
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/60 bg-emerald-950/70 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Live article
+              </span>
             </div>
 
             <h1 className="mt-3 text-3xl font-bold tracking-tight md:text-5xl">
@@ -336,17 +348,10 @@ export default function Blog() {
               <h2 className="mt-2 text-3xl font-bold text-gray-900">From the TSS Shop team</h2>
             </div>
 
-            {isDynamic ? (
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                Live platform articles
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-violet-600" />
-                Static articles · CMS in development
-              </div>
-            )}
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              Live platform articles
+            </div>
           </div>
 
           {/* Categories bar */}
@@ -370,10 +375,22 @@ export default function Blog() {
           )}
 
           {listLoading ? (
-            <div className="grid gap-8 md:grid-cols-3">
+            <div data-testid="blog-loading-skeletons" className="grid gap-8 md:grid-cols-3">
               <BlogCardSkeleton />
               <BlogCardSkeleton />
               <BlogCardSkeleton />
+            </div>
+          ) : listError ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-12 text-center">
+              <p className="text-base font-semibold text-red-900">Failed to load articles</p>
+              <p className="mt-1 text-sm text-red-600">{listError}</p>
+              <button
+                type="button"
+                onClick={loadList}
+                className="mt-4 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+              >
+                Retry
+              </button>
             </div>
           ) : posts.length === 0 ? (
             <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center">
