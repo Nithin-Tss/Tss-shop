@@ -6,7 +6,8 @@ import prettier from "eslint-config-prettier";
 
 export default [
   { ignores: ["dist", "node_modules"] },
-  { settings: { react: { version: "detect" } } },
+  // Explicit version: eslint-plugin-react's "detect" calls context.getFilename(), removed in ESLint 10
+  { settings: { react: { version: "19.3" } } },
   js.configs.recommended,
   react.configs.flat.recommended,
   react.configs.flat["jsx-runtime"],

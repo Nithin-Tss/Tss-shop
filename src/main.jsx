@@ -11,7 +11,7 @@ initLanguage();
 // Reload once to get the new ones (not again within a minute, so a real outage can't loop).
 window.addEventListener("vite:preloadError", (event) => {
   const key = "tss-reloaded-for-new-version";
-  let last = 0;
+  let last;
   try {
     last = Number(sessionStorage.getItem(key)) || 0;
     if (Date.now() - last < 60000) return;

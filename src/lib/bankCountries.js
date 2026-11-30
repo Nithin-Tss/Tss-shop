@@ -1075,7 +1075,7 @@ export function mapBankDetailsToApiPayload(
   const rawBank = String(formData.bank_name || "").trim();
   const rawBranch = String(formData.bank_branch || "").trim();
 
-  let bank = "";
+  let bank;
   if (rawBank && rawBranch) {
     bank = `${rawBank} (${rawBranch})`;
   } else if (rawBank) {
@@ -1095,8 +1095,8 @@ export function mapBankDetailsToApiPayload(
     .trim()
     .toUpperCase();
 
-  let accountNumber = "";
-  let routingCode = "";
+  let accountNumber;
+  let routingCode;
 
   if (config.isIban || config.formType === "SEPA" || config.formType === "IBAN") {
     accountNumber = String(formData.iban || "")
