@@ -125,10 +125,11 @@ function getDiscountStatus(discount) {
   return "active";
 }
 
-function StatusCell({ status }) {
+function StatusCell({ discount, status, canManage, isUpdating, onToggleStatus }) {
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
   const containerRef = useRef(null);
+  const isActive = discount?.is_active !== false;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -152,9 +153,16 @@ function StatusCell({ status }) {
         const parentRect = scrollParent.getBoundingClientRect();
         spaceBelowParent = parentRect.bottom - rect.bottom;
       }
-      setOpenUpward(spaceBelowViewport < 160 || spaceBelowParent < 110);
+      setOpenUpward(spaceBelowViewport < 190 || spaceBelowParent < 140);
     }
     setIsOpen((prev) => !prev);
+  };
+
+  const handleToggleStatusClick = async (e) => {
+    e.stopPropagation();
+    if (!canManage || isUpdating) return;
+    await onToggleStatus?.(discount.id, !isActive);
+    setIsOpen(false);
   };
 
   return (
@@ -165,7 +173,7 @@ function StatusCell({ status }) {
         className="inline-flex items-center gap-1.5 cursor-pointer group select-none text-left whitespace-nowrap"
         aria-expanded={isOpen}
         aria-haspopup="true"
-        title="View sales channels"
+        title="Status options"
       >
         {status === "active" && (
           <span className="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-ink shadow-2xs group-hover:bg-slate-200 transition-colors">
@@ -194,6 +202,23 @@ function StatusCell({ status }) {
           }`}
           onClick={(e) => e.stopPropagation()}
         >
+          <div className="text-[13px] font-medium text-slate-600 mb-2">Status</div>
+          <button
+            type="button"
+            onClick={handleToggleStatusClick}
+            disabled={!canManage || isUpdating}
+            title={!canManage ? "You don't have permission to change discount status" : undefined}
+            className={`w-full rounded-lg px-2.5 py-1.5 text-left text-sm font-medium transition ${
+              !canManage || isUpdating
+                ? "text-slate-400 cursor-not-allowed"
+                : "text-ink hover:bg-slate-100 cursor-pointer"
+            }`}
+          >
+            {isUpdating ? "Updating..." : isActive ? "Deactivate" : "Activate"}
+          </button>
+
+          <div className="my-3 border-t border-slate-100" />
+
           <div className="text-[13px] font-medium text-slate-600 mb-2.5">Sales channels</div>
           <div className="flex items-center gap-2.5">
             <span
@@ -209,10 +234,18 @@ function StatusCell({ status }) {
   );
 }
 
-function renderColumnCell(colId, discount, status, isCode) {
+function renderColumnCell(colId, discount, status, isCode, statusControls) {
   switch (colId) {
     case "status":
-      return <StatusCell status={status} discount={discount} />;
+      return (
+        <StatusCell
+          status={status}
+          discount={discount}
+          canManage={statusControls?.canManage}
+          isUpdating={statusControls?.updatingId === discount.id}
+          onToggleStatus={statusControls?.onToggleStatus}
+        />
+      );
     case "method":
       return <div className="text-slate-600 truncate">{isCode ? "Code" : "Automatic"}</div>;
     case "eligibility":
@@ -294,6 +327,7 @@ export default function DiscountsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [isBulkLoading, setIsBulkLoading] = useState(false);
+  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const [tagModalMode, setTagModalMode] = useState(null); // 'add' | 'remove' | null
   const [tagInput, setTagInput] = useState("");
   const [toastMessage, setToastMessage] = useState(null);
@@ -388,21 +422,49 @@ export default function DiscountsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleColumns, columnList, sortKey, sortDirection]);
 
+  // Re-fetches the list from the server, so the status shown stays correct after a page refresh
+  const fetchDiscounts = async () => {
+    const res = await apiGet("/api/v1/discounts/");
+    if (res.ok && Array.isArray(res.data?.results || res.data)) {
+      setDiscounts(res.data?.results || res.data);
+    }
+    return res;
+  };
+
   useEffect(() => {
     let active = true;
-    const fetchDiscounts = async () => {
+    (async () => {
       setLoading(true);
       const res = await apiGet("/api/v1/discounts/");
       if (active && res.ok && Array.isArray(res.data?.results || res.data)) {
         setDiscounts(res.data?.results || res.data);
       }
       if (active) setLoading(false);
-    };
-    fetchDiscounts();
+    })();
     return () => {
       active = false;
     };
   }, []);
+
+  const handleToggleDiscountStatus = async (id, nextActive) => {
+    if (!canManage || statusUpdatingId) return;
+    setStatusUpdatingId(id);
+    try {
+      const res = await apiPatch(`/api/v1/discounts/${id}/`, { is_active: nextActive });
+      if (res.ok) {
+        await fetchDiscounts();
+        showToast(nextActive ? "Discount activated." : "Discount deactivated.");
+      } else {
+        showToast(
+          res.formError || "Failed to update discount status. You may not have permission."
+        );
+      }
+    } catch {
+      showToast("Failed to update discount status.");
+    } finally {
+      setStatusUpdatingId(null);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -570,65 +632,88 @@ export default function DiscountsPage() {
   };
 
   const handleBulkActivate = async () => {
-    if (selectedIds.size === 0 || isBulkLoading) return;
+    if (selectedIds.size === 0 || isBulkLoading || !canManage) return;
     setIsBulkLoading(true);
     try {
       const idsToUpdate = Array.from(selectedIds);
       const results = await Promise.all(
         idsToUpdate.map(async (id) => {
           const res = await apiPatch(`/api/v1/discounts/${id}/`, { is_active: true });
-          return { id, ok: res.ok };
+          return { id, ok: res.ok, error: res.formError };
         })
       );
-      const successfulIds = new Set(results.filter((r) => r.ok).map((r) => r.id));
-      if (successfulIds.size > 0) {
-        setDiscounts((prev) =>
-          prev.map((d) => (successfulIds.has(d.id) ? { ...d, is_active: true } : d))
+      const successCount = results.filter((r) => r.ok).length;
+      const failCount = results.length - successCount;
+      if (successCount > 0) await fetchDiscounts();
+
+      if (failCount === 0) {
+        showToast(`Activated ${successCount} discount${successCount > 1 ? "s" : ""}.`);
+      } else if (successCount === 0) {
+        showToast(
+          results.find((r) => r.error)?.error ||
+            "Failed to activate discounts. You may not have permission."
+        );
+      } else {
+        showToast(
+          `Activated ${successCount}, failed to activate ${failCount} discount${failCount > 1 ? "s" : ""}.`
         );
       }
     } catch (err) {
       console.error("Failed to activate discounts:", err);
+      showToast("Failed to activate discounts.");
     } finally {
       setIsBulkLoading(false);
     }
   };
 
   const handleBulkDeactivate = async () => {
-    if (selectedIds.size === 0 || isBulkLoading) return;
+    if (selectedIds.size === 0 || isBulkLoading || !canManage) return;
     setIsBulkLoading(true);
     try {
       const idsToUpdate = Array.from(selectedIds);
       const results = await Promise.all(
         idsToUpdate.map(async (id) => {
           const res = await apiPatch(`/api/v1/discounts/${id}/`, { is_active: false });
-          return { id, ok: res.ok };
+          return { id, ok: res.ok, error: res.formError };
         })
       );
-      const successfulIds = new Set(results.filter((r) => r.ok).map((r) => r.id));
-      if (successfulIds.size > 0) {
-        setDiscounts((prev) =>
-          prev.map((d) => (successfulIds.has(d.id) ? { ...d, is_active: false } : d))
+      const successCount = results.filter((r) => r.ok).length;
+      const failCount = results.length - successCount;
+      if (successCount > 0) await fetchDiscounts();
+
+      if (failCount === 0) {
+        showToast(`Deactivated ${successCount} discount${successCount > 1 ? "s" : ""}.`);
+      } else if (successCount === 0) {
+        showToast(
+          results.find((r) => r.error)?.error ||
+            "Failed to deactivate discounts. You may not have permission."
+        );
+      } else {
+        showToast(
+          `Deactivated ${successCount}, failed to deactivate ${failCount} discount${failCount > 1 ? "s" : ""}.`
         );
       }
     } catch (err) {
       console.error("Failed to deactivate discounts:", err);
+      showToast("Failed to deactivate discounts.");
     } finally {
       setIsBulkLoading(false);
     }
   };
 
   const handleConfirmBulkDelete = async () => {
-    if (selectedIds.size === 0 || isBulkLoading) return;
+    if (selectedIds.size === 0 || isBulkLoading || !canManage) return;
     setIsBulkLoading(true);
     try {
       const idsToDelete = Array.from(selectedIds);
       const results = await Promise.all(
         idsToDelete.map(async (id) => {
           const res = await apiDelete(`/api/v1/discounts/${id}/`);
-          return { id, ok: res.ok };
+          return { id, ok: res.ok, error: res.error };
         })
       );
       const successfulIds = new Set(results.filter((r) => r.ok).map((r) => r.id));
+      const failCount = results.length - successfulIds.size;
       if (successfulIds.size > 0) {
         setDiscounts((prev) => prev.filter((d) => !successfulIds.has(d.id)));
         setSelectedIds((prev) => {
@@ -638,8 +723,22 @@ export default function DiscountsPage() {
         });
       }
       setIsDeleteModalOpen(false);
+
+      if (failCount === 0) {
+        showToast(`Deleted ${successfulIds.size} discount${successfulIds.size > 1 ? "s" : ""}.`);
+      } else if (successfulIds.size === 0) {
+        showToast(
+          results.find((r) => r.error)?.error ||
+            "Failed to delete discounts. You may not have permission."
+        );
+      } else {
+        showToast(
+          `Deleted ${successfulIds.size}, failed to delete ${failCount} discount${failCount > 1 ? "s" : ""}.`
+        );
+      }
     } catch (err) {
       console.error("Failed to delete discounts:", err);
+      showToast("Failed to delete discounts.");
     } finally {
       setIsBulkLoading(false);
     }
@@ -1093,9 +1192,12 @@ export default function DiscountsPage() {
                       {/* Activate Discounts Button */}
                       <button
                         type="button"
-                        disabled={isBulkLoading}
+                        disabled={isBulkLoading || !canManage}
                         onClick={handleBulkActivate}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                        title={
+                          !canManage ? "You don't have permission to activate discounts" : undefined
+                        }
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         Activate discounts
                       </button>
@@ -1103,9 +1205,14 @@ export default function DiscountsPage() {
                       {/* Deactivate Discounts Button */}
                       <button
                         type="button"
-                        disabled={isBulkLoading}
+                        disabled={isBulkLoading || !canManage}
                         onClick={handleBulkDeactivate}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                        title={
+                          !canManage
+                            ? "You don't have permission to deactivate discounts"
+                            : undefined
+                        }
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         Deactivate discounts
                       </button>
@@ -1177,11 +1284,22 @@ export default function DiscountsPage() {
 
                             <button
                               type="button"
+                              disabled={!canManage}
+                              title={
+                                !canManage
+                                  ? "You don't have permission to delete discounts"
+                                  : undefined
+                              }
                               onClick={() => {
+                                if (!canManage) return;
                                 setIsMoreActionsOpen(false);
                                 setIsDeleteModalOpen(true);
                               }}
-                              className="flex w-full items-center px-4 py-2 text-sm text-left text-red-600 hover:bg-red-50 transition cursor-pointer"
+                              className={`flex w-full items-center px-4 py-2 text-sm text-left transition ${
+                                canManage
+                                  ? "text-red-600 hover:bg-red-50 cursor-pointer"
+                                  : "text-slate-300 cursor-not-allowed"
+                              }`}
                             >
                               Delete discounts
                             </button>
@@ -1296,7 +1414,11 @@ export default function DiscountsPage() {
                             </div>
                             {activeColumns.map((col) => (
                               <div key={col.id} className="min-w-0">
-                                {renderColumnCell(col.id, discount, status, isCode)}
+                                {renderColumnCell(col.id, discount, status, isCode, {
+                                  canManage,
+                                  updatingId: statusUpdatingId,
+                                  onToggleStatus: handleToggleDiscountStatus,
+                                })}
                               </div>
                             ))}
                           </div>
@@ -1426,6 +1548,7 @@ export default function DiscountsPage() {
       <ExportDiscountsModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
+        onExportSuccess={showToast}
         discounts={discounts}
         paginatedDiscounts={paginatedDiscounts}
         filteredDiscounts={filteredDiscounts}
