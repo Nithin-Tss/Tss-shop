@@ -1,61 +1,99 @@
 import { useState } from "react";
-import { Reveal, spotlight, useCountUp, useInView } from "./hooks";
 
-function AssistantTile() {
+/* The assistant proposes a change as an order ticket; the merchant approves it, or hands off to a person. */
+function AssistantDemo() {
   const [state, setState] = useState("pending");
+  const replay = (
+    <button type="button" className="text-btn" onClick={() => setState("pending")}>
+      Replay
+    </button>
+  );
   return (
-    <div className="lp-chat">
-      <div className="me">Restock the Autumn collection and rewrite the coat page.</div>
-      <div className="ai">
+    <div className="chat" aria-live="polite">
+      <p className="msg me">Restock the Autumn collection and rewrite the coat page.</p>
+      <p className="msg ai">
+        <span className="who">
+          <span className="mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z" />
+            </svg>
+          </span>
+          Assistant
+        </span>
+        I can raise stock on 12 items and draft a new description. Apply these changes?
+      </p>
+      <div className={`proposal ${state}`}>
+        <div className="head">
+          <b>Proposed changes</b>
+          <span className={`status ${state}`}>
+            {state === "pending" && "Awaiting approval"}
+            {state === "approved" && "Applied"}
+            {state === "declined" && "No changes made"}
+            {state === "human" && "With support"}
+          </span>
+        </div>
+        <ul>
+          <li>
+            <span>Raise stock on 12 items in Autumn</span>
+            <span className="qty" data-numeric>
+              +12
+            </span>
+          </li>
+          <li>
+            <span>Draft a new description for the Wool coat</span>
+            <span className="qty">Draft</span>
+          </li>
+        </ul>
         {state === "pending" && (
-          <>
-            I can raise stock on 12 items and draft a new description. Apply these changes?
-            <br />
-            <button type="button" onClick={() => setState("approved")}>
+          <div className="buttons">
+            <button type="button" className="ticket ticket-sm" onClick={() => setState("approved")}>
               Approve
             </button>
-            <button type="button" className="no" onClick={() => setState("declined")}>
+            <button type="button" className="text-btn" onClick={() => setState("declined")}>
               Decline
             </button>
-          </>
+            <button type="button" className="text-btn human" onClick={() => setState("human")}>
+              Talk to a human
+            </button>
+          </div>
         )}
         {state === "approved" && (
-          <>
-            Done. Stock updated and the draft is saved.{" "}
-            <button type="button" className="no" onClick={() => setState("pending")}>
-              Replay
-            </button>
-          </>
+          <p className="note">
+            Done. Stock updated and the draft is saved. {replay}
+          </p>
         )}
-        {state === "declined" && (
-          <>
-            No changes made.{" "}
-            <button type="button" className="no" onClick={() => setState("pending")}>
-              Replay
-            </button>
-          </>
+        {state === "declined" && <p className="note">Nothing was changed. {replay}</p>}
+        {state === "human" && (
+          <p className="note">
+            A support ticket is open with a summary and this chat attached. The reply comes back
+            here and by email. {replay}
+          </p>
         )}
       </div>
     </div>
   );
 }
 
-function StockTile() {
+/* Stock levels as crates that empty with every order */
+function StockCrates() {
   const [lvl, setLvl] = useState([72, 41, 88]);
   const names = ["Coats", "Boots", "Bags"];
   return (
-    <div className="lp-stock">
-      {lvl.map((v, i) => (
-        <div className="row" key={names[i]}>
-          <span>{names[i]}</span>
-          <div className="meter">
-            <i style={{ width: `${v}%` }} />
+    <div className="crates">
+      <div className="row">
+        {lvl.map((v, i) => (
+          <div className={`crate ${v < 25 ? "low" : ""}`} key={names[i]}>
+            <div className="fill" style={{ "--v": `${v}%` }} />
+            <span className="count" data-numeric>
+              {v}
+            </span>
+            <span className="name">{names[i]}</span>
           </div>
-          <span style={{ width: 32, textAlign: "right" }}>{v}</span>
-        </div>
-      ))}
+        ))}
+      </div>
       <button
         type="button"
+        className="text-btn on-dark"
         onClick={() =>
           setLvl((l) =>
             l.map((v) => Math.max(8, Math.min(98, v + Math.round((Math.random() - 0.55) * 40))))
@@ -68,32 +106,19 @@ function StockTile() {
   );
 }
 
-function ReportTile() {
+function ReportChalk() {
   return (
-    <svg className="lp-spark" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="lp-g" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#B08D57" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#B08D57" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M0 70 C30 60 45 66 70 50 S120 52 150 36 S210 40 240 20 S280 14 300 8 V90 H0Z"
-        fill="url(#lp-g)"
-      />
+    <svg className="chalk-line" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true">
+      <path className="axis" d="M2 88 H298" />
       <path
         className="line"
         d="M0 70 C30 60 45 66 70 50 S120 52 150 36 S210 40 240 20 S280 14 300 8"
-        fill="none"
-        stroke="#B08D57"
-        strokeWidth="2.5"
-        strokeLinecap="round"
       />
     </svg>
   );
 }
 
-function RolesTile() {
+function RoleKeys() {
   const [perms, setPerms] = useState({ orders: true, products: true, reports: false, keys: false });
   const labels = {
     orders: "Manage orders",
@@ -102,7 +127,7 @@ function RolesTile() {
     keys: "Issue API keys",
   };
   return (
-    <div className="lp-keys">
+    <div className="keys">
       {Object.entries(labels).map(([k, label]) => (
         <label key={k}>
           {label}
@@ -111,98 +136,81 @@ function RolesTile() {
             checked={perms[k]}
             onChange={() => setPerms((p) => ({ ...p, [k]: !p[k] }))}
           />
-          <span className="lp-switch" />
+          <span className="switch" aria-hidden="true" />
         </label>
       ))}
     </div>
   );
 }
 
-function Stat({ to, suffix = "", label, start }) {
-  const v = useCountUp(to, start);
+function Ticket({ value, label, tilt }) {
   return (
-    <div>
-      <b>
-        {Math.round(v)}
-        {suffix}
-      </b>
-      <span>{label}</span>
-    </div>
+    <li style={{ "--r": tilt }}>
+      <span className="price-ticket">
+        <b data-numeric>{value}</b>
+        <span>{label}</span>
+      </span>
+    </li>
   );
 }
 
 export default function LandingDark() {
-  const [statsRef, seen] = useInView({ threshold: 0.4 });
   return (
-    <section className="lp-dark lp-section" id="pricing" style={{ marginTop: 0 }}>
+    <section className="lp-counter" id="pricing">
       <div className="wrap">
-        <Reveal className="lp-head split">
-          <div style={{ display: "grid", gap: 18 }}>
-            <span className="eyebrow">Under the hood</span>
-            <h2 className="serif">
-              The unglamorous parts, done <em>properly.</em>
-            </h2>
+        <div className="act">
+          <div className="act-copy">
+            <h2 className="display">Assistant that edits, not just chats</h2>
+            <p>
+              Ask it to restock a collection or rewrite a product page. It proposes the change; you
+              approve it. When it can&apos;t help, one tap hands the chat to a person.
+            </p>
           </div>
+          <div className="counter-top">
+            <AssistantDemo />
+          </div>
+        </div>
+
+        <div className="shelf-head">
+          <h2 className="display">The unglamorous parts, done properly.</h2>
           <p>Try the controls. This is how the real thing behaves.</p>
-        </Reveal>
-
-        <div className="lp-bento">
-          <Reveal className="lp-tile c1" onMouseMove={spotlight}>
-            <div>
-              <h3>Assistant that edits, not just chats</h3>
-              <p>
-                Ask it to restock a collection or rewrite a product page. It proposes the change;
-                you approve it.
-              </p>
-            </div>
-            <div className="vis">
-              <AssistantTile />
-            </div>
-          </Reveal>
-          <Reveal delay={100} className="lp-tile c2" onMouseMove={spotlight}>
-            <div>
-              <h3>Inventory you can trust</h3>
-              <p>
-                Counts move with every order, return and transfer, with an audit trail behind each
-                number.
-              </p>
-            </div>
-            <div className="vis">
-              <StockTile />
-            </div>
-          </Reveal>
-          <Reveal className="lp-tile c3" onMouseMove={spotlight}>
-            <div>
-              <h3>Reports without exporting</h3>
-              <p>
-                Sales, customers and abandoned checkouts in one place, filterable down to a single
-                product.
-              </p>
-            </div>
-            <div className="vis">
-              <ReportTile />
-            </div>
-          </Reveal>
-          <Reveal delay={100} className="lp-tile c4" onMouseMove={spotlight}>
-            <div>
-              <h3>Roles and keys</h3>
-              <p>
-                Give staff exactly the access they need. Issue API keys that can be revoked in one
-                click.
-              </p>
-            </div>
-            <div className="vis">
-              <RolesTile />
-            </div>
-          </Reveal>
         </div>
 
-        <div className="lp-stats" ref={statsRef}>
-          <Stat start={seen} to={14} label="days free to try" />
-          <Stat start={seen} to={0} label="credit cards needed" />
-          <Stat start={seen} to={5} label="trade-specific themes" />
-          <Stat start={seen} to={100} suffix="%" label="of template code is editable" />
+        <div className="shelf">
+          <article className="board small-board stock">
+            <h3>Inventory you can trust</h3>
+            <p>
+              Counts move with every order, return and transfer, with an audit trail behind each
+              number.
+            </p>
+            <StockCrates />
+          </article>
+
+          <article className="board small-board report">
+            <h3>Reports without exporting</h3>
+            <p>
+              Sales, customers and abandoned checkouts in one place, filterable down to a single
+              product.
+            </p>
+            <ReportChalk />
+          </article>
+
+          <article className="keyring">
+            <h3>Roles and keys</h3>
+            <p>
+              Give staff exactly the access they need. Issue API keys that can be revoked in one
+              click.
+            </p>
+            <RoleKeys />
+          </article>
         </div>
+
+        <ul className="string" aria-label="At a glance">
+          <Ticket value="14" label="days free to try" tilt="-3deg" />
+          <Ticket value="0" label="credit cards needed" tilt="2deg" />
+          <Ticket value="5" label="trade-specific themes" tilt="-1.5deg" />
+          <Ticket value="100%" label="of template code is editable" tilt="2.5deg" />
+        </ul>
       </div>
     </section>
   );

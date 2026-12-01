@@ -1,163 +1,147 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ONBOARDING_PATH, STORES_PATH, useSession } from "@/lib/auth";
-import { reducedMotion, useCountUp } from "./hooks";
+import { reducedMotion } from "./hooks";
 import Icon from "./Icon";
 
-const RANGES = {
-  "7D": { total: 6420, delta: "+8.1%", bars: [42, 55, 38, 64, 72, 58, 90] },
-  "30D": { total: 18240, delta: "+12.4%", bars: [38, 52, 44, 61, 57, 74, 68, 88, 79, 96] },
-  "90D": { total: 51870, delta: "+21.7%", bars: [30, 36, 41, 39, 52, 58, 64, 71, 69, 83, 90, 97] },
-};
+/* Sample day at a demo stall: what is on the board when the page loads */
+const OPENING = { total: 1284, count: 23 };
 
 const PEOPLE = [
-  ["Amara Okafor", "#4821", 184, "Paid", "#F5F0E6"],
-  ["Lucas Meyer", "#4820", 62.5, "Packed", "#F5F0E6"],
-  ["Hana Sato", "#4819", 329, "Paid", "#F5F0E6"],
-  ["Diego Ruiz", "#4818", 48, "Shipped", "#F5F0E6"],
-  ["Priya Nair", "#4817", 126, "Paid", "#F5F0E6"],
-  ["Tom Becker", "#4816", 91.2, "Shipped", "#F5F0E6"],
-  ["Sofia Rossi", "#4815", 215, "Packed", "#F5F0E6"],
-  ["Noah Kim", "#4814", 74, "Paid", "#F5F0E6"],
+  ["Amara Okafor", "#4821", 184, "Paid"],
+  ["Lucas Meyer", "#4820", 62.5, "Packed"],
+  ["Hana Sato", "#4819", 329, "Paid"],
+  ["Diego Ruiz", "#4818", 48, "Shipped"],
+  ["Priya Nair", "#4817", 126, "Paid"],
+  ["Tom Becker", "#4816", 91.2, "Shipped"],
+  ["Sofia Rossi", "#4815", 215, "Packed"],
+  ["Noah Kim", "#4814", 74, "Paid"],
 ];
 
-const money = (n) =>
-  n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+const PERKS = [
+  ["Visual editor", "Change anything by clicking it"],
+  ["Payments built in", "Accept cards from day one"],
+  ["Orders and stock", "Tracked in one dashboard"],
+];
+
+const money = (n, cents = true) =>
+  n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: cents ? 2 : 0,
+    maximumFractionDigits: cents ? 2 : 0,
+  });
+
+/* Orders counted the way a stall keeps count: gates of five chalk strokes */
+function TallyMarks({ n }) {
+  const gates = Math.floor(n / 5);
+  const rest = n % 5;
+  const groups = [...Array(gates).fill(5), ...(rest ? [rest] : [])];
+  return (
+    <svg className="marks" viewBox={`0 0 ${groups.length * 38} 34`} aria-hidden="true">
+      {groups.map((size, g) => (
+        <g key={g} transform={`translate(${g * 38} 0)`}>
+          {Array.from({ length: Math.min(size, 4) }, (_, k) => (
+            <path key={k} d={`M${4 + k * 7} 4 L${3 + k * 7} 30`} />
+          ))}
+          {size === 5 && <path className="gate" d="M0 24 L30 8" />}
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 export default function LandingHero() {
   const signedIn = Boolean(useSession()?.token);
-  const [range, setRange] = useState("30D");
-  const [active, setActive] = useState(null);
-  const [feed, setFeed] = useState([0, 1, 2, 3]);
-  const tick = useRef(4);
+  const [feed, setFeed] = useState([0, 1, 2, 3, 4, 5]);
+  const [day, setDay] = useState(OPENING);
+  const tick = useRef(6);
 
-  // New orders "arrive" live
+  // A new order is chalked onto the board every few seconds, and the day's tally moves with it
   useEffect(() => {
     if (reducedMotion()) return undefined;
     const id = setInterval(() => {
-      setFeed((f) => [tick.current++ % PEOPLE.length, ...f.slice(0, 3)]);
+      const idx = tick.current++ % PEOPLE.length;
+      setFeed((f) => [idx, ...f.slice(0, 5)]);
+      setDay((d) => ({ total: d.total + PEOPLE[idx][2], count: d.count + 1 }));
     }, 3800);
     return () => clearInterval(id);
   }, []);
 
-  const data = RANGES[range];
-  const shown = useCountUp(data.total, true, 900);
-  const bar = active !== null ? data.bars[active] : null;
-  const total = bar !== null ? Math.round((bar / 100) * data.total * 0.28) : Math.round(shown);
-
   return (
     <section className="lp-hero" id="top">
-      <div className="wrap grid">
-        <div>
-          <h1 className="serif">Build your store, without writing code.</h1>
+      <div className="wrap stall">
+        <div className="board main-board">
+          <h1 className="display chalk">
+            Build your store, <span className="underlined">without writing code.</span>
+            <svg className="stroke" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M4 16 C 90 6, 190 20, 280 10 S 380 8, 396 13" />
+            </svg>
+          </h1>
           <p className="lede">
             Choose a design, add your products and start taking orders. Payments, inventory and
             shipping are already set up for you.
           </p>
           <div className="cta">
-            <Link to={signedIn ? STORES_PATH : ONBOARDING_PATH} className="btn btn-dark">
-              {signedIn ? "Open your stores" : "Start free"}{" "}
-              <Icon name="arrow" size={16} stroke={2} className="arrow" />
+            <Link to={signedIn ? STORES_PATH : ONBOARDING_PATH} className="ticket">
+              {signedIn ? "Open your stores" : "Start free"}
+              <Icon name="arrow" size={18} stroke={2.2} className="arrow" />
             </Link>
-            <a href="#features" className="btn btn-ghost">
+            <a href="#features" className="chalk-link">
               See how it works
             </a>
           </div>
           <p className="fine">Free for 14 days. No credit card required.</p>
-          <ul className="perks">
-            <li>
-              <Icon name="layout" size={20} />
-              <span>
-                <b>Visual editor</b>
-                Change anything by clicking it
-              </span>
-            </li>
-            <li>
-              <Icon name="card" size={20} />
-              <span>
-                <b>Payments built in</b>
-                Accept cards from day one
-              </span>
-            </li>
-            <li>
-              <Icon name="boxes" size={20} />
-              <span>
-                <b>Orders and stock</b>
-                Tracked in one dashboard
-              </span>
-            </li>
-          </ul>
         </div>
 
-        <div className="lp-stage">
-          <div className="lp-dash">
+        <ul className="tags" aria-label="Included with every store">
+          {PERKS.map(([title, text], i) => (
+            <li key={title} style={{ "--r": `${[-3, 2.5, -1.5][i]}deg` }}>
+              <span className="tag">
+                <b>{title}</b>
+                <span>{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="tally-wrap">
+          <div className="board tally" aria-label="Sample sales tally from a demo store">
             <div className="top">
-              <span className="label">Sales dashboard</span>
-              <div className="seg" role="tablist" aria-label="Date range">
-                {Object.keys(RANGES).map((k) => (
-                  <button
-                    key={k}
-                    role="tab"
-                    aria-selected={range === k}
-                    className={range === k ? "on" : ""}
-                    onClick={() => {
-                      setRange(k);
-                      setActive(null);
-                    }}
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
+              <span className="title">
+                <i className="live" aria-hidden="true" />
+                Today&apos;s tally
+              </span>
             </div>
-            <div className="metrics">
-              <div>
-                <div className="label">
-                  {bar !== null ? "Selected day" : `Sales, last ${range.replace("D", "")} days`}
-                </div>
-                <div className="big">{money(total).replace(/\.00$/, "")}</div>
-              </div>
-              <span className="delta">{data.delta}</span>
+
+            <div className="figure">
+              <span className="big" data-numeric>
+                {money(day.total, false)}
+              </span>
+              <span className="count">
+                <TallyMarks n={Math.min(day.count, 35)} />
+                <span data-numeric>{day.count} orders on a sample day</span>
+              </span>
             </div>
-            <div className="bars">
-              {data.bars.map((h, i) => (
-                <button
-                  key={`${range}-${i}`}
-                  aria-label={`Day ${i + 1}`}
-                  className={
-                    (active === null ? i === data.bars.length - 1 : active === i) ? "on" : ""
-                  }
-                  style={{ height: `${h}%` }}
-                  onMouseEnter={() => setActive(i)}
-                  onMouseLeave={() => setActive(null)}
-                  onFocus={() => setActive(i)}
-                  onBlur={() => setActive(null)}
-                >
-                  <span className="tip">Day {i + 1}</span>
-                </button>
-              ))}
-            </div>
-            <div className="orders" aria-live="polite">
+
+            <ol className="orders" aria-live="polite">
               {feed.map((idx, i) => {
-                const [name, id, amt, status, tone] = PEOPLE[idx];
+                const [name, id, amt, status] = PEOPLE[idx];
                 return (
-                  <div className="order" key={`${id}-${i === 0 ? "new" : i}`}>
-                    <span className="avatar" style={{ background: tone }}>
-                      {name
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")}
-                    </span>
-                    <span>
+                  <li className={i === 0 ? "new" : ""} key={`${id}-${i === 0 ? "new" : i}`}>
+                    <span className="who">
                       {name}
                       <small>{id}</small>
                     </span>
                     <span className={`status ${status}`}>{status}</span>
-                    <span className="amt">{money(amt)}</span>
-                  </div>
+                    <span className="amt" data-numeric>
+                      {money(amt)}
+                    </span>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
+            <p className="sample-note">Sample orders from a demo store</p>
           </div>
         </div>
       </div>

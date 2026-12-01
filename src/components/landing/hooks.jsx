@@ -66,3 +66,52 @@ export function spotlight(e) {
 }
 
 export { reducedMotion };
+
+/**
+ * Scroll progress of an element through the viewport, written to the element as the CSS
+ * variable --p (0 to 1) every frame without re-rendering. `mode: "sticky"` measures how far a
+ * tall section has scrolled past the top (for pinned content); `mode: "enter"` measures the
+ * element rising from the bottom of the viewport to the top. `onStep` receives the progress
+ * so callers can keep a coarse value (such as the active step) in state.
+ */
+export function useScrollProgress({ mode = "enter", onStep } = {}) {
+  const ref = useRef(null);
+  const stepRef = useRef(onStep);
+  useEffect(() => {
+    stepRef.current = onStep;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (reducedMotion()) {
+      el.style.setProperty("--p", "1");
+      stepRef.current?.(1);
+      return undefined;
+    }
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const p =
+        mode === "sticky"
+          ? -r.top / Math.max(1, r.height - vh)
+          : (vh - r.top) / Math.max(1, vh * 0.9);
+      const clamped = Math.min(1, Math.max(0, p));
+      el.style.setProperty("--p", clamped.toFixed(4));
+      stepRef.current?.(clamped);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [mode]);
+  return ref;
+}

@@ -1,38 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ONBOARDING_PATH } from "@/lib/auth";
-import { Reveal, reducedMotion } from "./hooks";
+import { reducedMotion, useScrollProgress } from "./hooks";
 import Icon from "./Icon";
 import ProductArt, { hasArt } from "./ProductArt";
-
-/* ---------------- Marquee ---------------- */
-const TRADES_LINE = [
-  "Beauty",
-  "Fashion",
-  "Electronics",
-  "Manufacturing",
-  "Grocery",
-  "Wholesale",
-  "Subscriptions",
-  "Lookbooks",
-  "Bundles",
-  "Delivery slots",
-];
-
-export function Marquee() {
-  const row = [...TRADES_LINE, ...TRADES_LINE];
-  return (
-    <div className="lp-marquee" aria-hidden="true">
-      <div className="track">
-        {row.map((t, i) => (
-          <span className="chip" key={i}>
-            {t}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /* ---------------- Trade explorer ---------------- */
 const TRADES = [
@@ -206,6 +177,15 @@ const CATS = {
   Grocery: ["Produce", "Bakery", "Dairy"],
 };
 
+/* Each trade's stall gets its own awning, every pair drawn from the stall palette */
+const AWNINGS = {
+  Beauty: ["var(--marigold)", "var(--canvas-stripe)"],
+  Fashion: ["var(--slate)", "var(--canvas-stripe)"],
+  Electronics: ["var(--awning)", "var(--canvas-stripe)"],
+  Manufacturing: ["var(--pine)", "var(--canvas-stripe)"],
+  Grocery: ["var(--awning)", "var(--marigold)"],
+};
+
 export function TradeExplorer() {
   const [idx, setIdx] = useState(0);
   const [auto, setAuto] = useState(true);
@@ -218,22 +198,20 @@ export function TradeExplorer() {
   }, [idx, auto]);
 
   return (
-    <section className="lp-section" id="features">
+    <section className="lp-trades-section" id="features">
       <div className="wrap">
-        <Reveal className="lp-head split">
-          <div style={{ display: "grid", gap: 18 }}>
-            <span className="eyebrow">Themes by trade</span>
-            <h2 className="serif">
-              Built for the shop you <em>actually</em> run.
-            </h2>
-          </div>
+        <div className="lp-head split">
+          <h2 className="display">
+            Built for the shop you <mark>actually</mark> run.
+          </h2>
           <p>
             Start from a theme made for your trade, then change anything: sections, fields, even the
             template code. Pick one to preview it.
           </p>
-        </Reveal>
+        </div>
 
-        <Reveal className="lp-explorer">
+        <div className="lp-explorer">
+          <div className="trade-col">
           <div className="lp-trades" role="tablist" aria-label="Trade themes">
             {TRADES.map((x, i) => (
               <button
@@ -248,7 +226,7 @@ export function TradeExplorer() {
                 }}
               >
                 <span className="ico">
-                  <Icon name={x.icon} size={22} />
+                  <Icon name={x.icon} size={20} />
                 </span>
                 <span>
                   <b>{x.name}</b>
@@ -258,7 +236,20 @@ export function TradeExplorer() {
               </button>
             ))}
           </div>
+          <Link to={`${ONBOARDING_PATH}?step=themes`} className="ink-link more">
+            Browse all themes <Icon name="arrow" size={16} stroke={2} className="arrow" />
+          </Link>
+          </div>
 
+          <div
+            className="lp-stall"
+            style={{ "--a1": AWNINGS[t.name][0], "--a2": AWNINGS[t.name][1] }}
+          >
+            <div className="stall-awning" aria-hidden="true">
+              <span className="sign" key={t.name}>
+                {t.name} Co.
+              </span>
+            </div>
           <div className="lp-browser">
             <div className="chrome">
               <i />
@@ -294,7 +285,7 @@ export function TradeExplorer() {
                 </div>
                 <div className="hero">
                   <div>
-                    <h3 className="serif">{t.title}</h3>
+                    <h3 className="theme-serif">{t.title}</h3>
                     <p className="sub">{t.sub}</p>
                     <div className="actions">
                       <span className="pri">{t.cta}</span>
@@ -398,13 +389,9 @@ export function TradeExplorer() {
               </div>
             </div>
           </div>
-        </Reveal>
+          </div>
+        </div>
 
-        <Reveal style={{ marginTop: 36 }}>
-          <Link to={`${ONBOARDING_PATH}?step=themes`} className="btn btn-ghost">
-            Browse all themes <Icon name="arrow" size={16} stroke={2} className="arrow" />
-          </Link>
-        </Reveal>
       </div>
     </section>
   );
@@ -413,41 +400,108 @@ export function TradeExplorer() {
 /* ---------------- Steps ---------------- */
 const STEPS = [
   [
-    "01",
     "Pick a theme",
     "Choose one built for your trade. It already has the fields and sections you need.",
   ],
   [
-    "02",
     "Make it yours",
     "Change sections and fields in the editor, or open the template code. Preview as you go.",
   ],
   [
-    "03",
     "Open the doors",
     "Connect payments and your domain, import your products, and start selling.",
   ],
 ];
 
-export function Steps() {
+/* Tally marks: one stroke per step number, drawn in chalk */
+function Tally({ n }) {
   return (
-    <section className="lp-section" style={{ paddingTop: 0 }}>
-      <div className="wrap">
-        <Reveal className="lp-head">
-          <span className="eyebrow">How it works</span>
-          <h2 className="serif" style={{ maxWidth: "16ch" }}>
-            From idea to <em style={{ color: "var(--lp-orange)" }}>open for business</em> in three
-            steps.
-          </h2>
-        </Reveal>
-        <div className="lp-steps">
-          {STEPS.map(([n, h, p], i) => (
-            <Reveal key={n} delay={i * 120} className="lp-step">
-              <div className="n">{n}</div>
-              <h3>{h}</h3>
-              <p>{p}</p>
-            </Reveal>
-          ))}
+    <svg className="tally-mark" viewBox="0 0 44 40" aria-hidden="true">
+      {Array.from({ length: n }, (_, k) => (
+        <path key={k} d={`M${8 + k * 12} 6 L${6 + k * 12} 34`} style={{ "--k": k }} />
+      ))}
+    </svg>
+  );
+}
+
+/* Matches the CSS breakpoint where the steps board is pinned (sticky). */
+const PIN_QUERY = "(min-width: 900px) and (min-height: 640px)";
+
+export function Steps() {
+  const [step, setStep] = useState(0);
+  const listRef = useRef(null);
+  const ref = useScrollProgress({
+    mode: "sticky",
+    onStep: (p) => {
+      // Only the pinned board is chalked by section progress; unpinned layouts use the rows below.
+      if (!reducedMotion() && !window.matchMedia?.(PIN_QUERY).matches) return;
+      const next = p >= 0.999 ? 3 : Math.min(3, Math.floor(p * 3.2 + 0.35));
+      setStep((s) => (s === next ? s : next));
+    },
+  });
+
+  // Unpinned (phones, short windows): chalk each step as its row rises past the lower third.
+  useEffect(() => {
+    if (reducedMotion()) return undefined;
+    const mq = window.matchMedia?.(PIN_QUERY);
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      if (!mq || mq.matches || !listRef.current) return;
+      const line = window.innerHeight * 0.72;
+      const rows = [...listRef.current.children];
+      const next = rows.filter((li) => li.getBoundingClientRect().top < line).length;
+      setStep((s) => (s === next ? s : next));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  return (
+    <section
+      className="lp-steps"
+      ref={ref}
+      aria-label="How it works"
+      style={{ "--step": step / STEPS.length }}
+    >
+      <div className="pin">
+        <div className="wrap">
+          <div className="board steps-board">
+            <div className="steps-head">
+              <h2 className="display chalk">From idea to open for business in three steps.</h2>
+              <div className="meter" aria-hidden="true">
+                <i />
+              </div>
+            </div>
+            <ol className="steps" ref={listRef}>
+              {STEPS.map(([h, p], i) => (
+                <li
+                  key={h}
+                  className={`${i < step ? "chalked" : ""} ${i === step - 1 ? "current" : ""}`}
+                >
+                  <Tally n={i + 1} />
+                  <div>
+                    <h3>{h}</h3>
+                    <p>{p}</p>
+                  </div>
+                  <span className="tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 13l5 5L20 6" />
+                    </svg>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
@@ -481,25 +535,20 @@ const FAQS = [
 export function Faq() {
   const [open, setOpen] = useState(0);
   return (
-    <section className="lp-section" id="resources" style={{ paddingTop: 0 }}>
-      <div className="wrap lp-faq">
-        <Reveal className="lp-head" style={{ alignContent: "start" }}>
-          <span className="eyebrow">FAQ</span>
-          <h2 className="serif">
-            Questions, <em>answered.</em>
-          </h2>
+    <section className="lp-faq" id="resources">
+      <div className="wrap faq-grid">
+        <div className="faq-head">
+          <h2 className="display">Questions, answered.</h2>
           <p>Still unsure? Our help center is a message away.</p>
-          <div>
-            <Link to="/contact" className="btn btn-ghost">
-              Contact us <Icon name="arrow" size={16} stroke={2} className="arrow" />
-            </Link>
-          </div>
-        </Reveal>
-        <div>
+          <Link to="/contact" className="ink-link">
+            Contact us <Icon name="arrow" size={16} stroke={2} className="arrow" />
+          </Link>
+        </div>
+        <div className="board faq-list">
           {FAQS.map(([q, a], i) => {
             const isOpen = open === i;
             return (
-              <Reveal key={q} delay={i * 70} className={`item ${isOpen ? "open" : ""}`}>
+              <div key={q} className={`item ${isOpen ? "open" : ""}`}>
                 <button
                   type="button"
                   className="q"
@@ -508,17 +557,9 @@ export function Faq() {
                   onClick={() => setOpen(isOpen ? null : i)}
                 >
                   <span>{q}</span>
-                  <span className="plus" aria-hidden="true">
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                    >
-                      <path d="M8 2v12M2 8h12" strokeLinecap="round" />
-                    </svg>
+                  <span className="rule" aria-hidden="true" />
+                  <span className="price" aria-hidden="true">
+                    {isOpen ? "Close" : "Answer"}
                   </span>
                 </button>
                 <div className="a" id={`lp-faq-${i}`} role="region">
@@ -526,7 +567,7 @@ export function Faq() {
                     <p>{a}</p>
                   </div>
                 </div>
-              </Reveal>
+              </div>
             );
           })}
         </div>

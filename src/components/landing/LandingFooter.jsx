@@ -3,13 +3,14 @@ import Icon from "./Icon";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ONBOARDING_PATH, STORES_PATH, useSession } from "@/lib/auth";
-import { Reveal } from "./hooks";
+import { useScrollProgress } from "./hooks";
 
 export function LandingCTA() {
   const navigate = useNavigate();
   const signedIn = Boolean(useSession()?.token);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const ref = useScrollProgress({ mode: "enter" });
 
   const submit = (e) => {
     e.preventDefault();
@@ -20,11 +21,9 @@ export function LandingCTA() {
   };
 
   return (
-    <section style={{ paddingTop: 16 }}>
-      <Reveal className="lp-cta">
-        <h2 className="serif">
-          Open the doors <em>this week.</em>
-        </h2>
+    <section className="lp-close" ref={ref}>
+      <div className="lp-cta">
+        <h2 className="display">Open the doors this week.</h2>
         <form onSubmit={submit} noValidate>
           <label htmlFor="lp-cta-email" className="sr-only">
             Your email
@@ -35,18 +34,23 @@ export function LandingCTA() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "lp-cta-err" : undefined}
           />
-          <button type="submit" className="btn btn-dark">
-            Start free trial <Icon name="arrow" size={16} stroke={2} className="arrow" />
+          <button type="submit" className="ticket">
+            Start free trial <Icon name="arrow" size={18} stroke={2.2} className="arrow" />
           </button>
         </form>
         {error && (
-          <p className="err" role="alert">
+          <p className="err" id="lp-cta-err" role="alert">
             {error}
           </p>
         )}
         <p className="note">14 days free. No card needed.</p>
-      </Reveal>
+      </div>
+      <div className="drop" aria-hidden="true">
+        <div className="valance" />
+      </div>
     </section>
   );
 }

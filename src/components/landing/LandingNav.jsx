@@ -12,6 +12,7 @@ const links = [
   { name: "Blog", href: "/blog", route: true },
 ];
 
+/* The nav is the stall's awning: a green signboard with a striped, scalloped valance that rolls up as you scroll. */
 export default function LandingNav() {
   const session = useSession();
   const pathname = useLocation().pathname;
@@ -20,7 +21,7 @@ export default function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -38,10 +39,10 @@ export default function LandingNav() {
     );
 
   return (
-    <header className={`lp-nav ${scrolled ? "scrolled" : ""}`}>
-      <div className="bar">
+    <header className={`lp-awning ${scrolled ? "rolled" : ""}`}>
+      <div className="board">
         <a href="#top" className="logo" aria-label="TSS Shop home">
-          <Wordmark markSize={30} />
+          <Wordmark tone="paper" markSize={30} />
         </a>
         <nav className="links" aria-label="Primary">
           {links.map((l) => item(l))}
@@ -56,7 +57,7 @@ export default function LandingNav() {
               Login
             </Link>
           )}
-          <Link to={session?.token ? STORES_PATH : ONBOARDING_PATH} className="btn btn-dark">
+          <Link to={session?.token ? STORES_PATH : ONBOARDING_PATH} className="ticket ticket-sm">
             {session?.token ? "Your stores" : "Create Store"}
           </Link>
           <button
@@ -84,6 +85,7 @@ export default function LandingNav() {
           )}
         </div>
       )}
+      <div className="valance" aria-hidden="true" />
     </header>
   );
 }
