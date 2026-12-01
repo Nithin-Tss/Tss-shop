@@ -893,7 +893,7 @@ export default function ProductsPage() {
         [
           `${deleted} deleted${stockRows ? ` (${stockRows.toLocaleString()} stock records removed with them)` : ""}.`,
           inUse.length &&
-            `${inUse.length} kept because orders, carts, wishlists or discounts use them (set them to Draft instead): ${names(inUse)}.`,
+            `${inUse.length} kept because orders, carts, wishlists or discounts use them — to hide them, set their status to Archived: ${names(inUse)}.`,
           other.length &&
             `${other.length} kept because other records still use them: ${names(other)}.`,
         ]
