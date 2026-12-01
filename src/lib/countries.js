@@ -23,7 +23,7 @@ const regionNames =
 export const ALL_COUNTRIES = getCountries()
   .map((code) => {
     const name = regionNames?.of(code) || code;
-    let callingCode = "";
+    let callingCode;
     try {
       callingCode = `+${getCountryCallingCode(code)}`;
     } catch {

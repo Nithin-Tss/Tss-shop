@@ -86,7 +86,7 @@ export function AssistantButton({ tone = "rail" }) {
       } ${
         tone === "dark"
           ? // For the dark customizer bar
-            `rounded-lg ring-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${open ? "bg-white/20 text-white ring-white/40" : "bg-white/10 text-white ring-white/20 hover:bg-white/15 hover:ring-white/35"}`
+            `rounded-lg text-[13px] font-semibold ring-1 ring-inset focus-visible:outline-brand-gold-400 ${open ? "bg-orange-600 text-white ring-transparent" : "bg-white/[0.08] text-white ring-white/10 hover:bg-white/[0.12] hover:ring-white/20"}`
           : tone === "light"
             ? // For the white top bars of the customizer and the code editor
               `rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 focus-visible:ring-offset-2 ${open ? "bg-charcoal-navy text-white" : "bg-slate-900/[0.06] text-slate-800 hover:bg-slate-900/[0.1]"}`

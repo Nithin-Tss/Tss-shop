@@ -290,7 +290,7 @@ export async function uploadThemeImage(file, onProgress) {
         apiUpload(`${BASE}/images/`, "image", file).then(resolve);
         return;
       }
-      let data = null;
+      let data;
       try {
         data = JSON.parse(xhr.responseText);
       } catch {

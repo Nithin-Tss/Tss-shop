@@ -2535,11 +2535,16 @@ export const LAYOUT_ROWS = [
   },
 ];
 
-// A labelled group in the sections list (Header / Template / Footer), divided from the one above
-export function GroupHeading({ children }) {
+// A labelled group in the sections list (Header / Template / Footer) on the navy panel, divided from the one above
+export function GroupHeading({ children, count }) {
   return (
-    <h3 className="mt-4 px-5 pb-2 pt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+    <h3 className="mt-2 flex items-center gap-2.5 px-4 pb-1.5 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 after:h-px after:flex-1 after:bg-slate-200">
       {children}
+      {count != null && (
+        <span className="-ml-1 font-semibold normal-case tracking-normal text-slate-400 tabular-nums">
+          {count}
+        </span>
+      )}
     </h3>
   );
 }
@@ -2556,19 +2561,30 @@ export function LayoutRows({ part, selected, themeGroup, synced = {}, onOpen }) 
 
         const RowIcon = row.icon || PanelTop;
         return (
-          <li key={row.group} className="flex items-center">
+          <li
+            key={row.group}
+            className={`group flex items-center gap-1 rounded-lg pr-1 transition-colors ${
+              active ? "bg-slate-100 ring-1 ring-inset ring-slate-200" : "hover:bg-slate-50"
+            }`}
+          >
             <button
               type="button"
               onClick={() => onOpen(row.group)}
-              className={`flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg pl-1.5 pr-1 text-left text-[13px] ${
-                active ? "bg-slate-100 font-medium" : "hover:bg-slate-50"
-              }`}
+              aria-current={active ? "true" : undefined}
+              className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg py-1.5 pl-1.5 text-left text-[13px]"
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center text-slate-500">
-                <RowIcon className="h-4 w-4" strokeWidth={1.8} />
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                  active
+                    ? "bg-orange-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_6px_-2px_rgba(17,24,39,0.6)]"
+                    : "bg-white text-slate-500 shadow-xs ring-1 ring-inset ring-slate-200 group-hover:text-ink group-hover:ring-slate-300"
+                }`}
+              >
+                <RowIcon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1 truncate">
-                {row.name} <span className="text-xs text-slate-400">{row.hint}</span>
+              <span className="min-w-0 flex-1 leading-snug">
+                <span className={`block truncate font-semibold text-ink`}>{row.name}</span>
+                <span className={`block truncate text-[11px] text-slate-500`}>{row.hint}</span>
               </span>
             </button>
             {row.file && (
@@ -2580,7 +2596,11 @@ export function LayoutRows({ part, selected, themeGroup, synced = {}, onOpen }) 
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`Edit code: ${row.file}`}
-                className="shrink-0 rounded px-1.5 text-xs text-slate-500 hover:bg-slate-100"
+                className={`inline-flex h-7 shrink-0 items-center rounded-md px-2 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "text-slate-600 hover:bg-white hover:text-ink"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-ink"
+                }`}
               >
                 Edit code
               </a>

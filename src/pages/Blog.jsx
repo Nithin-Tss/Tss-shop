@@ -44,95 +44,97 @@ function BlogCardSkeleton() {
 export default function Blog() {
   const { slug } = useParams();
 
-  // Detail view state: strictly dynamic, no static pre-hydration or static fallbacks
-  const [detailPost, setDetailPost] = useState(null);
-  const [detailLoading, setDetailLoading] = useState(Boolean(slug));
-  const [detailNotFound, setDetailNotFound] = useState(false);
-  const [detailError, setDetailError] = useState(null);
+  // Detail view state: strictly dynamic, no static pre-hydration or static fallbacks.
+  // Results are tagged with the request key they belong to, so "loading" is derived
+  // (key mismatch) rather than set synchronously inside an effect.
+  const [detailReload, setDetailReload] = useState(0);
+  const [detailResult, setDetailResult] = useState({
+    key: null,
+    post: null,
+    notFound: false,
+    error: null,
+  });
+  const detailKey = slug ? `${slug}#${detailReload}` : null;
+  const detailLoading = Boolean(slug) && detailResult.key !== detailKey;
+  const detailPost = detailLoading ? null : detailResult.post;
+  const detailNotFound = !detailLoading && detailResult.notFound;
+  const detailError = detailLoading ? null : detailResult.error;
+  const loadPost = useCallback(() => setDetailReload((n) => n + 1), []);
 
   // List view state: strictly dynamic from API
-  const [posts, setPosts] = useState([]);
-  const [listLoading, setListLoading] = useState(!slug);
-  const [listError, setListError] = useState(null);
-  const [categories, setCategories] = useState(["All"]);
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [listReload, setListReload] = useState(0);
+  const [listResult, setListResult] = useState({ key: null, posts: [], error: null });
+  const [categories, setCategories] = useState(["All"]);
+  const listKey = slug ? null : `${selectedCategory}#${listReload}`;
+  const listLoading = !slug && listResult.key !== listKey;
+  const posts = listResult.posts;
+  const listError = listLoading ? null : listResult.error;
+  const loadList = useCallback(() => setListReload((n) => n + 1), []);
 
   // Load article detail when slug is present
-  const loadPost = useCallback(async () => {
+  useEffect(() => {
     if (!slug) return;
-    setDetailLoading(true);
-    setDetailNotFound(false);
-    setDetailError(null);
+    let cancelled = false;
 
-    const res = await fetchPublicBlogPostBySlug(slug);
-
-    if (res?.ok && res.data) {
-      setDetailPost(res.data);
-      setDetailNotFound(false);
-      setDetailError(null);
-    } else {
-      setDetailPost(null);
+    fetchPublicBlogPostBySlug(slug).then((res) => {
+      if (cancelled) return;
+      if (res?.ok && res.data) {
+        setDetailResult({ key: detailKey, post: res.data, notFound: false, error: null });
+        return;
+      }
       const errMsg = res?.error || "";
       const is404 =
         res?.status === 404 ||
         errMsg.toLowerCase().includes("not found") ||
         errMsg.includes("404") ||
         res?.data?.detail?.toLowerCase().includes("not found");
-      if (is404) {
-        setDetailNotFound(true);
-      } else {
-        setDetailError(errMsg || "Failed to load article. Please try again.");
-      }
-    }
+      setDetailResult({
+        key: detailKey,
+        post: null,
+        notFound: is404,
+        error: is404 ? null : errMsg || "Failed to load article. Please try again.",
+      });
+    });
 
-    setDetailLoading(false);
-  }, [slug]);
-
-  useEffect(() => {
-    if (!slug) {
-      setDetailPost(null);
-      setDetailLoading(false);
-      setDetailNotFound(false);
-      setDetailError(null);
-      return;
-    }
-    loadPost();
-  }, [slug, loadPost]);
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, detailKey]);
 
   // Load articles list and categories when on /blog
-  const loadList = useCallback(async () => {
+  useEffect(() => {
     if (slug) return;
-    setListLoading(true);
-    setListError(null);
+    let cancelled = false;
 
-    const [postsRes, catRes] = await Promise.all([
+    Promise.all([
       fetchPublicBlogPosts({
         category: selectedCategory !== "All" ? selectedCategory : undefined,
       }),
       fetchPublicBlogCategories(),
-    ]);
+    ]).then(([postsRes, catRes]) => {
+      if (cancelled) return;
 
-    if (postsRes?.ok && postsRes.data) {
-      const livePosts = postsRes.data.posts || postsRes.data.results || [];
-      setPosts(livePosts);
-      setListError(null);
-    } else {
-      setPosts([]);
-      setListError(postsRes?.error || "Failed to load blog articles. Please try again.");
-    }
+      if (postsRes?.ok && postsRes.data) {
+        const livePosts = postsRes.data.posts || postsRes.data.results || [];
+        setListResult({ key: listKey, posts: livePosts, error: null });
+      } else {
+        setListResult({
+          key: listKey,
+          posts: [],
+          error: postsRes?.error || "Failed to load blog articles. Please try again.",
+        });
+      }
 
-    if (catRes?.ok && catRes.data?.categories?.length) {
-      const unique = ["All", ...new Set(catRes.data.categories)];
-      setCategories(unique);
-    }
+      if (catRes?.ok && catRes.data?.categories?.length) {
+        setCategories(["All", ...new Set(catRes.data.categories)]);
+      }
+    });
 
-    setListLoading(false);
-  }, [slug, selectedCategory]);
-
-  useEffect(() => {
-    if (slug) return;
-    loadList();
-  }, [slug, loadList]);
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, selectedCategory, listKey]);
 
   // Render Article Detail View
   if (slug) {

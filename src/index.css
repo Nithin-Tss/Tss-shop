@@ -300,15 +300,16 @@ label[class*="rounded-full"][class*="px-"] {
   margin: 0;
 }
 
-/* Auth pages (components/AuthShell.jsx): the form on a paper card, floating over a live storefront
-   (components/AuthStorefront.jsx) from 1024px up. */
+/* Auth pages (components/AuthShell.jsx): the form on a white sheet in TSS colours. From 1024px up, a showcase sits to
+   its right (components/AuthStorefront.jsx): TSS's own line, then a demo store in a browser frame. The demo store's
+   colourway stays inside that frame; the form and everything around it are TSS paper, ink and brass. */
 .auth-stage {
-  --form-col: clamp(27rem, 38vw, 35rem);
-  --gutter: clamp(1.25rem, 3.2vw, 3.5rem);
-  --sf-top: 6.75rem; /* announcement bar (2.35rem) + store header (4.4rem) */
+  --form-col: clamp(28rem, 36vw, 34rem);
+  --gutter: clamp(1.5rem, 3.2vw, 3.5rem);
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
+  background: var(--brand-paper);
 }
 .auth-stage__layer {
   position: relative;
@@ -327,8 +328,24 @@ label[class*="rounded-full"][class*="px-"] {
 }
 .auth-card__brand {
   align-self: flex-start;
-  font-size: 1.15rem;
-  border-radius: 6px;
+  font-size: 1.5rem;
+  border-radius: 10px;
+}
+/* The logo is the first thing on the card: a larger lockup, the mark lifted on a soft brass halo */
+.auth-card__brand .tss-mark {
+  border-radius: 11px;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--brand-orange) 16%, transparent),
+    0 8px 22px -6px color-mix(in srgb, var(--brand-navy) 45%, transparent);
+  transition:
+    transform 240ms var(--ease-out-quart),
+    box-shadow 240ms var(--ease-out-quart);
+}
+.auth-card__brand:hover .tss-mark {
+  transform: translateY(-1px) rotate(-3deg);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--brand-orange) 24%, transparent),
+    0 10px 26px -6px color-mix(in srgb, var(--brand-navy) 50%, transparent);
 }
 .auth-card__body {
   flex: 1;
@@ -351,50 +368,34 @@ label[class*="rounded-full"][class*="px-"] {
   }
 }
 @media (min-width: 1024px) {
-  /* The card sits in the column left of the store, below its header, and scrolls inside itself when the form is
-     taller than the window, so it never slides over the store's header. */
-  .auth-stage__layer {
-    position: fixed;
-    top: var(--sf-top);
-    bottom: 0;
-    left: 0;
-    width: var(--form-col);
+  /* One screen tall: form column, then the showcase. A long form scrolls inside its card. */
+  .auth-stage {
+    display: grid;
+    height: 100dvh;
     min-height: 0;
-    padding: clamp(1.25rem, 3vh, 2rem) 0 clamp(1.25rem, 3vh, 2rem) var(--gutter);
-    pointer-events: none; /* the store behind stays clickable around the card */
+    grid-template-columns: var(--form-col) minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .auth-stage__layer {
+    min-height: 0;
+    align-items: center;
+    padding: var(--gutter) 0 var(--gutter) var(--gutter);
   }
   .auth-card {
-    --card-ink: var(--s-deep, var(--brand-brass-deeper));
-    align-self: flex-start;
     max-width: none;
     max-height: 100%;
     gap: 1.5rem;
     margin: 0;
     padding: clamp(1.5rem, 2.4vw, 2.25rem);
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--s-light, var(--brand-paper)) 30%, white);
+    border-radius: 14px;
+    background: #fff;
     box-shadow:
       0 0 0 1px rgb(17 24 39 / 0.06),
       0 2px 4px rgb(17 24 39 / 0.04),
-      0 40px 80px -24px rgb(17 24 39 / 0.4);
+      0 30px 60px -28px rgb(17 24 39 / 0.3);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--card-ink) 35%, transparent) transparent;
-    pointer-events: auto;
-    transition: background-color 700ms var(--ease-out-quart);
-
-    /* The form's brand utilities (violet/blue, remapped in theme.css) take the store's colourway here */
-    --color-violet-500: var(--card-ink);
-    --color-violet-600: var(--card-ink);
-    --color-violet-700: color-mix(in srgb, var(--card-ink) 78%, black);
-    --color-blue-50: color-mix(in srgb, var(--card-ink) 8%, transparent);
-    --color-blue-100: color-mix(in srgb, var(--card-ink) 18%, transparent);
-    --color-blue-200: color-mix(in srgb, var(--card-ink) 30%, transparent);
-  }
-  .auth-card :is(button, a, input) {
-    transition-property: color, background-color, border-color, box-shadow;
-    transition-duration: 300ms;
   }
   .auth-card__body .mb-8 {
     margin-bottom: 1.5rem;
@@ -404,42 +405,247 @@ label[class*="rounded-full"][class*="px-"] {
   }
 }
 
-/* ---- The storefront ------------------------------------------------------------------------------------------ */
-.sf {
+/* The backdrop behind both columns: a dot grid fading out from the showcase, two slow brass glows, a thin ring and
+   a fine paper grain. All TSS brass and navy, all faint, so the form and the store frame stay the subject. */
+.auth-backdrop {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.auth-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(17 24 39 / 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 75% at 68% 42%, black 15%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 75% at 68% 42%, black 15%, transparent 75%);
+}
+.auth-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .09 0 0 0 0 .15 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+}
+.auth-backdrop__glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  animation: auth-drift 26s ease-in-out infinite alternate;
+}
+.auth-backdrop__glow--a {
+  top: -14rem;
+  right: -8rem;
+  width: 46rem;
+  height: 40rem;
+  background: color-mix(in srgb, var(--brand-orange-light) 55%, transparent);
+}
+.auth-backdrop__glow--b {
+  bottom: -18rem;
+  left: -10rem;
+  width: 44rem;
+  height: 38rem;
+  background: color-mix(in srgb, var(--brand-orange) 30%, transparent);
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+.auth-backdrop__ring {
+  position: absolute;
+  top: 50%;
+  left: 62%;
+  width: 70rem;
+  height: 70rem;
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 28%, transparent);
+  border-radius: 9999px;
+  outline: 1px solid color-mix(in srgb, var(--brand-orange) 16%, transparent);
+  outline-offset: 7rem;
+  transform: translate(-50%, -50%);
+  animation: auth-spin 120s linear infinite;
+}
+@keyframes auth-drift {
+  to {
+    transform: translate3d(-5rem, 4rem, 0) scale(1.12);
+  }
+}
+@keyframes auth-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg) scale(1.04);
+  }
+}
+@media (max-width: 1023px) {
+  .auth-backdrop__ring {
+    display: none;
+  }
+}
+
+.showcase__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  color: var(--brand-navy);
+  font-size: 0.82rem;
+  font-weight: 500;
+  list-style: none;
+}
+.showcase__facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.showcase__facts svg {
+  color: var(--brand-brass-deep);
+}
+@media (max-height: 700px) {
+  .showcase__facts {
+    display: none;
+  }
+}
+
+/* ---- The showcase ---------------------------------------------------------------------------------------------- */
+.showcase {
   display: none;
 }
 @media (min-width: 1024px) {
-  .sf {
+  .showcase {
     --px: 0;
     --py: 0;
-    --sf-soft: color-mix(in srgb, var(--s-ink) 7%, var(--s-bg));
-    --sf-line: color-mix(in srgb, var(--s-ink) 14%, transparent);
-    position: fixed;
-    z-index: 1;
-    inset: 0;
+    position: relative;
     display: flex;
+    width: 100%;
+    max-width: 82rem;
+    min-width: 0;
+    min-height: 0;
     flex-direction: column;
-    background: var(--s-bg);
-    color: var(--s-ink);
-    transition:
-      background-color 700ms var(--ease-out-quart),
-      color 700ms var(--ease-out-quart);
-    overflow: hidden;
+    gap: clamp(1rem, 2.6vh, 1.75rem);
+    padding: var(--gutter) var(--gutter) var(--gutter) clamp(2rem, 4vw, 4.5rem);
+    color: var(--brand-navy);
   }
-  .sf ::selection {
-    background: var(--s-accent);
-    color: var(--s-on-accent);
+}
+.showcase__intro {
+  max-width: 40rem;
+}
+.showcase__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+  color: var(--color-slate-500);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.showcase__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: var(--brand-orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-orange) 22%, transparent);
+}
+.showcase__title {
+  margin: 0;
+  color: var(--brand-navy);
+  font-size: clamp(2.3rem, 3.5vw, 3.6rem);
+  text-wrap: balance;
+}
+.showcase__title em {
+  color: var(--brand-brass-deep);
+  font-style: italic;
+}
+.showcase__lede {
+  max-width: 34rem;
+  margin: 0.9rem 0 0;
+  color: var(--color-slate-600);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+@media (max-height: 760px) {
+  .showcase__lede {
+    display: none;
   }
+}
+
+/* The browser frame around the store */
+.showcase__window {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(17 24 39 / 0.08),
+    0 30px 60px -28px rgb(17 24 39 / 0.35);
+  overflow: hidden;
+}
+.sf-chrome {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 2.4rem;
+  border-bottom: 1px solid rgb(17 24 39 / 0.08);
+  background: color-mix(in srgb, var(--brand-paper) 55%, white);
+}
+.sf-chrome__dots {
+  position: absolute;
+  left: 0.9rem;
+  display: flex;
+  gap: 0.35rem;
+}
+.sf-chrome__dots i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 9999px;
+  background: rgb(17 24 39 / 0.14);
+}
+.sf-chrome__url {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.9rem;
+  border-radius: 6px;
+  background: rgb(17 24 39 / 0.05);
+  color: var(--color-slate-600);
+  font-size: 0.72rem;
+}
+
+/* ---- The store (its own colourway, scoped to the frame) -------------------------------------------------------- */
+.sf {
+  --sf-soft: color-mix(in srgb, var(--s-ink) 7%, var(--s-bg));
+  --sf-line: color-mix(in srgb, var(--s-ink) 14%, transparent);
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  container-type: inline-size;
+  background: var(--s-bg);
+  color: var(--s-ink);
+  overflow: hidden;
+  transition:
+    background-color 700ms var(--ease-out-quart),
+    color 700ms var(--ease-out-quart);
+}
+.sf ::selection {
+  background: var(--s-accent);
+  color: var(--s-on-accent);
 }
 .sf-announce {
   display: grid;
-  height: 2.35rem;
+  flex-shrink: 0;
+  height: 1.9rem;
   place-items: center;
   margin: 0;
   padding: 0 1rem;
   background: var(--s-accent);
   color: var(--s-on-accent);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 500;
   letter-spacing: 0.01em;
   text-align: center;
@@ -451,19 +657,19 @@ label[class*="rounded-full"][class*="px-"] {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 2.5rem;
-  height: 4.4rem;
-  padding: 0 var(--gutter);
+  gap: 2rem;
+  height: 3.4rem;
+  padding: 0 clamp(1.25rem, 4cqi, 2.5rem);
   border-bottom: 1px solid var(--sf-line);
 }
 .sf-logo {
   font-family: var(--font-display);
-  font-size: 1.85rem;
+  font-size: 1.5rem;
   line-height: 1;
 }
 .sf[data-font="sans"] .sf-logo {
   font-family: var(--font-sans);
-  font-size: 1.15rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -473,14 +679,19 @@ label[class*="rounded-full"][class*="px-"] {
 }
 .sf-nav {
   display: flex;
-  gap: 1.75rem;
-  font-size: 0.85rem;
+  gap: 1.4rem;
+  font-size: 0.78rem;
   opacity: 0.82;
+}
+@container (max-width: 620px) {
+  .sf-nav {
+    display: none;
+  }
 }
 .sf-header__icons {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
   margin-left: auto;
 }
 .sf-cart {
@@ -490,14 +701,14 @@ label[class*="rounded-full"][class*="px-"] {
 }
 .sf-cart__count {
   display: inline-grid;
-  min-width: 1.35rem;
-  height: 1.35rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
   place-items: center;
-  padding: 0 0.35rem;
+  padding: 0 0.3rem;
   border-radius: 9999px;
   background: var(--s-ink);
   color: var(--s-bg);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 600;
 }
 .sf-cart__count[data-bump="true"] {
@@ -511,36 +722,29 @@ label[class*="rounded-full"][class*="px-"] {
   }
 }
 
-.sf-main {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  grid-template-columns: var(--form-col) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-}
 .sf-content {
   display: flex;
-  grid-column: 2;
+  flex: 1;
   min-height: 0;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(1.5rem, 4.5vh, 3rem);
-  padding: clamp(1.25rem, 3vh, 2rem) var(--gutter) clamp(1rem, 2.5vh, 1.75rem)
-    clamp(2rem, 4vw, 4.5rem);
+  gap: clamp(1rem, 3vh, 2rem);
+  padding: clamp(1rem, 3vh, 2rem) clamp(1.25rem, 4cqi, 2.5rem);
 }
 
 /* Hero */
 .sf-hero {
+  flex-shrink: 0;
   animation: sf-in 700ms var(--ease-out-quart) both;
 }
 .sf-headline {
   position: relative;
-  max-width: 14ch;
+  max-width: 16ch;
   margin: 0 0 0 -0.5rem;
   padding: 0.1rem 0.5rem;
   border-radius: 8px;
   font-family: var(--font-display);
-  font-size: clamp(3rem, 5.4vw, 5.6rem);
+  font-size: clamp(2rem, 6cqi, 3.6rem);
   font-weight: 400;
   line-height: 0.98;
   letter-spacing: -0.025em;
@@ -552,7 +756,7 @@ label[class*="rounded-full"][class*="px-"] {
 }
 .sf[data-font="sans"] .sf-headline {
   font-family: var(--font-sans);
-  font-size: clamp(2.6rem, 4.6vw, 4.8rem);
+  font-size: clamp(1.8rem, 5.2cqi, 3.1rem);
   font-weight: 650;
   line-height: 0.96;
   letter-spacing: -0.045em;
@@ -567,7 +771,7 @@ label[class*="rounded-full"][class*="px-"] {
 }
 .sf-headline--input {
   display: block;
-  width: min(100%, 14ch);
+  width: min(100%, 16ch);
   min-height: 2.1em;
   border: 0;
   background: color-mix(in srgb, var(--s-ink) 6%, transparent);
@@ -602,7 +806,7 @@ label[class*="rounded-full"][class*="px-"] {
   background: var(--s-ink);
   color: var(--s-bg);
   font-family: var(--font-sans);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-style: normal;
   font-weight: 600;
   letter-spacing: 0;
@@ -621,44 +825,56 @@ label[class*="rounded-full"][class*="px-"] {
 }
 .sf-sub {
   max-width: 38ch;
-  margin: 1.1rem 0 1.5rem;
-  font-size: 1rem;
-  line-height: 1.55;
+  margin: 0.8rem 0 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
   opacity: 0.8;
 }
 .sf-cta {
   display: inline-block;
-  padding: 0.8rem 1.35rem;
+  padding: 0.65rem 1.15rem;
   border-radius: 9999px;
   background: var(--s-ink);
   color: var(--s-bg);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
   transition:
     background-color 700ms var(--ease-out-quart),
     color 700ms var(--ease-out-quart);
 }
+@media (max-height: 820px) {
+  .sf-sub {
+    display: none;
+  }
+  .sf-cta {
+    margin-top: 1rem;
+  }
+}
 
-/* Products */
+/* Products: the art takes whatever height the frame has left */
 .sf-products {
   display: grid;
-  max-width: 54rem;
+  flex: 0 1 19rem;
+  min-height: 9rem;
+  max-width: 52rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(0.75rem, 1.4vw, 1.25rem);
+  gap: clamp(0.6rem, 1.6cqi, 1.1rem);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .sf-product {
   display: grid;
-  gap: 0.55rem;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 0.45rem;
   animation: sf-in 700ms var(--ease-out-quart) both;
   animation-delay: calc(120ms + var(--i) * 70ms);
 }
 .sf-product__art {
   position: relative;
-  aspect-ratio: 5 / 4;
-  border-radius: 12px;
+  min-height: 0;
+  border-radius: 10px;
   background: var(--sf-soft);
   overflow: hidden;
   transition:
@@ -677,13 +893,13 @@ label[class*="rounded-full"][class*="px-"] {
 .sf-product__note {
   position: absolute;
   z-index: 1;
-  top: 0.6rem;
-  left: 0.6rem;
-  padding: 0.2rem 0.5rem;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.18rem 0.45rem;
   border-radius: 5px;
   background: var(--s-bg);
   color: var(--s-ink);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 600;
   transition:
     background-color 700ms var(--ease-out-quart),
@@ -693,7 +909,7 @@ label[class*="rounded-full"][class*="px-"] {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
 }
 .sf-product__name {
   overflow: hidden;
@@ -702,11 +918,11 @@ label[class*="rounded-full"][class*="px-"] {
   white-space: nowrap;
 }
 .sf-product__add {
-  padding: 0.55rem;
+  padding: 0.45rem;
   border-radius: 9999px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-ink) 35%, transparent);
   color: var(--s-ink);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
   transition:
     background-color 160ms var(--ease-out-quart),
@@ -728,30 +944,50 @@ label[class*="rounded-full"][class*="px-"] {
   }
 }
 
-/* The editor dock: the one piece of TSS chrome on the store, in TSS paper and ink */
+.sf-toast {
+  position: absolute;
+  z-index: 3;
+  top: 4.2rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.55rem 0.85rem;
+  border-radius: 9px;
+  background: var(--brand-navy);
+  color: var(--brand-paper);
+  font-size: 0.75rem;
+  box-shadow: 0 18px 40px -12px rgb(17 24 39 / 0.45);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 220ms var(--ease-out-quart),
+    transform 220ms var(--ease-out-quart);
+  pointer-events: none;
+}
+.sf-toast[data-show="true"] {
+  opacity: 1;
+  transform: none;
+}
+.sf-toast svg {
+  color: var(--brand-orange-light);
+}
+
+/* The editor dock: TSS chrome, under the frame */
 .sf-dock {
   display: flex;
-  grid-column: 2;
+  flex-shrink: 0;
   align-items: center;
-  justify-self: start;
+  align-self: center;
   gap: 0.6rem;
-  margin: 0 var(--gutter) var(--gutter) clamp(2rem, 4vw, 4.5rem);
-  padding: 0.45rem;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--brand-paper) 40%, white);
+  padding: 0.4rem;
+  border-radius: 12px;
+  background: #fff;
   box-shadow:
     0 0 0 1px rgb(17 24 39 / 0.08),
-    0 18px 40px -12px rgb(17 24 39 / 0.35);
+    0 12px 28px -14px rgb(17 24 39 / 0.3);
   color: var(--brand-navy);
-}
-.sf-dock__url {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0 0.5rem;
-  color: var(--color-slate-600);
-  font-size: 0.75rem;
-  white-space: nowrap;
 }
 .sf-dock__group {
   display: flex;
@@ -781,8 +1017,8 @@ label[class*="rounded-full"][class*="px-"] {
   padding: 0 0.35rem;
 }
 .sf-swatch {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 9999px;
   /* a hard split: background colour over accent */
   background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%);
@@ -812,7 +1048,7 @@ label[class*="rounded-full"][class*="px-"] {
 }
 .sf-dock__publish {
   padding: 0.5rem 0.95rem;
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--brand-navy);
   color: #fff;
   font-size: 0.78rem;
@@ -820,46 +1056,10 @@ label[class*="rounded-full"][class*="px-"] {
   transition: background-color 200ms var(--ease-out-quart);
 }
 .sf-dock__publish[data-dirty="true"] {
+  background: var(--brand-brass-deep);
+}
+.sf-dock__publish[data-dirty="true"]:hover {
   background: var(--brand-brass-deeper);
-}
-.sf-dock__publish:hover {
-  background: var(--brand-navy);
-}
-@media (max-width: 1279px) {
-  .sf-dock__url,
-  .sf-nav {
-    display: none;
-  }
-}
-
-.sf-toast {
-  position: fixed;
-  z-index: 3;
-  right: var(--gutter);
-  top: calc(var(--sf-top) + 0.5rem);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0.65rem 0.95rem;
-  border-radius: 10px;
-  background: var(--brand-navy);
-  color: var(--brand-paper);
-  font-size: 0.8rem;
-  box-shadow: 0 18px 40px -12px rgb(17 24 39 / 0.45);
-  opacity: 0;
-  transform: translateY(-6px);
-  transition:
-    opacity 220ms var(--ease-out-quart),
-    transform 220ms var(--ease-out-quart);
-  pointer-events: none;
-}
-.sf-toast[data-show="true"] {
-  opacity: 1;
-  transform: none;
-}
-.sf-toast svg {
-  color: var(--brand-orange-light);
 }
 
 .sf :focus-visible {
@@ -867,7 +1067,8 @@ label[class*="rounded-full"][class*="px-"] {
   outline-offset: 2px;
 }
 .sf-dock :focus-visible {
-  outline-color: var(--brand-orange);
+  outline: 2px solid var(--brand-brass-deep);
+  outline-offset: 2px;
 }
 
 /* The demo cursor: an ink pointer that glides between controls and dips when it clicks */
@@ -883,7 +1084,7 @@ label[class*="rounded-full"][class*="px-"] {
   opacity: 0;
   transform: translate(70vw, 60vh);
   transition:
-    transform 860ms cubic-bezier(0.65, 0, 0.25, 1),
+    transform 520ms cubic-bezier(0.65, 0, 0.25, 1),
     opacity 260ms var(--ease-out-quart);
   filter: drop-shadow(0 2px 3px rgb(17 24 39 / 0.35));
   pointer-events: none;
@@ -894,7 +1095,7 @@ label[class*="rounded-full"][class*="px-"] {
   stroke-width: 1.4;
   stroke-linejoin: round;
 }
-.sf[data-demo-on="true"] .sf-cursor {
+.showcase[data-demo-on="true"] .sf-cursor {
   opacity: 1;
 }
 .sf-cursor[data-press="true"] {
@@ -907,6 +1108,8 @@ label[class*="rounded-full"][class*="px-"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .auth-backdrop__glow,
+  .auth-backdrop__ring,
   .auth-card__body,
   .sf-hero,
   .sf-product,
@@ -921,4 +1124,15 @@ label[class*="rounded-full"][class*="px-"] {
   .sf-product__art svg {
     transform: none;
   }
+}
+
+/* Customizer top bar selects: a white chevron in place of the native arrow */
+.tb-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='0.6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 12px;
+}
+.tb-select--light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

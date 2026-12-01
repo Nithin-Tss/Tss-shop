@@ -48,7 +48,7 @@ export function AiPageBuilderButton({ tone = "light" }) {
         title="Build pages with AI"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition ${focusRing} ${tone === "dark" ? (open ? "bg-white/20 text-white ring-1 ring-white/40" : "bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15 hover:ring-white/35") : open ? "bg-charcoal-navy text-white" : "bg-slate-900/[0.06] text-slate-800 hover:bg-slate-900/[0.1]"}`}
+        className={`flex h-9 shrink-0 items-center gap-2 px-3 text-sm font-medium transition ${focusRing} ${tone === "dark" ? (open ? "rounded-lg bg-orange-600 text-[13px] font-semibold text-white" : "rounded-lg bg-white/[0.08] text-[13px] font-semibold text-white ring-1 ring-inset ring-white/10 hover:bg-white/[0.12] hover:ring-white/20") : open ? "rounded-lg bg-charcoal-navy text-white" : "rounded-lg bg-slate-900/[0.06] text-slate-800 hover:bg-slate-900/[0.1]"}`}
       >
         <LayoutTemplate className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
         <span className="hidden lg:inline">AI pages</span>
