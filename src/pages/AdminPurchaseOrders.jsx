@@ -46,9 +46,13 @@ function ModalShell({ title, onClose, children, wide = false }) {
   );
 }
 
-function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
+const money = (n) =>
+  n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function CreatePurchaseOrderModal({ variants, locations, onClose, onCreated }) {
   const [supplier, setSupplier] = useState("");
-  const [items, setItems] = useState([]); // [{ variant, quantity }]
+  const [locationId, setLocationId] = useState(locations[0]?.id || "");
+  const [items, setItems] = useState([]); // [{ variant, quantity, unit_cost }]
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -66,7 +70,7 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
   }, [variants, query, items]);
 
   const addVariant = (v) => {
-    setItems((prev) => [...prev, { variant: v.id, quantity: 1 }]);
+    setItems((prev) => [...prev, { variant: v.id, quantity: 1, unit_cost: "" }]);
     setQuery("");
   };
 
@@ -77,8 +81,15 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
       )
     );
 
+  const setCost = (id, value) =>
+    setItems((prev) => prev.map((i) => (i.variant === id ? { ...i, unit_cost: value } : i)));
+
+  const lineTotal = (i) => i.quantity * (parseFloat(i.unit_cost) || 0);
   const totalUnits = items.reduce((n, i) => n + i.quantity, 0);
-  const canSubmit = supplier.trim() && items.length > 0 && !saving;
+  const totalCost = items.reduce((n, i) => n + lineTotal(i), 0);
+  const costsValid = items.every((i) => i.unit_cost !== "" && parseFloat(i.unit_cost) >= 0);
+  const canSubmit =
+    supplier.trim() && locationId && items.length > 0 && costsValid && !saving;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -87,7 +98,8 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
     setError("");
     const res = await apiPost("/api/v1/purchase-orders/", {
       supplier_name: supplier.trim(),
-      items,
+      destination_location: locationId,
+      items: items.map((i) => ({ ...i, unit_cost: parseFloat(i.unit_cost).toFixed(2) })),
     });
     setSaving(false);
     if (res.ok) {
@@ -123,6 +135,31 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
               maxLength={255}
               required
             />
+          </div>
+
+          <div>
+            <label htmlFor="po-destination" className="mb-1.5 block text-xs font-medium">
+              Destination location
+            </label>
+            <select
+              id="po-destination"
+              className={inputCls}
+              value={locationId}
+              onChange={(e) => setLocationId(e.target.value)}
+              required
+            >
+              {locations.length === 0 && <option value="">No locations</option>}
+              {locations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+            {locations.length === 0 && (
+              <p className="mt-1 text-xs text-orange-700">
+                Add a location in Settings → Locations first.
+              </p>
+            )}
           </div>
 
           <div>
@@ -181,6 +218,8 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
                     <th className="px-3 py-2">Product</th>
                     <th className="px-3 py-2 text-right">In stock</th>
                     <th className="px-3 py-2 text-right">Quantity to order</th>
+                    <th className="px-3 py-2 text-right">Unit cost</th>
+                    <th className="px-3 py-2 text-right">Total</th>
                     <th className="w-8 px-3 py-2" />
                   </tr>
                 </thead>
@@ -208,6 +247,22 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
                           />
                         </td>
                         <td className="px-3 py-2 text-right">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            aria-label={`Unit cost of ${v?.product || "product"}`}
+                            value={it.unit_cost}
+                            onChange={(e) => setCost(it.variant, e.target.value)}
+                            placeholder="0.00"
+                            required
+                            className="h-8 w-24 rounded-lg border border-slate-200 px-2 text-right text-sm outline-none focus:border-orange-600"
+                          />
+                        </td>
+                        <td className="px-3 py-2 text-right whitespace-nowrap">
+                          {money(lineTotal(it))}
+                        </td>
+                        <td className="px-3 py-2 text-right">
                           <button
                             type="button"
                             aria-label="Remove product"
@@ -231,7 +286,7 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
         <div className="flex items-center justify-between gap-2 border-t border-slate-200 px-6 py-4">
           <span className="text-sm text-slate-600">
             {items.length} product{items.length === 1 ? "" : "s"} · {totalUnits} unit
-            {totalUnits === 1 ? "" : "s"}
+            {totalUnits === 1 ? "" : "s"} · Total {money(totalCost)}
           </span>
           <div className="flex gap-2">
             <button
@@ -256,7 +311,9 @@ function CreatePurchaseOrderModal({ variants, onClose, onCreated }) {
 }
 
 function ReceiveModal({ order, locations, onClose, onDone }) {
-  const [locationId, setLocationId] = useState(locations[0]?.id || "");
+  const [locationId, setLocationId] = useState(
+    order.destination_location || locations[0]?.id || ""
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -758,6 +815,7 @@ export default function AdminPurchaseOrders() {
       {isCreateOpen && (
         <CreatePurchaseOrderModal
           variants={variants}
+          locations={locations}
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => {
             flash("Purchase order created.");

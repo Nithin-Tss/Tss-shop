@@ -2,9 +2,9 @@
 // The server runs the real checks (decode, re-save without metadata) and stays the authority; these mirror its
 // limits and messages (apps/media/images.py).
 
-export const IMAGE_MAX_BYTES = 1 * 1024 * 1024;
+export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 export const NOT_SUPPORTED = "Not a supported image. Use JPG, PNG or WEBP.";
-export const TOO_BIG = "Image is too large. Maximum size is 1MB per image.";
+export const TOO_BIG = "Image is too large. Maximum size is 2MB per image.";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ALLOWED_EXTENSION = /\.(jpe?g|png|webp)$/i;

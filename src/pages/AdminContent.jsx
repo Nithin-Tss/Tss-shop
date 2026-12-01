@@ -550,7 +550,7 @@ export function BlogPostsPage() {
                           <span className="font-normal text-slate-500">or drag and drop</span>
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-400">
-                          PNG, JPG or WEBP (up to 1 MB)
+                          PNG, JPG or WEBP (up to 2 MB)
                         </p>
                       </div>
 

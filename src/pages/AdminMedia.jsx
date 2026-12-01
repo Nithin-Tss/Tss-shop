@@ -146,7 +146,7 @@ export default function AdminMedia() {
             <p className="mt-6 text-sm text-neutral-500">
               {query
                 ? "No pictures match your search."
-                : "No pictures yet. JPG, PNG or WEBP up to 1 MB."}
+                : "No pictures yet. JPG, PNG or WEBP up to 2 MB."}
             </p>
           ) : (
             <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">

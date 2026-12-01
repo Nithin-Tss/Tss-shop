@@ -31,10 +31,10 @@ const PRODUCTS_URL = "/admin/online-store/products";
 const inputClass =
   "w-full h-11 rounded-[10px] border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10";
 
-// Photos: JPG, PNG or WEBP, up to 1MB each
+// Photos: JPG, PNG or WEBP, up to 2MB each
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const PHOTO_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
-const MAX_PHOTO_SIZE = 1 * 1024 * 1024;
+const MAX_PHOTO_SIZE = 2 * 1024 * 1024;
 
 // Returns why a photo can't be added, or "" when it's fine
 function photoError(file) {
@@ -43,7 +43,7 @@ function photoError(file) {
     ? PHOTO_TYPES.includes(file.type)
     : PHOTO_EXTENSIONS.test(file.name);
   if (!isAllowedType) return "Not a supported image. Use JPG, PNG or WEBP.";
-  if (file.size > MAX_PHOTO_SIZE) return "Image is too large. Maximum size is 1MB per image.";
+  if (file.size > MAX_PHOTO_SIZE) return "Image is too large. Maximum size is 2MB per image.";
   return "";
 }
 
@@ -3672,7 +3672,7 @@ export function ProductForm({ productId }) {
       if (message) {
         let detailedMsg = message;
         if (file.size > MAX_PHOTO_SIZE) {
-          detailedMsg = `File size (${formatFileSize(file.size)}) exceeds the 1MB limit. Image is too large. Maximum size is 1MB per image.`;
+          detailedMsg = `File size (${formatFileSize(file.size)}) exceeds the 2MB limit. Image is too large. Maximum size is 2MB per image.`;
         } else if (!file.type || !PHOTO_TYPES.includes(file.type)) {
           detailedMsg = `Unsupported format (${file.type || file.name.split(".").pop() || "unknown"}). Please use JPG, PNG, or WEBP.`;
         }
@@ -3718,7 +3718,7 @@ export function ProductForm({ productId }) {
     if (message) {
       let detailedMsg = message;
       if (file.size > MAX_PHOTO_SIZE) {
-        detailedMsg = `File size (${formatFileSize(file.size)}) exceeds the 1MB limit. Image is too large. Maximum size is 1MB per image.`;
+        detailedMsg = `File size (${formatFileSize(file.size)}) exceeds the 2MB limit. Image is too large. Maximum size is 2MB per image.`;
       } else if (!file.type || !PHOTO_TYPES.includes(file.type)) {
         detailedMsg = `Unsupported format (${file.type || file.name.split(".").pop() || "unknown"}). Please use JPG, PNG, or WEBP.`;
       }
@@ -4545,7 +4545,7 @@ export function ProductForm({ productId }) {
                   {/* 2 MEDIA */}
                   <Card
                     title="Media"
-                    hint="Add clear photos of your product (recommended: 1024 × 1280 px, up to 1 MB). The first photo is the primary cover shoppers see."
+                    hint="Add clear photos of your product (recommended: 1024 × 1280 px, up to 2 MB). The first photo is the primary cover shoppers see."
                     action={
                       <button
                         type="button"
@@ -4612,7 +4612,7 @@ export function ProductForm({ productId }) {
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-400">
                           Accepted formats: JPG, PNG, WEBP • Recommended: 1024 × 1280 px (4:5 ratio,
-                          up to 1 MB)
+                          up to 2 MB)
                         </p>
                         <button
                           type="button"
@@ -4932,7 +4932,7 @@ export function ProductForm({ productId }) {
                                         : "Unknown"}
                                   </span>
                                   <span className="block text-[10px] text-slate-400">
-                                    Max recommended: 1 MB
+                                    Max recommended: 2 MB
                                   </span>
                                 </div>
                               </div>
