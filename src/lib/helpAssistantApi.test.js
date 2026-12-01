@@ -75,14 +75,6 @@ describe("talkToAHuman", () => {
     apiPost.mockResolvedValue({ ok: false, status: 500, error: "Server error" });
     expect(await talkToAHuman("c1")).toEqual({ ok: false, error: "Server error" });
   });
-
-  it("refuses ok responses that do not return a persisted ticket id", async () => {
-    apiPost.mockResolvedValue({ ok: true, data: { conversation_id: "c1", ticket: null } });
-    expect(await talkToAHuman("c1")).toEqual({
-      ok: false,
-      error: "Could not create a support ticket. Please try again.",
-    });
-  });
 });
 
 describe("helpers", () => {

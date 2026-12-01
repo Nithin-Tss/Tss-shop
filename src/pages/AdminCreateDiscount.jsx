@@ -259,10 +259,16 @@ export default function AdminCreateDiscount({ initialType }) {
     }
 
     if (resolvedType === "buy-x-get-y") {
-      if (buySourceType === "products" && buySelectedProducts.length === 0) {
+      if (!buyRequirementValue || Number(buyRequirementValue) < 1) {
+        errs.buyQuantity = "Enter a buy quantity of at least 1.";
+      }
+      if (!getYQuantity || Number(getYQuantity) < 1) {
+        errs.getYQuantity = "Enter a get quantity of at least 1.";
+      }
+      if (buySelectedProducts.length === 0) {
         errs.buyItems = "Select at least one product for 'Customer buys'.";
       }
-      if (getYSourceType === "products" && getYSelectedProducts.length === 0) {
+      if (getYSelectedProducts.length === 0) {
         errs.getYItems = "Select at least one product for 'Customer gets'.";
       }
     }
@@ -291,29 +297,22 @@ export default function AdminCreateDiscount({ initialType }) {
 
     // Map to backend DiscountSerializer fields
     const backendDiscountType =
-      resolvedType === "free-shipping"
-        ? "fixed_amount"
-        : valueType === "fixed_amount"
+      resolvedType === "buy-x-get-y"
+        ? "buy_x_get_y"
+        : resolvedType === "free-shipping"
           ? "fixed_amount"
-          : "percentage";
+          : valueType === "fixed_amount"
+            ? "fixed_amount"
+            : "percentage";
 
     const numericValue =
-      resolvedType === "free-shipping"
+      resolvedType === "free-shipping" || resolvedType === "buy-x-get-y"
         ? 0
-        : resolvedType === "buy-x-get-y"
-          ? getYDiscountType === "free"
-            ? 100
-            : Number(getYDiscountValue) || 100
-          : Number(discountValue) || 0;
+        : Number(discountValue) || 0;
 
     let targetProductIds = [];
     if (resolvedType === "amount-off-products" && appliesToType === "products") {
       targetProductIds = selectedProducts.map((p) => p.id);
-    } else if (resolvedType === "buy-x-get-y") {
-      targetProductIds = [
-        ...buySelectedProducts.map((p) => p.id),
-        ...getYSelectedProducts.map((p) => p.id),
-      ];
     }
 
     const payload = {
@@ -327,7 +326,20 @@ export default function AdminCreateDiscount({ initialType }) {
       per_customer_limit: limitOnePerCustomer ? 1 : null,
       starts_at: startDate ? `${startDate}T${startTime}:00Z` : new Date().toISOString(),
       ends_at: hasEndDate && endDate ? `${endDate}T${endTime}:00Z` : null,
-      minimum_order_amount: minRequirement === "amount" && minAmount ? Number(minAmount) : null,
+      minimum_order_amount:
+        resolvedType === "buy-x-get-y"
+          ? null
+          : minRequirement === "amount" && minAmount
+            ? Number(minAmount)
+            : null,
+      ...(resolvedType === "buy-x-get-y"
+        ? {
+            buy_quantity: Number(buyRequirementValue) || 1,
+            get_quantity: Number(getYQuantity) || 1,
+            buy_products: buySelectedProducts.map((p) => p.id),
+            get_products: getYSelectedProducts.map((p) => p.id),
+          }
+        : {}),
     };
 
     try {
@@ -878,43 +890,35 @@ export default function AdminCreateDiscount({ initialType }) {
                           <input
                             type="radio"
                             name="buyReq"
-                            checked={buyRequirementType === "quantity"}
-                            onChange={() => setBuyRequirementType("quantity")}
+                            checked
+                            readOnly
                             className="h-4 w-4 text-charcoal-navy focus:ring-orange-600"
                           />
                           Minimum quantity of items
                         </label>
-                        <label className="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="buyReq"
-                            checked={buyRequirementType === "amount"}
-                            onChange={() => setBuyRequirementType("amount")}
-                            className="h-4 w-4 text-charcoal-navy focus:ring-orange-600"
-                          />
-                          Minimum purchase amount
-                        </label>
                       </div>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Buy X Get Y only supports an item-quantity requirement right now (not a
+                        spend amount).
+                      </p>
 
                       <div className="mt-3">
                         <div className="relative max-w-xs">
-                          {buyRequirementType === "amount" && (
-                            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                              $
-                            </span>
-                          )}
                           <input
                             type="number"
                             min="1"
-                            step="any"
-                            inputMode="decimal"
+                            step="1"
+                            inputMode="numeric"
                             value={buyRequirementValue}
                             onChange={(e) => setBuyRequirementValue(e.target.value)}
                             onWheel={(e) => e.target.blur()}
-                            placeholder={buyRequirementType === "quantity" ? "1" : "0.00"}
-                            className={`${numberInputClass} ${buyRequirementType === "amount" ? "pl-7" : ""}`}
+                            placeholder="1"
+                            className={numberInputClass}
                           />
                         </div>
+                        {errors.buyQuantity && (
+                          <p className="mt-1 text-xs text-red-600">{errors.buyQuantity}</p>
+                        )}
                       </div>
 
                       <div className="mt-5 border-t border-slate-100 pt-4">
@@ -979,6 +983,9 @@ export default function AdminCreateDiscount({ initialType }) {
                           onWheel={(e) => e.target.blur()}
                           className={`mt-1 max-w-xs ${numberInputClass}`}
                         />
+                        {errors.getYQuantity && (
+                          <p className="mt-1 text-xs text-red-600">{errors.getYQuantity}</p>
+                        )}
                       </div>
 
                       <div className="mt-5 border-t border-slate-100 pt-4">
@@ -1033,51 +1040,17 @@ export default function AdminCreateDiscount({ initialType }) {
                             <input
                               type="radio"
                               name="getYDiscount"
-                              checked={getYDiscountType === "free"}
-                              onChange={() => setGetYDiscountType("free")}
+                              checked
+                              readOnly
                               className="h-4 w-4 text-charcoal-navy focus:ring-orange-600"
                             />
                             Free
                           </label>
-                          <label className="flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="getYDiscount"
-                              checked={getYDiscountType === "percentage"}
-                              onChange={() => setGetYDiscountType("percentage")}
-                              className="h-4 w-4 text-charcoal-navy focus:ring-orange-600"
-                            />
-                            Percentage (%)
-                          </label>
-                          <label className="flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="getYDiscount"
-                              checked={getYDiscountType === "amount"}
-                              onChange={() => setGetYDiscountType("amount")}
-                              className="h-4 w-4 text-charcoal-navy focus:ring-orange-600"
-                            />
-                            Amount off each ($)
-                          </label>
                         </div>
-
-                        {getYDiscountType !== "free" && (
-                          <div className="mt-3 max-w-xs">
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              inputMode="decimal"
-                              value={getYDiscountValue}
-                              onChange={(e) => setGetYDiscountValue(e.target.value)}
-                              onWheel={(e) => e.target.blur()}
-                              placeholder={
-                                getYDiscountType === "percentage" ? "e.g. 50%" : "e.g. 10.00"
-                              }
-                              className={numberInputClass}
-                            />
-                          </div>
-                        )}
+                        <p className="mt-1.5 text-xs text-slate-500">
+                          Get Y items are always 100% free right now; partial discounts aren't
+                          supported yet.
+                        </p>
 
                         <div className="mt-4 pt-3 border-t border-slate-100">
                           <label className="flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
