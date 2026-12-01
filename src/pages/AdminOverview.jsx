@@ -1,13 +1,36 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import SalesChart from "@/components/SalesChart";
+import { DateRangeButton, PRESETS, rangeLabel, smallLabel, todayIn } from "@/components/reportKit";
 import { formatMoney, useOverview } from "@/lib/reportsApi";
 
+const OVERVIEW_PRESETS = PRESETS.filter((p) => ["today", "7d", "30d"].includes(p.key));
+const MAX_OVERVIEW_DAYS = 400;
+
 export default function OverviewPage() {
-  const { data, loading, error } = useOverview(30);
+  const [preset, setPreset] = useState("30d");
+  const [custom, setCustom] = useState(null);
+  const [timeZone, setTimeZone] = useState(undefined);
+
+  const today = useMemo(() => todayIn(timeZone), [timeZone]);
+  const [from, to] = useMemo(() => {
+    if (preset === "custom" && custom) return custom;
+    return (OVERVIEW_PRESETS.find((p) => p.key === preset) || OVERVIEW_PRESETS[2]).range(today);
+  }, [preset, custom, today]);
+
+  const { data, loading, error, timezone: storeTimezone } = useOverview({ from, to });
+  if (storeTimezone && storeTimezone !== timeZone) {
+    setTimeZone(storeTimezone);
+  }
+
   const totals = data?.totals;
   const currency = data?.currency_code;
   const show = (value) => (loading || !totals ? "—" : value);
+  const presetLabel =
+    preset === "custom"
+      ? rangeLabel(from, to)
+      : (OVERVIEW_PRESETS.find((p) => p.key === preset) || OVERVIEW_PRESETS[2]).label;
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -38,6 +61,23 @@ export default function OverviewPage() {
 
           {/* Content */}
           <div className="p-5">
+            <div className="mb-4 flex flex-wrap items-center gap-2.5">
+              <DateRangeButton
+                label={presetLabel}
+                preset={preset}
+                range={[from, to]}
+                today={today}
+                presets={OVERVIEW_PRESETS}
+                maxDays={MAX_OVERVIEW_DAYS}
+                onPreset={setPreset}
+                onCustom={(a, b) => {
+                  setCustom([a, b]);
+                  setPreset("custom");
+                }}
+              />
+              {preset !== "custom" && <span className={smallLabel}>{rangeLabel(from, to)}</span>}
+            </div>
+
             {error && (
               <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
                 {error}
@@ -45,12 +85,18 @@ export default function OverviewPage() {
             )}
 
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               <OverviewCard
-                title="Total sales (30 days)"
+                title="Total sales"
+                subtitle={presetLabel}
                 value={show(formatMoney(totals?.sales, currency))}
               />
-              <OverviewCard title="Orders (30 days)" value={show(totals?.orders)} />
+              <OverviewCard title="Orders" subtitle={presetLabel} value={show(totals?.orders)} />
+              <OverviewCard
+                title="Average order value"
+                subtitle={presetLabel}
+                value={show(formatMoney(totals?.average_order_value, currency))}
+              />
               <OverviewCard title="Customers" value={show(totals?.customers)} />
               <OverviewCard title="Products" value={show(totals?.products)} />
             </div>
@@ -108,14 +154,19 @@ export default function OverviewPage() {
   );
 }
 
-function OverviewCard({ title, value = "—" }) {
+function OverviewCard({ title, subtitle, value = "—" }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm font-medium text-slate-600">{title}</p>
+    <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div>
+        <p className="text-sm font-medium text-slate-600">{title}</p>
+        {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
+      </div>
 
-      <p className="mt-3 text-2xl font-bold text-ink">{value}</p>
+      <div>
+        <p className="mt-3 text-2xl font-bold text-ink">{value}</p>
 
-      <div className="mt-5 h-[2px] bg-sky-400" />
+        <div className="mt-5 h-[2px] bg-sky-400" />
+      </div>
     </section>
   );
 }

@@ -307,7 +307,7 @@ export function Month({ year, month, start, end, onPick }) {
   );
 }
 
-export function CustomRange({ initial, today, onApply, onCancel }) {
+export function CustomRange({ initial, today, maxDays, onApply, onCancel }) {
   const [start, setStart] = useState(initial[0]);
   const [end, setEnd] = useState(initial[1]);
   const [view, setView] = useState(() => {
@@ -330,15 +330,18 @@ export function CustomRange({ initial, today, onApply, onCancel }) {
       setEnd(day);
     }
   };
+  const endDay = end || start;
+  const spanDays = start ? Math.round((parse(endDay) - parse(start)) / 86_400_000) + 1 : 0;
+  const tooLong = Boolean(maxDays && spanDays > maxDays);
 
   return (
     <div className="p-3">
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-2 sm:gap-4">
         <button
           type="button"
           aria-label="Previous month"
           onClick={() => shift(-1)}
-          className="mt-0.5 h-7 w-7 rounded-lg hover:bg-slate-100"
+          className="mt-0.5 h-7 w-7 shrink-0 rounded-lg hover:bg-slate-100"
         >
           ‹
         </button>
@@ -356,12 +359,17 @@ export function CustomRange({ initial, today, onApply, onCancel }) {
           type="button"
           aria-label="Next month"
           onClick={() => shift(1)}
-          className="mt-0.5 h-7 w-7 rounded-lg hover:bg-slate-100"
+          className="mt-0.5 h-7 w-7 shrink-0 rounded-lg hover:bg-slate-100"
         >
           ›
         </button>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      {tooLong && (
+        <p role="alert" className="mt-2 text-xs text-red-700">
+          Pick a range of at most {maxDays} days.
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
         <span className={smallLabel}>
           {start ? rangeLabel(start, end || start) : "Pick a start date"}
         </span>
@@ -371,7 +379,7 @@ export function CustomRange({ initial, today, onApply, onCancel }) {
           </button>
           <button
             type="button"
-            disabled={!start}
+            disabled={!start || tooLong}
             onClick={() => onApply(start, end || start)}
             className="inline-flex h-9 items-center rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white disabled:opacity-40"
           >
@@ -383,7 +391,16 @@ export function CustomRange({ initial, today, onApply, onCancel }) {
   );
 }
 
-export function DateRangeButton({ label, preset, range, today, onPreset, onCustom }) {
+export function DateRangeButton({
+  label,
+  preset,
+  range,
+  today,
+  presets = PRESETS,
+  maxDays,
+  onPreset,
+  onCustom,
+}) {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(false);
   const ref = useRef(null);
@@ -404,11 +421,14 @@ export function DateRangeButton({ label, preset, range, today, onPreset, onCusto
         {label} <Chevron />
       </button>
       {open && (
-        <div className={`${menuPanel} left-0 ${custom ? "w-[min(34rem,90vw)]" : "w-52"}`}>
+        <div
+          className={`${menuPanel} left-0 ${custom ? "w-[min(34rem,calc(100vw-2.5rem))]" : "w-52"}`}
+        >
           {custom ? (
             <CustomRange
               initial={range}
               today={today}
+              maxDays={maxDays}
               onCancel={() => setCustom(false)}
               onApply={(a, b) => {
                 onCustom(a, b);
@@ -417,7 +437,7 @@ export function DateRangeButton({ label, preset, range, today, onPreset, onCusto
             />
           ) : (
             <>
-              {PRESETS.map((p) => (
+              {presets.map((p) => (
                 <button
                   key={p.key}
                   type="button"

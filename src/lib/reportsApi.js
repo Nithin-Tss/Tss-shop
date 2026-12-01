@@ -13,27 +13,39 @@ export function formatMoney(amount, currency) {
 }
 
 // The store overview: totals, a daily sales series and recent activity.
-// Returns { data, loading, error }.
+// Accepts either a numeric day count (`useOverview(30)`) or `{ from, to }` (`YYYY-MM-DD`).
+// Returns { data, loading, error, timezone }.
 // Pass `enabled: false` to skip the request (e.g. for roles that can't view reports).
-export function useOverview(days = 30, enabled = true) {
-  const [state, setState] = useState({ days: null, data: null, error: "" });
+export function useOverview(rangeOrDays = 30, enabled = true) {
+  const isRange = rangeOrDays !== null && typeof rangeOrDays === "object";
+  const query = isRange
+    ? reportQuery({ from: rangeOrDays.from, to: rangeOrDays.to })
+    : `days=${rangeOrDays}`;
+  const [state, setState] = useState({ key: null, data: null, error: "", timezone: undefined });
 
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
-    apiGet(`/api/v1/reports/overview/?days=${days}`).then((res) => {
+    apiGet(`/api/v1/reports/overview/?${query}`).then((res) => {
       if (cancelled) return;
-      setState(
-        res.ok ? { days, data: res.data, error: "" } : { days, data: null, error: res.error }
+      setState((prev) =>
+        res.ok
+          ? { key: query, data: res.data, error: "", timezone: res.data?.timezone || prev.timezone }
+          : { key: query, data: null, error: res.error, timezone: prev.timezone }
       );
     });
     return () => {
       cancelled = true;
     };
-  }, [days, enabled]);
+  }, [query, enabled]);
 
   // Still loading until the answer for this range has arrived
-  return { data: state.data, error: state.error, loading: enabled && state.days !== days };
+  return {
+    data: state.data,
+    error: state.error,
+    loading: enabled && state.key !== query,
+    timezone: state.timezone,
+  };
 }
 
 // The Analytics dashboard figures for a date range (YYYY-MM-DD, in the store timezone).
