@@ -88,8 +88,7 @@ function CreatePurchaseOrderModal({ variants, locations, onClose, onCreated }) {
   const totalUnits = items.reduce((n, i) => n + i.quantity, 0);
   const totalCost = items.reduce((n, i) => n + lineTotal(i), 0);
   const costsValid = items.every((i) => i.unit_cost !== "" && parseFloat(i.unit_cost) >= 0);
-  const canSubmit =
-    supplier.trim() && locationId && items.length > 0 && costsValid && !saving;
+  const canSubmit = supplier.trim() && locationId && items.length > 0 && costsValid && !saving;
 
   const submit = async (e) => {
     e.preventDefault();
