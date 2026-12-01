@@ -99,7 +99,25 @@ export function Widget({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const restored = useRef(false);
+  const escalatingRef = useRef(false);
+  const prevStoreRef = useRef(storeId);
   const [history, setHistory] = useState([]); // earlier chats, shown beside the chat on the Help page
+
+  // Switching stores inside the admin keeps each store's help chat isolated
+  useEffect(() => {
+    if (prevStoreRef.current === storeId) return;
+    prevStoreRef.current = storeId;
+    restored.current = false;
+    escalatingRef.current = false;
+    setConversationId(readSaved(storeId));
+    setMessages([]);
+    setTicket(null);
+    setEscalated(false);
+    setTicketMessages([]);
+    setExecutiveJoined(false);
+    setExecutiveName("");
+    setError("");
+  }, [storeId]);
   const refreshHistory = useCallback(() => {
     if (inline) list().then((res) => res.ok && setHistory(res.conversations));
   }, [inline, list]);
@@ -125,7 +143,7 @@ export function Widget({
       }
       setMessages(res.messages);
       setTicket(res.ticket);
-      setEscalated(res.escalated);
+      setEscalated(Boolean(res.escalated && res.ticket?.id));
     });
     return () => {
       alive = false;
@@ -223,28 +241,35 @@ export function Widget({
   }
 
   async function humanPlease() {
-    if (busy) return;
+    if (busy || escalatingRef.current) return;
+    escalatingRef.current = true;
     setError("");
     setBusy(true);
-    const lastQuestion =
-      [...messages].reverse().find((m) => m.role === "user")?.text || draft.trim();
-    const res = await escalate(conversationId, conversationId ? "" : lastQuestion);
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
+    try {
+      const note = conversationId
+        ? draft.trim()
+        : [...messages].reverse().find((m) => m.role === "user")?.text || draft.trim();
+      const res = await escalate(conversationId, note);
+      if (!res.ok || !res.ticket?.id) {
+        setError(res.error || "Could not create a support ticket. Please try again.");
+        return;
+      }
+      remember(res.conversationId);
+      setTicket(res.ticket);
+      setEscalated(true);
+      setDraft("");
+      refreshHistory();
+      setMessages((m) => [
+        ...m,
+        {
+          role: "assistant",
+          text: "I've passed this chat to our team. One of our executives will contact you.",
+        },
+      ]);
+    } finally {
+      setBusy(false);
+      escalatingRef.current = false;
     }
-    remember(res.conversationId);
-    setTicket(res.ticket);
-    setEscalated(true);
-    setDraft("");
-    setMessages((m) => [
-      ...m,
-      {
-        role: "assistant",
-        text: "I've passed this chat to our team. One of our executives will contact you.",
-      },
-    ]);
   }
 
   async function openConversation(id) {
@@ -261,7 +286,7 @@ export function Widget({
     remember(id);
     setMessages(res.messages);
     setTicket(res.ticket);
-    setEscalated(res.escalated);
+    setEscalated(Boolean(res.escalated && res.ticket?.id));
     setTicketMessages([]);
     setExecutiveJoined(false);
     setExecutiveName("");

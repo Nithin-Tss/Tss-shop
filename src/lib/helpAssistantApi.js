@@ -30,12 +30,13 @@ export function cleanSources(raw) {
 export const articlePath = (slug) => `/admin/help/articles/${encodeURIComponent(slug)}`;
 
 export function cleanTicket(raw) {
-  if (!raw || typeof raw.id !== "string") return null;
+  if (!raw || typeof raw.id !== "string" || !raw.id.trim()) return null;
   return {
     id: raw.id,
     ticketNumber: String(raw.ticketNumber ?? ""),
     subject: String(raw.subject ?? ""),
     status: String(raw.status ?? "open"),
+    summary: String(raw.summary ?? ""),
   };
 }
 
@@ -60,10 +61,14 @@ export async function talkToAHuman(conversationId, note = "") {
     message: note,
   });
   if (!res.ok) return failure(res, "Couldn't reach support. Please try again.");
+  const ticket = cleanTicket(res.data?.ticket);
+  if (!ticket) {
+    return { ok: false, error: "Could not create a support ticket. Please try again." };
+  }
   return {
     ok: true,
     conversationId: res.data?.conversation_id ?? conversationId ?? null,
-    ticket: cleanTicket(res.data?.ticket),
+    ticket,
     created: Boolean(res.data?.created),
   };
 }

@@ -194,4 +194,36 @@ describe("HelpWidget", () => {
     expect(await screen.findByText("One of our executives will contact you.")).toBeTruthy();
     expect(screen.getByLabelText("Message to support").disabled).toBe(false);
   });
+
+  it("does not display a false success message if no ticket id is returned and blocks rapid double clicks", async () => {
+    let resolveEscalate;
+    const escalate = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, conversationId: "c1", ticket: null, created: false })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveEscalate = resolve;
+          })
+      );
+    mount({ escalate });
+    ask("Checkout broken");
+    await screen.findByText("Open Settings > Domains.");
+
+    const btn = screen.getByRole("button", { name: "Talk to a human" });
+    fireEvent.click(btn);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Could not create a support ticket/
+    );
+    expect(screen.queryByText(/passed this chat to our team/i)).toBeNull();
+    expect(screen.queryByText("One of our executives will contact you.")).toBeNull();
+
+    // Retry while double-clicking rapidly: only one in-flight call is issued
+    fireEvent.click(screen.getByRole("button", { name: "Talk to a human" }));
+    fireEvent.click(screen.getByRole("button", { name: "Talk to a human" }));
+    expect(escalate).toHaveBeenCalledTimes(2);
+
+    resolveEscalate({ ok: true, conversationId: "c1", ticket, created: true });
+    expect(await screen.findByText("One of our executives will contact you.")).toBeTruthy();
+  });
 });
