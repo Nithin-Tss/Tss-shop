@@ -227,7 +227,11 @@ function currencyGlyph(code) {
   if (!code) return "$";
   try {
     return (
-      new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" })
+      new Intl.NumberFormat("en", {
+        style: "currency",
+        currency: code,
+        currencyDisplay: "narrowSymbol",
+      })
         .formatToParts(0)
         .find((p) => p.type === "currency")?.value || code
     );
@@ -236,7 +240,14 @@ function currencyGlyph(code) {
   }
 }
 
-export function MoneyInput({ value, onChange, placeholder = "0.00", error, symbol = "$", ...rest }) {
+export function MoneyInput({
+  value,
+  onChange,
+  placeholder = "0.00",
+  error,
+  symbol = "$",
+  ...rest
+}) {
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -1981,7 +1992,8 @@ function BulkEditor({
                 >
                   {c.key === "price" ? (
                     <>
-                      Price <span className="font-normal text-slate-400">{storeCurrency || "—"}</span>
+                      Price{" "}
+                      <span className="font-normal text-slate-400">{storeCurrency || "—"}</span>
                     </>
                   ) : (
                     c.label
@@ -4986,8 +4998,16 @@ export function ProductForm({ productId }) {
                     hint={`What customers pay, in ${currencyName(storeCurrency)} (${storeCurrency}).`}
                   >
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <Field label={`Selling price (${storeCurrency || "—"})`} error={fieldErrors.price}>
-                        <MoneyInput value={price} onChange={setPrice} error={fieldErrors.price} symbol={currencyGlyph(storeCurrency)} />
+                      <Field
+                        label={`Selling price (${storeCurrency || "—"})`}
+                        error={fieldErrors.price}
+                      >
+                        <MoneyInput
+                          value={price}
+                          onChange={setPrice}
+                          error={fieldErrors.price}
+                          symbol={currencyGlyph(storeCurrency)}
+                        />
                       </Field>
                     </div>
                     <button
