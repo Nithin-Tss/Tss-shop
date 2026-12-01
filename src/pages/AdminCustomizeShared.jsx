@@ -8,15 +8,29 @@ export const smallButton =
   "rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-violet-600 hover:border-orange-600 disabled:opacity-30";
 
 export const iconButton =
-  "flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-600 hover:bg-white hover:text-orange-600";
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-ink";
 
-// Customizer top bar: a dark editor bar with ghost buttons and one gold call to action
+// Customizer top bar: the ink editor bar. Ghost controls in white, grouped controls in a hairline well,
+// one solid action-brass Save. Light brass marks keyboard focus on the dark ground.
 const tbBase =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-not-allowed";
-export const tbButton = `${tbBase} rounded-lg px-3 text-white/75 hover:bg-white/10 hover:text-white`;
-export const tbPrimary = `${tbBase} rounded-full bg-brand-gold-400 px-5 font-semibold text-charcoal-navy hover:bg-brand-gold-300 disabled:bg-white/10 disabled:text-white/35`;
+  "inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-[13px] font-semibold tracking-[0.01em] transition focus-visible:outline-brand-gold-400 disabled:cursor-not-allowed";
+export const tbButton = `${tbBase} px-3 text-white/80 hover:bg-white/[0.08] hover:text-white [&_svg]:text-white/55 hover:[&_svg]:text-white`;
+export const tbPrimary =
+  "inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-orange-600 px-6 text-sm font-semibold text-white transition hover:bg-orange-700 focus-visible:outline-brand-gold-400 disabled:cursor-not-allowed disabled:opacity-40";
+// The page switcher: the one light control in the bar, centred, so "which page am I editing" reads first
+export const tbPageSelect =
+  "tb-select tb-select--light h-10 w-full max-w-72 cursor-pointer appearance-none truncate rounded-lg border-0 bg-white pl-9 pr-9 text-sm font-semibold text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(17,24,39,0.3)] transition hover:bg-slate-50 focus-visible:outline-brand-gold-400";
+// A hairline well that groups related bar controls (undo/redo, code links)
+export const tbGroup =
+  "flex shrink-0 items-center gap-px rounded-lg bg-white/[0.05] p-0.5 ring-1 ring-inset ring-white/10";
+// A text control inside a tbGroup well
+export const tbGroupItem =
+  "inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-[13px] font-semibold text-white/80 transition hover:bg-white/[0.1] hover:text-white focus-visible:outline-brand-gold-400 [&_svg]:text-white/55 hover:[&_svg]:text-white";
 export const tbSegment =
-  "flex h-8 w-9 items-center justify-center rounded-md text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-not-allowed disabled:text-white/25 disabled:hover:bg-transparent";
+  "flex h-8 w-8 items-center justify-center rounded-md text-white/80 transition hover:bg-white/[0.1] hover:text-white focus-visible:outline-brand-gold-400 disabled:cursor-not-allowed disabled:text-white/25 disabled:hover:bg-transparent";
+// Selects in the top bar (page picker, sample post/page); the chevron comes from .tb-select in index.css
+export const tbSelect =
+  "tb-select h-9 max-w-56 cursor-pointer appearance-none whitespace-nowrap rounded-lg border-0 bg-white/[0.08] pl-3 pr-8 text-[13px] font-semibold text-white ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.12] hover:ring-white/20 focus-visible:outline-brand-gold-400 [&_optgroup]:text-ink [&_option]:text-ink";
 
 export const iconProps = {
   fill: "none",

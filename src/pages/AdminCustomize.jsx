@@ -28,6 +28,8 @@ import {
   LayoutTemplate,
   Tag,
   ShoppingBag,
+  AlertTriangle,
+  ChevronRight,
 } from "lucide-react";
 
 import { AiPageBuilderButton } from "@/components/AiPageBuilder";
@@ -64,6 +66,10 @@ import {
   tbButton,
   tbPrimary,
   tbSegment,
+  tbSelect,
+  tbGroup,
+  tbGroupItem,
+  tbPageSelect,
   defaultsOf,
   DropLine,
   DragHandle,
@@ -2757,11 +2763,11 @@ export default function AdminCustomizePage() {
           <UploadsContext.Provider value={uploads}>
             <ThemeLinkContext.Provider value={openThemeGroup}>
               <div
-                className={`flex h-screen flex-col bg-[rgba(234,88,12,0.08)] text-charcoal-navy ${drag ? "cursor-grabbing select-none" : ""}`}
+                className={`flex h-screen flex-col bg-slate-50 text-ink ${drag ? "cursor-grabbing select-none" : ""}`}
               >
                 {/* Top bar */}
-                <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/10 bg-charcoal-navy px-5 py-2.5">
-                  <div className="flex min-w-0 items-center gap-3">
+                <header className="grid min-h-16 shrink-0 grid-cols-1 items-center gap-x-4 gap-y-2 bg-charcoal-navy px-3 py-3 sm:px-4 xl:grid-cols-[1fr_auto_1fr]">
+                  <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
                     <Link
                       to="/admin/online-store"
                       onClick={(e) => {
@@ -2771,22 +2777,29 @@ export default function AdminCustomizePage() {
                         )
                           e.preventDefault();
                       }}
-                      className="whitespace-nowrap text-sm text-white/70 transition hover:text-white"
+                      className={tbButton}
+                      title="Back to Online store"
                     >
-                      ← Online store
+                      <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      <span className="hidden md:inline">Online store</span>
                     </Link>
 
-                    <span className="flex min-w-0 items-baseline gap-2.5">
-                      <span className="hidden text-xs uppercase tracking-[0.14em] text-white/45 sm:inline">
-                        Customize
-                      </span>
-                      <span className="display truncate text-2xl text-white">
+                    <span className="text-white/25" aria-hidden="true">
+                      /
+                    </span>
+
+                    <span className="flex min-w-0 items-baseline gap-2 px-2">
+                      <span className="truncate text-[15px] font-semibold tracking-[-0.01em] text-white">
                         {store.storeName}
                       </span>
+                      <span className="hidden text-xs font-medium text-white/50 sm:inline">
+                        Customize
+                      </span>
                     </span>
-                  </div>
+                  </nav>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  {/* Centre: which page is being edited */}
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-center">
                     <button
                       type="button"
                       onClick={() => setPanelOpen((v) => !v)}
@@ -2803,80 +2816,83 @@ export default function AdminCustomizePage() {
                         className={tbButton}
                         title="Back to the page you came from"
                       >
-                        <ChevronLeft
-                          className="h-4 w-4 text-slate-500"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
+                        <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         {pageLabel(backStack[backStack.length - 1].page) || "Back"}
                       </button>
                     )}
 
-                    <select
-                      value={
-                        customerPage === "login"
-                          ? LOGIN_PAGE
-                          : customerPage === "register"
-                            ? REGISTER_PAGE
-                            : customerPage === "account"
-                              ? ACCOUNT_PAGE
-                              : page
-                      }
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        if (value === NEW_TEMPLATE) {
-                          addPageTemplate();
-                          return;
+                    <div className="relative flex min-w-48 flex-1 xl:w-72 xl:flex-none">
+                      <LayoutTemplate
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-orange-600"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <select
+                        value={
+                          customerPage === "login"
+                            ? LOGIN_PAGE
+                            : customerPage === "register"
+                              ? REGISTER_PAGE
+                              : customerPage === "account"
+                                ? ACCOUNT_PAGE
+                                : page
                         }
-                        if (
-                          value === LOGIN_PAGE ||
-                          value === REGISTER_PAGE ||
-                          value === ACCOUNT_PAGE
-                        ) {
-                          // Login / register / account page: shown in the preview; its code is templates/<page>.liquid
-                          setCustomerPage(
-                            value === LOGIN_PAGE
-                              ? "login"
-                              : value === REGISTER_PAGE
-                                ? "register"
-                                : "account"
-                          );
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === NEW_TEMPLATE) {
+                            addPageTemplate();
+                            return;
+                          }
+                          if (
+                            value === LOGIN_PAGE ||
+                            value === REGISTER_PAGE ||
+                            value === ACCOUNT_PAGE
+                          ) {
+                            // Login / register / account page: shown in the preview; its code is templates/<page>.liquid
+                            setCustomerPage(
+                              value === LOGIN_PAGE
+                                ? "login"
+                                : value === REGISTER_PAGE
+                                  ? "register"
+                                  : "account"
+                            );
+                            setSelected(null);
+                            setAdding(false);
+                            setBackStack([]);
+                            return;
+                          }
+                          setCustomerPage("");
+                          // A page template previews a page that uses it, when there is one
+                          const own = storePages.find((p) => (p.template || "page") === value);
+                          if (own) setSamplePage(own.handle);
+                          setPage(value);
                           setSelected(null);
                           setAdding(false);
                           setBackStack([]);
-                          return;
-                        }
-                        setCustomerPage("");
-                        // A page template previews a page that uses it, when there is one
-                        const own = storePages.find((p) => (p.template || "page") === value);
-                        if (own) setSamplePage(own.handle);
-                        setPage(value);
-                        setSelected(null);
-                        setAdding(false);
-                        setBackStack([]);
-                      }}
-                      className="h-9 whitespace-nowrap rounded-lg border-0 bg-white/10 px-3 text-sm font-medium text-white outline-none transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/70 [&_option]:text-slate-900 [&_optgroup]:text-slate-900"
-                      aria-label="Page to edit"
-                    >
-                      {schema.pages.map((p) => (
-                        <option key={p} value={p}>
-                          {pageLabel(p)}
-                        </option>
-                      ))}
-                      <optgroup label="Account pages">
-                        <option value={LOGIN_PAGE}>Login page</option>
-                        <option value={REGISTER_PAGE}>Register page</option>
-                        <option value={ACCOUNT_PAGE}>Account page (sample customer)</option>
-                      </optgroup>
-                      <optgroup label="Page templates">
-                        {pageTemplateKeys.map((key) => (
-                          <option key={key} value={key}>
-                            {pageLabel(key)}
+                        }}
+                        className={tbPageSelect}
+                        aria-label="Page to edit"
+                      >
+                        {schema.pages.map((p) => (
+                          <option key={p} value={p}>
+                            {pageLabel(p)}
                           </option>
                         ))}
-                        <option value={NEW_TEMPLATE}>+ Add page template...</option>
-                      </optgroup>
-                    </select>
+                        <optgroup label="Account pages">
+                          <option value={LOGIN_PAGE}>Login page</option>
+                          <option value={REGISTER_PAGE}>Register page</option>
+                          <option value={ACCOUNT_PAGE}>Account page (sample customer)</option>
+                        </optgroup>
+                        <optgroup label="Page templates">
+                          {pageTemplateKeys.map((key) => (
+                            <option key={key} value={key}>
+                              {pageLabel(key)}
+                            </option>
+                          ))}
+                          <option value={NEW_TEMPLATE}>+ Add page template...</option>
+                        </optgroup>
+                      </select>
+                    </div>
 
                     {PAGE_TEMPLATE_KEY.test(page) && (
                       <button
@@ -2894,7 +2910,7 @@ export default function AdminCustomizePage() {
                       <select
                         value={sampleArticle}
                         onChange={(e) => setSampleArticle(e.target.value)}
-                        className="h-9 whitespace-nowrap max-w-50 rounded-lg border-0 bg-white/10 px-3 text-sm font-medium text-white outline-none transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/70 [&_option]:text-slate-900"
+                        className={tbSelect}
                         aria-label="Post to preview"
                       >
                         {blogPosts.map((p) => (
@@ -2910,7 +2926,7 @@ export default function AdminCustomizePage() {
                       <select
                         value={samplePage}
                         onChange={(e) => setSamplePage(e.target.value)}
-                        className="h-9 whitespace-nowrap max-w-50 rounded-lg border-0 bg-white/10 px-3 text-sm font-medium text-white outline-none transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/70 [&_option]:text-slate-900"
+                        className={tbSelect}
                         aria-label="Page to preview"
                       >
                         {storePages.map((p) => (
@@ -2923,7 +2939,7 @@ export default function AdminCustomizePage() {
 
                     {/* The Wishlist page shows the real list; samples are an explicit, preview-only choice */}
                     {page === "wishlist" && (
-                      <label className="flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-white/10 px-3 text-sm font-medium text-white">
+                      <label className="flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-white/[0.06] px-3.5 text-[13px] font-semibold text-white ring-1 ring-inset ring-white/15 [&_input]:accent-brand-gold-400">
                         <input
                           type="checkbox"
                           checked={wishlistSamples}
@@ -2932,60 +2948,60 @@ export default function AdminCustomizePage() {
                         Sample products (preview only)
                       </label>
                     )}
+                  </div>
 
+                  <div className="flex flex-wrap items-center gap-2 xl:justify-end">
                     <AssistantButton tone="dark" />
                     <AiPageBuilderButton tone="dark" />
 
-                    <a
-                      id="edit-code-btn"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      href={`/editor-demo${(() => {
-                        const themeId = startParams.get("theme") || getEditingThemeId();
-                        const query = new URLSearchParams();
-                        // A selected section or block opens its own file, otherwise the page template
-                        const targetFile =
-                          selected && shownSection
-                            ? getCodeFileFor(shownSection, blockOpen ? selectedBlock : null, page)
-                            : getTemplateFileForPage(page, customerPage);
-                        if (targetFile) query.set("file", targetFile);
-                        if (themeId) query.set("theme", themeId);
-                        return query.toString() ? `?${query.toString()}` : "";
-                      })()}`}
-                      title="Open the theme code in the editor"
-                      className={tbButton}
-                    >
-                      <Code
-                        className="h-4 w-4 text-slate-500"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      Edit code
-                    </a>
-
-                    {previewUrl && (
+                    <div className={tbGroup}>
                       <a
-                        href={previewUrl}
-                        onClick={(e) => {
-                          // New tab, with the "Back to admin" bar; the store path of the page being edited
-                          e.preventDefault();
-                          openStorefront(
-                            new URL(previewUrl).pathname.replace(/^\/s\/[^/]+/, "") || "/",
-                            startParams.get("theme") || getEditingThemeId() || ""
-                          );
-                        }}
-                        className={tbButton}
+                        id="edit-code-btn"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={`/editor-demo${(() => {
+                          const themeId = startParams.get("theme") || getEditingThemeId();
+                          const query = new URLSearchParams();
+                          // A selected section or block opens its own file, otherwise the page template
+                          const targetFile =
+                            selected && shownSection
+                              ? getCodeFileFor(shownSection, blockOpen ? selectedBlock : null, page)
+                              : getTemplateFileForPage(page, customerPage);
+                          if (targetFile) query.set("file", targetFile);
+                          if (themeId) query.set("theme", themeId);
+                          return query.toString() ? `?${query.toString()}` : "";
+                        })()}`}
+                        title="Open the theme code in the editor"
+                        className={tbGroupItem}
                       >
-                        Open theme
-                        <ExternalLink
-                          className="-mr-0.5 h-3.5 w-3.5 text-slate-500"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
+                        <Code className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        Edit code
                       </a>
-                    )}
 
-                    <div className="flex items-center gap-0.5 rounded-lg bg-white/[0.07] p-0.5">
+                      {previewUrl && (
+                        <a
+                          href={previewUrl}
+                          onClick={(e) => {
+                            // New tab, with the "Back to admin" bar; the store path of the page being edited
+                            e.preventDefault();
+                            openStorefront(
+                              new URL(previewUrl).pathname.replace(/^\/s\/[^/]+/, "") || "/",
+                              startParams.get("theme") || getEditingThemeId() || ""
+                            );
+                          }}
+                          className={tbGroupItem}
+                        >
+                          Open theme
+                          <ExternalLink
+                            className="-mr-0.5 h-3.5 w-3.5"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </a>
+                      )}
+                    </div>
+
+                    <div className={tbGroup}>
                       <button
                         type="button"
                         onClick={undo}
@@ -2996,7 +3012,6 @@ export default function AdminCustomizePage() {
                       >
                         <Undo className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       </button>
-                      <span className="h-4 w-px bg-white/15" />
                       <button
                         type="button"
                         onClick={redo}
@@ -3012,32 +3027,36 @@ export default function AdminCustomizePage() {
                     <span
                       role="status"
                       aria-live="polite"
-                      className="hidden min-w-0 items-center gap-1.5 text-xs sm:flex"
+                      className="hidden min-w-0 items-center gap-1.5 px-1 text-xs font-bold tracking-[0.01em] sm:flex"
                     >
                       {saveState === "saved" && (
-                        <span className="flex items-center gap-1 text-white/70">
-                          <Check
-                            strokeWidth={2.2}
-                            className="h-3.5 w-3.5 text-emerald-400"
-                            aria-hidden="true"
-                          />
+                        <span className="flex items-center gap-1.5 text-white/60">
+                          <Check strokeWidth={2.2} className="h-3.5 w-3.5" aria-hidden="true" />
                           All changes saved
                         </span>
                       )}
                       {saveState === "pending" && (
-                        <span className="flex items-center gap-1.5 text-white/70">
-                          <span className="h-2 w-2 rounded-full bg-amber-500" />
+                        <span className="flex items-center gap-1.5 text-white">
+                          <span className="h-[7px] w-[7px] rounded-full bg-brand-gold-400" />
                           Unsaved changes
                         </span>
                       )}
                       {saveState === "saving" && (
-                        <span className="flex items-center gap-1.5 text-white/70">
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-slate-400" />
+                        <span className="flex items-center gap-1.5 text-white/75">
+                          <span className="h-[7px] w-[7px] animate-pulse rounded-full bg-white/60 motion-reduce:animate-none" />
                           Saving...
                         </span>
                       )}
                       {saveState === "error" && (
-                        <span className="flex items-center gap-1.5 text-red-300" title={saveError}>
+                        <span
+                          className="flex items-center gap-1.5 text-brand-gold-400"
+                          title={saveError}
+                        >
+                          <AlertTriangle
+                            className="h-3.5 w-3.5"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
                           Couldn't save
                           <button
                             type="button"
@@ -3050,9 +3069,14 @@ export default function AdminCustomizePage() {
                       )}
                       {saveState === "invalid" && (
                         <span
-                          className="flex max-w-65 items-center gap-1.5 text-red-300"
+                          className="flex max-w-65 items-center gap-1.5 text-brand-gold-400"
                           title={saveError}
                         >
+                          <AlertTriangle
+                            className="h-3.5 w-3.5 shrink-0"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
                           <span className="truncate">Couldn't save: {saveError}</span>
                           <button
                             type="button"
@@ -3083,7 +3107,7 @@ export default function AdminCustomizePage() {
                       className={tbPrimary}
                       title="Save your changes to the storefront"
                     >
-                      <Save className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <Save className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       Save
                     </button>
                   </div>
@@ -3124,7 +3148,7 @@ export default function AdminCustomizePage() {
                     }`}
                   >
                     <aside
-                      className={`absolute inset-y-0 left-0 z-30 w-85 max-w-[90vw] shrink-0 overflow-hidden border-r border-slate-200 bg-slate-50 shadow-xl transition-[transform,width] duration-200 ease-out motion-reduce:transition-none lg:max-w-none lg:translate-x-0 ${
+                      className={`absolute inset-y-0 left-0 z-30 w-85 max-w-[90vw] shrink-0 overflow-hidden border-r border-slate-200 bg-white shadow-xl transition-[transform,width] duration-200 ease-out motion-reduce:transition-none lg:max-w-none lg:translate-x-0 ${
                         editing
                           ? "lg:w-85 lg:shadow-none"
                           : "lg:w-14 lg:shadow-none lg:group-focus-within/side:w-85 lg:group-focus-within/side:shadow-xl lg:group-hover/side:w-85 lg:group-hover/side:shadow-xl"
@@ -3132,7 +3156,7 @@ export default function AdminCustomizePage() {
                     >
                       <div
                         aria-hidden="true"
-                        className={`pointer-events-none absolute inset-x-0 top-0 hidden justify-center pt-4 text-slate-600 transition-opacity duration-150 ${
+                        className={`pointer-events-none absolute inset-x-0 top-0 hidden justify-center pt-4 text-slate-500 transition-opacity duration-150 ${
                           editing
                             ? "lg:hidden"
                             : "lg:flex lg:group-focus-within/side:opacity-0 lg:group-hover/side:opacity-0"
@@ -3155,11 +3179,11 @@ export default function AdminCustomizePage() {
                       >
                         {/* List view (keeps its scroll position while editing) */}
                         <div
-                          className="flex h-full w-1/3 flex-col overflow-y-auto"
+                          className="flex h-full w-1/3 flex-col overflow-y-auto text-ink"
                           inert={panelView !== 0}
                           aria-hidden={panelView !== 0}
                         >
-                          <h2 className="display px-5 pb-4 pt-6 text-3xl text-ink">
+                          <h2 className="px-4 pb-1 pt-5 text-2xl font-semibold tracking-[-0.015em] text-ink">
                             {pageLabel(page)}
                           </h2>
 
@@ -3182,363 +3206,407 @@ export default function AdminCustomizePage() {
                             }}
                           />
 
-                          <GroupHeading>Template</GroupHeading>
+                          <GroupHeading count={template.order.length}>Template</GroupHeading>
 
-                          <ul className="px-2">
-                            {template.order.map((id, i) => {
-                              const s = template.sections[id];
+                          {/* The page's sections as one stack: a spine runs through the tiles down to Add section */}
+                          <div className="relative before:absolute before:bottom-8 before:left-8 before:top-6 before:w-px before:bg-slate-200">
+                            <ul className="px-2">
+                              {template.order.map((id, i) => {
+                                const s = template.sections[id];
 
-                              const spec = schema.sections[s.type];
+                                const spec = schema.sections[s.type];
 
-                              const name = s.settings.heading || spec.name;
+                                const name = s.settings.heading || spec.name;
 
-                              const canRename = "heading" in spec.settings;
+                                const canRename = "heading" in spec.settings;
 
-                              const lineHere =
-                                dropTarget?.kind === "section" && dropTarget.id === id;
+                                const lineHere =
+                                  dropTarget?.kind === "section" && dropTarget.id === id;
 
-                              const blockInto = dropTarget?.kind === "into" && dropTarget.id === id;
+                                const blockInto =
+                                  dropTarget?.kind === "into" && dropTarget.id === id;
 
-                              const isSelected = selected === id;
+                                const isSelected = selected === id;
 
-                              const showType =
-                                s.type !== "custom" &&
-                                name.trim().toLowerCase() !== spec.name.toLowerCase();
+                                const showType =
+                                  s.type !== "custom" &&
+                                  name.trim().toLowerCase() !== spec.name.toLowerCase();
 
-                              const menuOpen = rowMenu === id;
+                                const menuOpen = rowMenu === id;
 
-                              // Actions appear on hover/focus (always on touch screens); stay visible while the menu is open
-                              const reveal = menuOpen
-                                ? "opacity-100"
-                                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100";
+                                // Actions appear on hover/focus (always on touch screens); stay visible while the menu is open
+                                const reveal = menuOpen
+                                  ? "flex"
+                                  : "hidden group-hover:flex group-focus-within:flex [@media(hover:none)]:flex";
 
-                              return (
-                                <li
-                                  key={id}
-                                  data-drop-section={id}
-                                  className={`relative ${drag?.kind === "section" && drag.id === id ? "opacity-40" : ""}`}
-                                >
-                                  {lineHere && <DropLine after={dropTarget.after} />}
+                                const blockCount = s.blocks?.length || 0;
 
-                                  <div
-                                    className={`group flex h-8 items-center gap-2 rounded-lg pl-1.5 pr-1 text-[13px] ${
-                                      blockInto
-                                        ? "bg-slate-100 ring-1 ring-violet-600/50"
-                                        : pickedSections.includes(id)
-                                          ? "bg-orange-50 ring-1 ring-orange-600"
-                                          : isSelected
-                                            ? "bg-slate-100"
-                                            : "hover:bg-slate-50"
-                                    }`}
+                                return (
+                                  <li
+                                    key={id}
+                                    data-drop-section={id}
+                                    className={`relative ${drag?.kind === "section" && drag.id === id ? "opacity-40" : ""}`}
                                   >
-                                    {/* The type icon turns into the drag handle on hover */}
-                                    <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
-                                      {(() => {
-                                        const SectionIcon =
-                                          SECTION_ICONS[s.type] || SECTION_ICONS.custom;
-                                        return (
-                                          <SectionIcon
-                                            className={`h-4 w-4 group-hover:invisible group-focus-within:invisible [@media(hover:none)]:invisible ${
-                                              s.hidden ? "text-slate-400" : "text-slate-400"
-                                            }`}
-                                            strokeWidth={1.75}
-                                            aria-hidden="true"
-                                          />
-                                        );
-                                      })()}
-                                      <span className="invisible absolute inset-0 flex items-center justify-center group-hover:visible group-focus-within:visible [@media(hover:none)]:visible">
-                                        <DragHandle
-                                          label={`Move ${name}`}
-                                          onPointerDown={(e) =>
-                                            startDrag(e, { kind: "section", id })
-                                          }
-                                          onKeyDown={(e) => {
-                                            if (e.key === "ArrowUp" && i > 0) {
-                                              e.preventDefault();
-                                              moveSection(id, -1);
-                                            }
-                                            if (
-                                              e.key === "ArrowDown" &&
-                                              i < template.order.length - 1
-                                            ) {
-                                              e.preventDefault();
-                                              moveSection(id, 1);
-                                            }
-                                          }}
-                                        />
-                                      </span>
-                                    </span>
+                                    {lineHere && <DropLine after={dropTarget.after} />}
 
-                                    {renaming === id ? (
-                                      <input
-                                        autoFocus
-                                        value={renameValue}
-                                        maxLength={200}
-                                        aria-label="Section name"
-                                        onChange={(e) => setRenameValue(e.target.value)}
-                                        onBlur={finishRename}
-                                        onKeyDown={(e) => {
-                                          if (e.key === "Enter") finishRename();
-                                          if (e.key === "Escape") {
-                                            e.preventDefault();
-                                            setRenaming(null);
-                                          }
-                                        }}
-                                        className="h-7 min-w-0 flex-1 rounded border border-orange-600 bg-white px-2 text-sm outline-none"
-                                      />
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left"
-                                        onClick={(e) => {
-                                          if (e.shiftKey) {
-                                            e.preventDefault();
-                                            toggleMulti(
-                                              "section",
-                                              "",
-                                              id,
-                                              selected && selected !== "theme" ? selected : null
-                                            );
-                                            return;
-                                          }
-                                          setMulti({ kind: "", page: "", section: "", keys: [] });
-                                          setSelected(id);
-                                        }}
-                                        onDoubleClick={() => canRename && startRename(id)}
-                                        title={
-                                          showType
-                                            ? `${name} (${spec.name}). Shift + click to select several`
-                                            : `${name}. Shift + click to select several`
-                                        }
+                                    <div
+                                      className={`group flex min-h-12 items-center gap-3 rounded-lg py-1.5 pl-1.5 pr-1 text-[13px] transition-colors ${
+                                        blockInto
+                                          ? "bg-slate-100 ring-2 ring-inset ring-orange-600"
+                                          : pickedSections.includes(id)
+                                            ? "bg-orange-600/10 ring-1 ring-inset ring-orange-600"
+                                            : isSelected
+                                              ? "bg-slate-100 ring-1 ring-inset ring-slate-200"
+                                              : "hover:bg-slate-50"
+                                      }`}
+                                    >
+                                      {/* The type icon turns into the drag handle on hover */}
+                                      <span
+                                        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                                          isSelected
+                                            ? "bg-orange-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_6px_-2px_rgba(17,24,39,0.6)] [&_svg]:!text-white"
+                                            : s.hidden
+                                              ? "bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-200 [&_svg]:!text-current"
+                                              : "bg-white text-slate-500 shadow-xs ring-1 ring-inset ring-slate-200 group-hover:text-ink group-hover:ring-slate-300 [&_svg]:!text-current"
+                                        }`}
                                       >
-                                        <span
-                                          className={`truncate ${s.hidden ? "text-slate-400" : "text-charcoal-navy"} ${isSelected ? "font-medium" : ""}`}
-                                        >
-                                          {name}
-                                        </span>
-                                        {showType && (
-                                          <span className="shrink-0 truncate text-xs text-slate-400">
-                                            {spec.name}
-                                          </span>
-                                        )}
-                                      </button>
-                                    )}
-
-                                    {renaming !== id && !spec.required && (
-                                      <div className="flex shrink-0 items-center">
-                                        {/* Hidden sections keep the crossed-out eye visible */}
-                                        <button
-                                          type="button"
-                                          onClick={() => toggleHidden(id)}
-                                          className={`${iconButton} ${s.hidden ? "opacity-100" : reveal}`}
-                                          aria-label={s.hidden ? `Show ${name}` : `Hide ${name}`}
-                                          aria-pressed={!s.hidden}
-                                          title={s.hidden ? "Hidden. Click to show" : "Hide"}
-                                        >
-                                          <EyeIcon hidden={s.hidden} />
-                                        </button>
-
-                                        <div className={`relative ${reveal}`}>
-                                          <button
-                                            type="button"
-                                            onClick={() => setRowMenu(menuOpen ? null : id)}
-                                            className={iconButton}
-                                            aria-label={`More actions for ${name}`}
-                                            aria-haspopup="menu"
-                                            aria-expanded={menuOpen}
-                                          >
-                                            <MoreHorizontal
-                                              className="h-4 w-4"
+                                        {(() => {
+                                          const SectionIcon =
+                                            SECTION_ICONS[s.type] || SECTION_ICONS.custom;
+                                          return (
+                                            <SectionIcon
+                                              className="h-4 w-4 group-hover:invisible group-focus-within:invisible [@media(hover:none)]:invisible"
                                               strokeWidth={1.75}
                                               aria-hidden="true"
                                             />
-                                          </button>
+                                          );
+                                        })()}
+                                        <span className="invisible absolute inset-0 flex items-center justify-center group-hover:visible group-focus-within:visible [@media(hover:none)]:visible">
+                                          <DragHandle
+                                            label={`Move ${name}`}
+                                            onPointerDown={(e) =>
+                                              startDrag(e, { kind: "section", id })
+                                            }
+                                            onKeyDown={(e) => {
+                                              if (e.key === "ArrowUp" && i > 0) {
+                                                e.preventDefault();
+                                                moveSection(id, -1);
+                                              }
+                                              if (
+                                                e.key === "ArrowDown" &&
+                                                i < template.order.length - 1
+                                              ) {
+                                                e.preventDefault();
+                                                moveSection(id, 1);
+                                              }
+                                            }}
+                                          />
+                                        </span>
+                                      </span>
 
-                                          {menuOpen && (
-                                            <div
-                                              role="menu"
-                                              data-row-menu
-                                              className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-slate-200 bg-white py-1 text-sm shadow-lg"
+                                      {renaming === id ? (
+                                        <input
+                                          autoFocus
+                                          value={renameValue}
+                                          maxLength={200}
+                                          aria-label="Section name"
+                                          onChange={(e) => setRenameValue(e.target.value)}
+                                          onBlur={finishRename}
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter") finishRename();
+                                            if (e.key === "Escape") {
+                                              e.preventDefault();
+                                              setRenaming(null);
+                                            }
+                                          }}
+                                          className="h-7 min-w-0 flex-1 rounded border border-orange-600 bg-white px-2 text-sm outline-none"
+                                        />
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          className="flex min-w-0 flex-1 flex-col justify-center text-left"
+                                          onClick={(e) => {
+                                            if (e.shiftKey) {
+                                              e.preventDefault();
+                                              toggleMulti(
+                                                "section",
+                                                "",
+                                                id,
+                                                selected && selected !== "theme" ? selected : null
+                                              );
+                                              return;
+                                            }
+                                            setMulti({ kind: "", page: "", section: "", keys: [] });
+                                            setSelected(id);
+                                          }}
+                                          onDoubleClick={() => canRename && startRename(id)}
+                                          title={
+                                            showType
+                                              ? `${name} (${spec.name}). Shift + click to select several`
+                                              : `${name}. Shift + click to select several`
+                                          }
+                                        >
+                                          <span
+                                            className={`truncate leading-snug ${isSelected ? "font-semibold text-ink" : s.hidden ? "font-medium text-slate-400" : "font-medium text-ink"}`}
+                                          >
+                                            {name}
+                                          </span>
+                                          {(s.hidden || showType || blockCount > 0) && (
+                                            <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-snug text-slate-500">
+                                              {s.hidden && (
+                                                <span className="flex shrink-0 items-center gap-1 font-bold tracking-[0.01em] text-ink">
+                                                  <span
+                                                    aria-hidden="true"
+                                                    className="h-[7px] w-[7px] rounded-full bg-slate-400"
+                                                  />
+                                                  Hidden
+                                                </span>
+                                              )}
+                                              {s.hidden && (showType || blockCount > 0) && (
+                                                <span aria-hidden="true">·</span>
+                                              )}
+                                              {showType && (
+                                                <span className="truncate">{spec.name}</span>
+                                              )}
+                                              {showType && blockCount > 0 && (
+                                                <span aria-hidden="true">·</span>
+                                              )}
+                                              {blockCount > 0 && (
+                                                <span className="shrink-0 tabular-nums">
+                                                  {blockCount}{" "}
+                                                  {blockCount === 1 ? "block" : "blocks"}
+                                                </span>
+                                              )}
+                                            </span>
+                                          )}
+                                        </button>
+                                      )}
+
+                                      {renaming !== id && !spec.required && (
+                                        <div className="flex shrink-0 items-center">
+                                          {/* Hidden sections keep the crossed-out eye visible */}
+                                          <span className={s.hidden ? "flex" : reveal}>
+                                            <button
+                                              type="button"
+                                              onClick={() => toggleHidden(id)}
+                                              className={iconButton}
+                                              aria-label={
+                                                s.hidden ? `Show ${name}` : `Hide ${name}`
+                                              }
+                                              aria-pressed={!s.hidden}
+                                              title={s.hidden ? "Hidden. Click to show" : "Hide"}
                                             >
-                                              {canRename && (
+                                              <EyeIcon hidden={s.hidden} />
+                                            </button>
+                                          </span>
+
+                                          <div className={`relative ${reveal}`}>
+                                            <button
+                                              type="button"
+                                              onClick={() => setRowMenu(menuOpen ? null : id)}
+                                              className={iconButton}
+                                              aria-label={`More actions for ${name}`}
+                                              aria-haspopup="menu"
+                                              aria-expanded={menuOpen}
+                                            >
+                                              <MoreHorizontal
+                                                className="h-4 w-4"
+                                                strokeWidth={1.75}
+                                                aria-hidden="true"
+                                              />
+                                            </button>
+
+                                            {menuOpen && (
+                                              <div
+                                                role="menu"
+                                                data-row-menu
+                                                className="absolute right-0 top-full z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1 text-sm text-ink shadow-lg"
+                                              >
+                                                {canRename && (
+                                                  <button
+                                                    type="button"
+                                                    role="menuitem"
+                                                    onClick={() => {
+                                                      setRowMenu(null);
+                                                      startRename(id);
+                                                    }}
+                                                    className="block w-full rounded-md px-2.5 py-1.5 text-left font-medium text-ink hover:bg-slate-100"
+                                                  >
+                                                    Rename
+                                                  </button>
+                                                )}
                                                 <button
                                                   type="button"
                                                   role="menuitem"
                                                   onClick={() => {
                                                     setRowMenu(null);
-                                                    startRename(id);
+                                                    duplicateSection(id);
                                                   }}
-                                                  className="block w-full px-3 py-1.5 text-left hover:bg-slate-100"
+                                                  className="block w-full rounded-md px-2.5 py-1.5 text-left font-medium text-ink hover:bg-slate-100"
                                                 >
-                                                  Rename
+                                                  Duplicate
                                                 </button>
-                                              )}
-                                              <button
-                                                type="button"
-                                                role="menuitem"
-                                                onClick={() => {
-                                                  setRowMenu(null);
-                                                  duplicateSection(id);
-                                                }}
-                                                className="block w-full px-3 py-1.5 text-left hover:bg-slate-100"
-                                              >
-                                                Duplicate
-                                              </button>
-                                              <button
-                                                type="button"
-                                                role="menuitem"
-                                                onClick={() => {
-                                                  setRowMenu(null);
-                                                  copyStyles({ kind: "section", id });
-                                                }}
-                                                className="block w-full px-3 py-1.5 text-left hover:bg-slate-100"
-                                              >
-                                                Copy styles
-                                              </button>
-                                              <button
-                                                type="button"
-                                                role="menuitem"
-                                                onClick={() => {
-                                                  setRowMenu(null);
-                                                  pasteStyles(sectionTargets(id));
-                                                }}
-                                                className="block w-full px-3 py-1.5 text-left hover:bg-slate-100"
-                                              >
-                                                Paste styles
-                                                {pickedSections.includes(id) &&
-                                                pickedSections.length > 1
-                                                  ? ` (${pickedSections.length})`
-                                                  : ""}
-                                              </button>
-                                              <div className="my-1 h-px bg-slate-100" />
-                                              <button
-                                                type="button"
-                                                role="menuitem"
-                                                onClick={() => {
-                                                  setRowMenu(null);
-                                                  removeSection(id);
-                                                }}
-                                                className="block w-full px-3 py-1.5 text-left text-red-600 hover:bg-red-50"
-                                              >
-                                                Delete
-                                              </button>
-                                            </div>
-                                          )}
+                                                <button
+                                                  type="button"
+                                                  role="menuitem"
+                                                  onClick={() => {
+                                                    setRowMenu(null);
+                                                    copyStyles({ kind: "section", id });
+                                                  }}
+                                                  className="block w-full rounded-md px-2.5 py-1.5 text-left font-medium text-ink hover:bg-slate-100"
+                                                >
+                                                  Copy styles
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  role="menuitem"
+                                                  onClick={() => {
+                                                    setRowMenu(null);
+                                                    pasteStyles(sectionTargets(id));
+                                                  }}
+                                                  className="block w-full rounded-md px-2.5 py-1.5 text-left font-medium text-ink hover:bg-slate-100"
+                                                >
+                                                  Paste styles
+                                                  {pickedSections.includes(id) &&
+                                                  pickedSections.length > 1
+                                                    ? ` (${pickedSections.length})`
+                                                    : ""}
+                                                </button>
+                                                <div className="my-1 h-px bg-slate-100" />
+                                                <button
+                                                  type="button"
+                                                  role="menuitem"
+                                                  onClick={() => {
+                                                    setRowMenu(null);
+                                                    removeSection(id);
+                                                  }}
+                                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left font-semibold text-red-600 hover:bg-red-50"
+                                                >
+                                                  <Trash2
+                                                    className="h-3.5 w-3.5"
+                                                    strokeWidth={2}
+                                                    aria-hidden="true"
+                                                  />
+                                                  Delete
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
                                         </div>
-                                      </div>
-                                    )}
-                                  </div>
-                                </li>
-                              );
-                            })}
-                          </ul>
+                                      )}
+                                    </div>
+                                  </li>
+                                );
+                              })}
+                            </ul>
 
-                          {template.order.length === 0 && (
-                            <p className="px-4 py-2 text-xs text-slate-600">
-                              No sections yet. Your store shows a simple default layout until you
-                              add one.
-                            </p>
-                          )}
+                            {template.order.length === 0 && (
+                              <p className="px-4 py-2 text-xs text-slate-600">
+                                No sections yet. Your store shows a simple default layout until you
+                                add one.
+                              </p>
+                            )}
 
-                          {/* Add section */}
-                          <div className="px-2 pb-3 pt-1">
-                            {adding ? (
-                              <div className="rounded-xl border border-slate-200 bg-slate-100 p-3">
-                                <label
-                                  className="block text-xs font-medium text-violet-600"
-                                  htmlFor="new-section-name"
-                                >
-                                  Section name
-                                </label>
-
-                                <div className="mt-1.5 flex items-center gap-1.5">
-                                  <input
-                                    id="new-section-name"
-                                    autoFocus
-                                    value={newName}
-                                    maxLength={200}
-                                    placeholder="e.g. Our story"
-                                    onChange={(e) => setNewName(e.target.value)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        addCustomSection();
-                                      }
-                                      if (e.key === "Escape") {
-                                        setAdding(false);
-                                        setNewName("");
-                                      }
-                                    }}
-                                    className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 text-sm outline-none focus:border-orange-600"
-                                  />
-
-                                  <button
-                                    type="button"
-                                    onClick={addCustomSection}
-                                    disabled={!newName.trim()}
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-600 text-white hover:bg-orange-600/90 disabled:opacity-30"
-                                    aria-label="Add section"
-                                    title="Add section"
+                            {/* Add section */}
+                            <div className="px-2 pb-2">
+                              {adding ? (
+                                <div className="relative rounded-xl bg-white p-3 text-ink shadow-lg">
+                                  <label
+                                    className="block text-xs font-medium text-violet-600"
+                                    htmlFor="new-section-name"
                                   >
-                                    <Check
-                                      strokeWidth={2.2}
-                                      className="h-4 w-4"
-                                      aria-hidden="true"
+                                    Section name
+                                  </label>
+
+                                  <div className="mt-1.5 flex items-center gap-1.5">
+                                    <input
+                                      id="new-section-name"
+                                      autoFocus
+                                      value={newName}
+                                      maxLength={200}
+                                      placeholder="e.g. Our story"
+                                      onChange={(e) => setNewName(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          addCustomSection();
+                                        }
+                                        if (e.key === "Escape") {
+                                          setAdding(false);
+                                          setNewName("");
+                                        }
+                                      }}
+                                      className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 text-sm outline-none focus:border-orange-600"
                                     />
-                                  </button>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setAdding(false);
-                                      setNewName("");
-                                    }}
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 hover:border-orange-600 hover:text-orange-600"
-                                    aria-label="Cancel"
-                                    title="Cancel"
-                                  >
-                                    <X strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
-                                  </button>
-                                </div>
+                                    <button
+                                      type="button"
+                                      onClick={addCustomSection}
+                                      disabled={!newName.trim()}
+                                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40"
+                                      aria-label="Add section"
+                                      title="Add section"
+                                    >
+                                      <Check
+                                        strokeWidth={2.2}
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                      />
+                                    </button>
 
-                                {templateTypes.length > 0 && (
-                                  <>
-                                    <p className="mt-3 mb-1.5 text-[11px] text-slate-600">
-                                      Or start from a template:
-                                    </p>
-
-                                    <SearchPicker
-                                      label="Search sections"
-                                      autoFocus={false}
-                                      emptyText="No section matches."
-                                      items={templateTypes.map(([type, spec]) => ({
-                                        key: type,
-                                        name: spec.name,
-                                      }))}
-                                      onPick={addTemplateSection}
-                                      onClose={() => {
+                                    <button
+                                      type="button"
+                                      onClick={() => {
                                         setAdding(false);
                                         setNewName("");
                                       }}
-                                    />
-                                  </>
-                                )}
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setAdding(true)}
-                                className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-[13px] font-medium text-violet-600 hover:bg-slate-50 hover:text-[#B08D57]"
-                              >
-                                <span
-                                  className="flex h-5 w-5 items-center justify-center"
-                                  aria-hidden="true"
+                                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:text-ink"
+                                      aria-label="Cancel"
+                                      title="Cancel"
+                                    >
+                                      <X strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                  </div>
+
+                                  {templateTypes.length > 0 && (
+                                    <>
+                                      <p className="mt-3 mb-1.5 text-[11px] text-slate-600">
+                                        Or start from a template:
+                                      </p>
+
+                                      <SearchPicker
+                                        label="Search sections"
+                                        autoFocus={false}
+                                        emptyText="No section matches."
+                                        items={templateTypes.map(([type, spec]) => ({
+                                          key: type,
+                                          name: spec.name,
+                                        }))}
+                                        onPick={addTemplateSection}
+                                        onClose={() => {
+                                          setAdding(false);
+                                          setNewName("");
+                                        }}
+                                      />
+                                    </>
+                                  )}
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setAdding(true)}
+                                  className="group/add flex min-h-12 w-full items-center gap-3 rounded-lg py-1.5 pl-1.5 pr-1 text-left text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-ink"
                                 >
-                                  <Plus strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
-                                </span>
-                                Add section
-                              </button>
-                            )}
+                                  <span
+                                    className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white transition-colors group-hover/add:border-brand-gold-400 group-hover/add:text-brand-gold-400"
+                                    aria-hidden="true"
+                                  >
+                                    <Plus strokeWidth={2} className="h-4 w-4" aria-hidden="true" />
+                                  </span>
+                                  Add section
+                                </button>
+                              )}
+                            </div>
                           </div>
 
                           <GroupHeading>Footer</GroupHeading>
@@ -3567,30 +3635,41 @@ export default function AdminCustomizePage() {
                                 setThemeGroup(null);
                                 setSelected("theme");
                               }}
-                              className={`flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left ${
+                              aria-current={selected === "theme" ? "true" : undefined}
+                              className={`group/theme flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors ${
                                 selected === "theme"
-                                  ? "bg-[rgba(234,88,12,0.08)]"
-                                  : "hover:bg-slate-100"
+                                  ? "bg-orange-600 text-white hover:bg-orange-700"
+                                  : "border border-slate-200 bg-slate-50 text-ink hover:border-slate-300"
                               }`}
                             >
-                              <span>
-                                <span className="block text-sm font-medium text-ink">
-                                  Theme settings
-                                </span>
-                                <span className="block text-xs text-slate-500">
+                              <span
+                                aria-hidden="true"
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white ${
+                                  selected === "theme" ? "bg-white/15" : "bg-orange-600"
+                                }`}
+                              >
+                                <Sliders className="h-4 w-4" strokeWidth={2} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-semibold">Theme settings</span>
+                                <span
+                                  className={`block text-xs ${selected === "theme" ? "text-white/70" : "text-slate-500"}`}
+                                >
                                   Colors, fonts, buttons
                                 </span>
                               </span>
-                              <span aria-hidden="true" className="text-slate-500">
-                                &rarr;
-                              </span>
+                              <ChevronRight
+                                className="h-4 w-4 shrink-0 opacity-60 transition-transform group-hover/theme:translate-x-0.5 motion-reduce:transition-none"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                              />
                             </button>
                           </div>
                         </div>
 
                         {/* Edit view */}
                         <div
-                          className="flex h-full w-1/3 flex-col"
+                          className="flex h-full w-1/3 flex-col bg-white text-ink"
                           inert={panelView !== 1}
                           aria-hidden={panelView !== 1}
                         >
@@ -3805,7 +3884,7 @@ export default function AdminCustomizePage() {
 
                         {/* Block view */}
                         <div
-                          className="flex h-full w-1/3 flex-col"
+                          className="flex h-full w-1/3 flex-col bg-white text-ink"
                           inert={panelView !== 2}
                           aria-hidden={panelView !== 2}
                         >
@@ -4107,50 +4186,59 @@ export default function AdminCustomizePage() {
                   </div>
 
                   {/* Preview */}
-                  <main className="flex min-w-0 flex-1 flex-col p-4">
-                    <div className="mb-2 flex items-center justify-between text-xs text-slate-600">
-                      <span>
-                        {previewError
-                          ? `Preview not updated: ${previewError}`
-                          : `${(page === "blog" || page === "article") && !blogPosts.length ? "Sample posts until you publish one. " : ""}${basePage(page) === "page" && !storePages.length ? "A sample page until you add one in Pages. " : ""}${
-                              dirty
-                                ? editMode
-                                  ? "Live preview. Changes save automatically. Click or drag sections here to edit them."
-                                  : "Live preview. Changes save automatically. Turn on Edit mode to pick sections here."
-                                : editMode
-                                  ? "Live preview. Click or drag sections here to edit them."
-                                  : "Live preview. Turn on Edit mode to pick sections here."
-                            }`}
+                  <main className="flex min-w-0 flex-1 flex-col px-5 pb-5 pt-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-slate-500">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className={`h-[7px] w-[7px] shrink-0 rounded-full ${editMode ? "bg-orange-600" : "bg-slate-400"}`}
+                        />
+                        <span className="min-w-0">
+                          {previewError
+                            ? `Preview not updated: ${previewError}`
+                            : `${(page === "blog" || page === "article") && !blogPosts.length ? "Sample posts until you publish one. " : ""}${basePage(page) === "page" && !storePages.length ? "A sample page until you add one in Pages. " : ""}${
+                                dirty
+                                  ? editMode
+                                    ? "Live preview. Changes save automatically. Click or drag sections here to edit them."
+                                    : "Live preview. Changes save automatically. Turn on Edit mode to pick sections here."
+                                  : editMode
+                                    ? "Live preview. Click or drag sections here to edit them."
+                                    : "Live preview. Turn on Edit mode to pick sections here."
+                              }`}
+                        </span>
                       </span>
 
-                      <div className="flex items-center gap-3">
+                      {/* One control strip: Edit mode | preview size | Refresh */}
+                      <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
                         {/* Edit mode: On = clicking the preview selects sections; Off = the preview works like the store */}
                         <button
                           type="button"
                           aria-pressed={editMode}
                           onClick={() => setEditMode((on) => !on)}
                           title="Click sections in the preview to edit them"
-                          className={`flex h-11 items-center gap-2.5 rounded-full pl-4 pr-3 text-sm font-medium shadow-sm outline-none ring-1 transition focus-visible:ring-2 focus-visible:ring-charcoal-navy ${
+                          className={`flex h-9 items-center gap-2 rounded-lg pl-3 pr-2 text-[13px] font-semibold transition-colors ${
                             editMode
-                              ? "bg-charcoal-navy text-white ring-charcoal-navy"
-                              : "bg-white text-slate-700 ring-slate-900/10 hover:ring-slate-900/25"
+                              ? "bg-[var(--color-charcoal-navy)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(17,24,39,0.14),0_4px_10px_-4px_rgba(17,24,39,0.22)]"
+                              : "text-ink hover:bg-slate-100"
                           }`}
                         >
-                          <MousePointer className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                          <MousePointer className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                           Edit mode
                           <span
                             aria-hidden="true"
-                            className={`relative h-6 w-10 rounded-full transition ${editMode ? "bg-brand-gold-400" : "bg-slate-300"}`}
+                            className={`relative ml-1 h-5 w-9 rounded-full transition-colors ${editMode ? "bg-orange-600" : "bg-slate-300"}`}
                           >
                             <span
-                              className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${editMode ? "left-5" : "left-1"}`}
+                              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-[left] duration-200 ease-out motion-reduce:transition-none ${editMode ? "left-[18px]" : "left-0.5"}`}
                             />
                           </span>
                           <span className="sr-only">{editMode ? "On" : "Off"}</span>
                         </button>
 
+                        <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
+
                         <div
-                          className="flex gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-900/10"
+                          className="flex h-9 items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
                           role="radiogroup"
                           aria-label="Preview size"
                         >
@@ -4164,10 +4252,10 @@ export default function AdminCustomizePage() {
                               role="radio"
                               aria-checked={device === id}
                               onClick={() => setDevice(id)}
-                              className={`flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-navy ${
+                              className={`flex h-full items-center gap-2 rounded-md px-3 text-[13px] font-semibold transition-colors ${
                                 device === id
-                                  ? "bg-charcoal-navy text-white"
-                                  : "text-slate-600 hover:text-ink"
+                                  ? "bg-[var(--color-charcoal-navy)] text-white"
+                                  : "text-slate-500 hover:bg-white hover:text-ink"
                               }`}
                             >
                               <DeviceIcon
@@ -4180,9 +4268,11 @@ export default function AdminCustomizePage() {
                           ))}
                         </div>
 
+                        <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
+
                         <button
                           type="button"
-                          className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-900/10 transition hover:ring-slate-900/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal-navy"
+                          className="flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-slate-100"
                           onClick={() => setPreviewKey((k) => k + 1)}
                         >
                           <RotateCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
