@@ -18,6 +18,7 @@ function escapeCsv(val) {
 export default function ExportDiscountsModal({
   isOpen,
   onClose,
+  onExportSuccess,
   discounts = [],
   paginatedDiscounts = [],
   filteredDiscounts = [],
@@ -233,6 +234,7 @@ export default function ExportDiscountsModal({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
+      onExportSuccess?.("Export started");
       handleClose();
     } catch (err) {
       setExportError(err.message || "Failed to generate CSV export.");
