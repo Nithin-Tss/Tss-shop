@@ -223,7 +223,20 @@ function FieldError({ message }) {
 
 const withError = (error) => (error ? "border-red-400" : "");
 
-export function MoneyInput({ value, onChange, placeholder = "0.00", error, ...rest }) {
+function currencyGlyph(code) {
+  if (!code) return "$";
+  try {
+    return (
+      new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" })
+        .formatToParts(0)
+        .find((p) => p.type === "currency")?.value || code
+    );
+  } catch {
+    return code;
+  }
+}
+
+export function MoneyInput({ value, onChange, placeholder = "0.00", error, symbol = "$", ...rest }) {
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -247,7 +260,7 @@ export function MoneyInput({ value, onChange, placeholder = "0.00", error, ...re
   return (
     <div className="relative">
       <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-        $
+        {symbol}
       </span>
       <input
         ref={inputRef}
@@ -1167,6 +1180,7 @@ function VariantEditor({
   onClose,
   onSaved,
 }) {
+  const storeCurrency = useStoreCurrency();
   const [savedId, setSavedId] = useState(variant?.id || null);
   const start = variant || {};
   const initial = {
@@ -1353,7 +1367,7 @@ function VariantEditor({
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {field(
-            "Price (AUD)",
+            `Price (${storeCurrency || "—"})`,
             "price",
             <input
               value={form.price}
@@ -1363,7 +1377,7 @@ function VariantEditor({
             />
           )}
           {field(
-            "Compare-at price (AUD)",
+            `Compare-at price (${storeCurrency || "—"})`,
             "compareAt",
             <input
               value={form.compareAt}
@@ -1503,6 +1517,7 @@ function BulkEditor({
   onClose,
   onSaved,
 }) {
+  const storeCurrency = useStoreCurrency();
   const stockColumns = canSetStock
     ? locations.flatMap((l) => [
         {
@@ -1966,7 +1981,7 @@ function BulkEditor({
                 >
                   {c.key === "price" ? (
                     <>
-                      Price <span className="font-normal text-slate-400">AUD</span>
+                      Price <span className="font-normal text-slate-400">{storeCurrency || "—"}</span>
                     </>
                   ) : (
                     c.label
@@ -2193,6 +2208,7 @@ function VariantsSection({
   onSaved,
   onDirtyChange,
 }) {
+  const storeCurrency = useStoreCurrency();
   const [items, setItems] = useState([]);
   const [stockState, setStockState] = useState(canSeeStock ? "loading" : "hidden");
   const [stockError, setStockError] = useState("");
@@ -2448,14 +2464,14 @@ function VariantsSection({
     return (
       <div className="relative w-[130px]" onClick={stop}>
         <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-          $
+          {currencyGlyph(storeCurrency)}
         </span>
         <input
           value={value}
           onChange={(e) => setPriceDraft(v, e.target.value)}
           onBlur={() => edited && isMoney(value) && setPriceDraft(v, Number(value).toFixed(2))}
           inputMode="decimal"
-          aria-label={`Price for ${variantName(v, options)} in AUD`}
+          aria-label={`Price for ${variantName(v, options)} in ${storeCurrency || "—"}`}
           aria-invalid={bad}
           title={bad ? "Enter a price, like 12.50." : undefined}
           className={`${cellInput} pl-6 ${edited ? "border-amber-400 bg-amber-50" : ""} ${bad ? "border-red-500" : ""}`}
@@ -2897,7 +2913,7 @@ function VariantsSection({
               </th>
               <th className="px-2 py-2">Image</th>
               <th className="px-2 py-2">Variant</th>
-              <th className="px-2 py-2">Price (AUD)</th>
+              <th className="px-2 py-2">Price ({storeCurrency || "—"})</th>
               <th className="px-2 py-2">
                 Available{location === "all" ? "" : ` at ${locationName}`}
               </th>
@@ -4970,8 +4986,8 @@ export function ProductForm({ productId }) {
                     hint={`What customers pay, in ${currencyName(storeCurrency)} (${storeCurrency}).`}
                   >
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <Field label="Selling price (AUD)" error={fieldErrors.price}>
-                        <MoneyInput value={price} onChange={setPrice} error={fieldErrors.price} />
+                      <Field label={`Selling price (${storeCurrency || "—"})`} error={fieldErrors.price}>
+                        <MoneyInput value={price} onChange={setPrice} error={fieldErrors.price} symbol={currencyGlyph(storeCurrency)} />
                       </Field>
                     </div>
                     <button
@@ -5003,6 +5019,7 @@ export function ProductForm({ productId }) {
                             value={compareAt}
                             onChange={setCompareAt}
                             error={fieldErrors.compareAt}
+                            symbol={currencyGlyph(storeCurrency)}
                           />
                           <FieldError message={fieldErrors.compareAt} />
                           {!fieldErrors.compareAt &&
