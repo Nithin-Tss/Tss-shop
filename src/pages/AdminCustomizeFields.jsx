@@ -2248,7 +2248,7 @@ export function ImageUpload({ value, onChange }) {
 
     if (prepared.blob.size > MAX_IMAGE_SIZE) {
       setProgress(null);
-      setError("Image is too large. Maximum size is 1MB per image.");
+      setError("Image is too large. Maximum size is 2MB per image.");
       return;
     }
 
@@ -2342,7 +2342,7 @@ export function ImageUpload({ value, onChange }) {
           className="flex h-24 w-full flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-200 text-xs text-slate-600 hover:border-orange-600"
         >
           <span className="font-medium text-charcoal-navy">Upload image</span>
-          JPG, PNG or WEBP, up to 1MB
+          JPG, PNG or WEBP, up to 2MB
         </button>
       )}
 

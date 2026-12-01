@@ -35,7 +35,7 @@ describe("checkImageFile", () => {
     expect(await checkImageFile(null)).toBe(NOT_SUPPORTED);
   });
 
-  it("refuses a file over 1MB", async () => {
+  it("refuses a file over 2MB", async () => {
     const big = file([...PNG, ...new Array(IMAGE_MAX_BYTES)], "big.png", "image/png");
     expect(await checkImageFile(big)).toBe(TOO_BIG);
   });
