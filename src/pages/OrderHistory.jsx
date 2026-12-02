@@ -1,8 +1,20 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiGet } from "@/lib/api";
+import { getActiveStore, getSession } from "@/lib/auth";
+import { storefront } from "@/lib/storefrontApi";
 import Icon from "@/components/Icons";
 import AccountSidebar from "@/components/AccountSidebar";
+
+// `order.customer_cancel_until` is a read-only computed field from the backend (see
+// OrderSerializer.get_customer_cancel_until): null when the shopper can no longer cancel
+// (too late, already shipped, or paid), else the exact deadline.
+function canCancelOrder(order) {
+  return (
+    Boolean(order?.customer_cancel_until) &&
+    new Date(order.customer_cancel_until).getTime() > Date.now()
+  );
+}
 
 function formatOrderDate(dateString) {
   if (!dateString) return "—";
@@ -108,34 +120,53 @@ export default function OrderHistory() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
+  const [cancelErrors, setCancelErrors] = useState({}); // order id -> message
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiGet("/api/v1/orders/");
+      if (res.ok && Array.isArray(res.data)) {
+        setOrders(res.data);
+      } else if (res.ok && Array.isArray(res.data?.results)) {
+        setOrders(res.data.results);
+      } else {
+        setOrders([]);
+      }
+    } catch {
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let ignore = false;
-    async function loadOrders() {
-      setLoading(true);
-      try {
-        const res = await apiGet("/api/v1/orders/");
-        if (!ignore) {
-          if (res.ok && Array.isArray(res.data)) {
-            setOrders(res.data);
-          } else if (res.ok && Array.isArray(res.data?.results)) {
-            setOrders(res.data.results);
-          } else {
-            setOrders([]);
-          }
-        }
-      } catch {
-        if (!ignore) setOrders([]);
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    }
-
     loadOrders();
-    return () => {
-      ignore = true;
-    };
-  }, []);
+  }, [loadOrders]);
+
+  // The shopper's own cancel (BUG-044): goes through the storefront's session-scoped cancel
+  // endpoint, which re-checks the cancellation window server-side regardless of what this
+  // button shows. Only works for an order placed as a guest in this same browser session -
+  // this page's own list comes from the staff orders API, not the storefront session.
+  const handleCancelOrder = async (order) => {
+    if (!window.confirm(`Cancel order ${orderNo(order)}? This can't be undone.`)) return;
+    setCancelErrors((prev) => ({ ...prev, [order.id]: "" }));
+    setCancellingId(order.id);
+    try {
+      const slug = getActiveStore(getSession())?.storeSlug;
+      await storefront.cancelOrder(slug, order.id);
+      setSelectedOrder(null);
+      await loadOrders();
+    } catch (err) {
+      setCancelErrors((prev) => ({
+        ...prev,
+        [order.id]: err.message || "Couldn't cancel this order.",
+      }));
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   const handleBack = () => {
     if (window.history.state?.idx > 0) navigate(-1);
@@ -272,14 +303,31 @@ export default function OrderHistory() {
                             {formatCurrency(order.total, order.currency_code)}
                           </td>
                           <td className="px-6 py-4 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedOrder(order)}
-                              className={ghostBtn}
-                            >
-                              View
-                              <Icon name="chevron-right" className="h-3.5 w-3.5 text-slate-400" />
-                            </button>
+                            <div className="flex items-center justify-end gap-2">
+                              {canCancelOrder(order) && (
+                                <button
+                                  type="button"
+                                  disabled={cancellingId === order.id}
+                                  onClick={() => handleCancelOrder(order)}
+                                  className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  {cancellingId === order.id ? "Cancelling…" : "Cancel"}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setSelectedOrder(order)}
+                                className={ghostBtn}
+                              >
+                                View
+                                <Icon name="chevron-right" className="h-3.5 w-3.5 text-slate-400" />
+                              </button>
+                            </div>
+                            {cancelErrors[order.id] && (
+                              <p className="mt-1.5 text-xs text-red-600">
+                                {cancelErrors[order.id]}
+                              </p>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -312,6 +360,19 @@ export default function OrderHistory() {
                         View order
                         <Icon name="chevron-right" className="h-3.5 w-3.5 text-slate-400" />
                       </button>
+                      {canCancelOrder(order) && (
+                        <button
+                          type="button"
+                          disabled={cancellingId === order.id}
+                          onClick={() => handleCancelOrder(order)}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                        >
+                          {cancellingId === order.id ? "Cancelling…" : "Cancel order"}
+                        </button>
+                      )}
+                      {cancelErrors[order.id] && (
+                        <p className="text-xs text-red-600">{cancelErrors[order.id]}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -361,6 +422,34 @@ export default function OrderHistory() {
                 </span>
                 {renderFulfillmentBadge(selectedOrder.fulfillment_status)}
               </div>
+
+              {(selectedOrder.fulfillments || [])
+                .filter(
+                  (ful) => ful.tracking && (ful.tracking.carrier || ful.tracking.tracking_number)
+                )
+                .map((ful, idx) => (
+                  <div
+                    key={ful.id || idx}
+                    className="rounded-lg border border-slate-200 px-4 py-3 text-slate-600"
+                  >
+                    <p className="font-medium text-slate-900">Tracking</p>
+                    <p className="mt-1">
+                      {[ful.tracking.carrier, ful.tracking.tracking_number]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {ful.tracking.tracking_url && (
+                      <a
+                        href={ful.tracking.tracking_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-block text-slate-900 underline hover:no-underline"
+                      >
+                        Track package
+                      </a>
+                    )}
+                  </div>
+                ))}
 
               <div>
                 <h4 className="mb-3 text-sm font-semibold text-slate-900">Items</h4>
@@ -439,10 +528,27 @@ export default function OrderHistory() {
               </dl>
             </div>
 
-            <div className="flex justify-end border-t border-slate-200 px-6 py-4">
-              <button type="button" onClick={() => setSelectedOrder(null)} className={ghostBtn}>
-                Close
-              </button>
+            <div className="flex items-center justify-between gap-2 border-t border-slate-200 px-6 py-4">
+              <div>
+                {cancelErrors[selectedOrder.id] && (
+                  <p className="text-xs text-red-600">{cancelErrors[selectedOrder.id]}</p>
+                )}
+              </div>
+              <div className="flex gap-2">
+                {canCancelOrder(selectedOrder) && (
+                  <button
+                    type="button"
+                    disabled={cancellingId === selectedOrder.id}
+                    onClick={() => handleCancelOrder(selectedOrder)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {cancellingId === selectedOrder.id ? "Cancelling…" : "Cancel order"}
+                  </button>
+                )}
+                <button type="button" onClick={() => setSelectedOrder(null)} className={ghostBtn}>
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

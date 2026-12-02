@@ -46,6 +46,21 @@ function apiErrorMessage(res, fallback) {
   return res.formError || Object.values(res.fieldErrors || {})[0] || fallback;
 }
 
+// Order items with quantity still to fulfill (order.quantity minus what every existing
+// fulfillment already covers), each with its own `remaining` count for the Fulfill modal.
+function remainingFulfillmentLines(order) {
+  if (!order) return [];
+  const fulfilledByItem = {};
+  (order.fulfillments || []).forEach((ful) => {
+    (ful.items || []).forEach((fi) => {
+      fulfilledByItem[fi.order_item] = (fulfilledByItem[fi.order_item] || 0) + fi.quantity;
+    });
+  });
+  return (order.items || [])
+    .map((item) => ({ ...item, remaining: item.quantity - (fulfilledByItem[item.id] || 0) }))
+    .filter((item) => item.remaining > 0);
+}
+
 function formatCurrency(amount, currencyCode = "INR") {
   const num = typeof amount === "number" ? amount : parseFloat(amount || 0);
   if (isNaN(num)) return `${amount || "0.00"} ${currencyCode || ""}`;
@@ -145,6 +160,13 @@ export default function AdminOrderDetails() {
 
   // Form inputs for modals
   const [fulfillMethod, setFulfillMethod] = useState("");
+  const [fulfillLines, setFulfillLines] = useState({}); // order_item id -> quantity to fulfill
+  const [fulfillCarrier, setFulfillCarrier] = useState("");
+  const [fulfillTrackingNumber, setFulfillTrackingNumber] = useState("");
+  const [fulfillTrackingUrl, setFulfillTrackingUrl] = useState("");
+  // Same reasoning as refundModalError below: the Fulfill modal is a full-screen overlay that sits
+  // in front of the page's toast banner, so errors are shown as red text inside the modal instead.
+  const [fulfillModalError, setFulfillModalError] = useState("");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentProvider, setPaymentProvider] = useState("manual");
   const [paymentReference, setPaymentReference] = useState("");
@@ -302,21 +324,45 @@ export default function AdminOrderDetails() {
 
   const handleFulfillOrder = async () => {
     if (!order) return;
+    setFulfillModalError("");
+
+    const lines = remainingFulfillmentLines(order);
+    const items = lines
+      .map((item) => ({
+        order_item: item.id,
+        quantity: Number(fulfillLines[item.id] ?? item.remaining),
+      }))
+      .filter((line) => line.quantity > 0);
+    if (items.length === 0) {
+      setFulfillModalError(
+        lines.length === 0
+          ? "Nothing left to fulfill."
+          : "Choose at least one item and quantity to fulfill."
+      );
+      return;
+    }
+
     setActionLoading(true);
     try {
       const res = await apiPost(`/api/v1/fulfillments/`, {
         order: order.id,
+        items,
         delivery_method: fulfillMethod || order.delivery_method || "Standard Delivery",
+        ...(fulfillCarrier.trim() ? { carrier: fulfillCarrier.trim() } : {}),
+        ...(fulfillTrackingNumber.trim() ? { tracking_number: fulfillTrackingNumber.trim() } : {}),
+        ...(fulfillTrackingUrl.trim() ? { tracking_url: fulfillTrackingUrl.trim() } : {}),
       });
       if (res.ok) {
         showToast("Order marked as fulfilled.");
         setShowFulfillModal(false);
         fetchOrderDetails(true);
       } else {
-        showErrorToast(res.error || res.formError || "Failed to fulfill order.");
+        // Shown inside the modal (see fulfillModalError above) - the modal stays open and a page-level
+        // toast here would be covered by it.
+        setFulfillModalError(apiErrorMessage(res, "Failed to fulfill order."));
       }
     } catch {
-      showErrorToast("Error creating fulfillment.");
+      setFulfillModalError("Error creating fulfillment.");
     } finally {
       setActionLoading(false);
     }
@@ -910,6 +956,28 @@ export default function AdminOrderDetails() {
                           : "Shipping not required"}
                       </p>
 
+                      {ful.tracking && (ful.tracking.carrier || ful.tracking.tracking_number) && (
+                        <p className="text-xs text-slate-500 mb-3">
+                          Tracking:{" "}
+                          {[ful.tracking.carrier, ful.tracking.tracking_number]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          {ful.tracking.tracking_url && (
+                            <>
+                              {" — "}
+                              <a
+                                href={ful.tracking.tracking_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-orange-600 hover:underline"
+                              >
+                                Track package
+                              </a>
+                            </>
+                          )}
+                        </p>
+                      )}
+
                       {/* Items in fulfillment */}
                       <div className="divide-y divide-slate-100">
                         {Array.isArray(ful.items) && ful.items.length > 0 ? (
@@ -949,7 +1017,17 @@ export default function AdminOrderDetails() {
                           {canManage && (
                             <button
                               type="button"
-                              onClick={() => setShowFulfillModal(true)}
+                              onClick={() => {
+                                const lines = remainingFulfillmentLines(order);
+                                setFulfillLines(
+                                  Object.fromEntries(lines.map((item) => [item.id, item.remaining]))
+                                );
+                                setFulfillCarrier("");
+                                setFulfillTrackingNumber("");
+                                setFulfillTrackingUrl("");
+                                setFulfillModalError("");
+                                setShowFulfillModal(true);
+                              }}
                               className="rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 transition cursor-pointer"
                             >
                               Mark as fulfilled ⌄
@@ -1615,6 +1693,42 @@ export default function AdminOrderDetails() {
 
             <div className="space-y-3 mb-6">
               <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Items to fulfill
+                </label>
+                <div className="space-y-2.5 max-h-44 overflow-y-auto pr-1">
+                  {remainingFulfillmentLines(order).map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-slate-800 truncate">
+                          {item.product_name}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {item.remaining} of {item.quantity} left to fulfill
+                        </p>
+                      </div>
+                      <input
+                        type="number"
+                        min="0"
+                        max={item.remaining}
+                        step="1"
+                        value={fulfillLines[item.id] ?? item.remaining}
+                        onChange={(e) => {
+                          const qty = Math.max(
+                            0,
+                            Math.min(item.remaining, parseInt(e.target.value, 10) || 0)
+                          );
+                          setFulfillLines((prev) => ({ ...prev, [item.id]: qty }));
+                          setFulfillModalError("");
+                        }}
+                        className="w-20 text-xs px-2 py-1.5 rounded-lg border border-slate-200 outline-none font-mono text-right"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Delivery Method
                 </label>
@@ -1626,12 +1740,68 @@ export default function AdminOrderDetails() {
                   className="w-full text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 outline-none"
                 />
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Carrier (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={fulfillCarrier}
+                    onChange={(e) => {
+                      setFulfillCarrier(e.target.value);
+                      setFulfillModalError("");
+                    }}
+                    placeholder="e.g. FedEx, DHL"
+                    className="w-full text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tracking number (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={fulfillTrackingNumber}
+                    onChange={(e) => {
+                      setFulfillTrackingNumber(e.target.value);
+                      setFulfillModalError("");
+                    }}
+                    className="w-full text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tracking URL (optional)
+                </label>
+                <input
+                  type="text"
+                  value={fulfillTrackingUrl}
+                  onChange={(e) => {
+                    setFulfillTrackingUrl(e.target.value);
+                    setFulfillModalError("");
+                  }}
+                  placeholder="https://..."
+                  className="w-full text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 outline-none"
+                />
+              </div>
+
+              {fulfillModalError && (
+                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {fulfillModalError}
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setShowFulfillModal(false)}
+                onClick={() => {
+                  setFulfillModalError("");
+                  setShowFulfillModal(false);
+                }}
                 className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
               >
                 Cancel
