@@ -3,6 +3,7 @@ import { ArrowLeftRight, AlertCircle, Search, Columns3 } from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
 import Icon from "@/components/Icons";
+import { Link } from "react-router-dom";
 
 // Resolution-independent SVG illustration representing inventory transfer between locations
 function TransfersIllustration({ className = "h-40 w-48" }) {
@@ -282,8 +283,12 @@ function CreateTransferModal({ locations, products, onClose, onCreated }) {
 
             {locations.length < 2 && (
               <p className="text-xs text-orange-700 bg-orange-50 p-2.5 rounded-lg border border-[rgba(234,88,12,0.08)]">
-                Transferring inventory requires at least two registered locations. Please create an
-                additional location in Settings → Locations first.
+                Transferring inventory requires at least two registered locations. Please add a
+                location in{" "}
+                <Link to="/admin/settings?section=Locations" className="font-semibold underline">
+                  Settings → Locations
+                </Link>{" "}
+                first.
               </p>
             )}
 

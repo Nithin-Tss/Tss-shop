@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { currencyOptions } from "@/lib/formatPrice";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { apiDelete, apiGet, apiPatch, syncAccess } from "@/lib/api";
+import { apiDelete, apiGet, apiPatch, apiPost, syncAccess } from "@/lib/api";
 import { STORES_PATH, getActiveStore, getSession, storeCan } from "@/lib/auth";
 import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
 import PaymentsSettings from "@/components/PaymentsSettings";
@@ -117,6 +117,148 @@ const SETTINGS_ICON_COMPONENTS = {
 function SettingsIcon({ label, size = 18 }) {
   const Comp = SETTINGS_ICON_COMPONENTS[label] || Settings;
   return <Comp size={size} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />;
+}
+
+// Settings > Locations: list, add and rename the store's inventory locations (used by Transfers etc.)
+function LocationsSettings() {
+  const [locations, setLocations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [newName, setNewName] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const applyLocations = (res) => {
+    if (res.ok) {
+      setLocations(Array.isArray(res.data) ? res.data : res.data?.results || []);
+      setError("");
+    } else {
+      setError(res.error);
+    }
+    setLoading(false);
+  };
+
+  const load = () => apiGet("/api/v1/inventory/locations/").then(applyLocations);
+
+  useEffect(() => {
+    apiGet("/api/v1/inventory/locations/").then(applyLocations);
+  }, []);
+
+  const addLocation = async (e) => {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    setSaving(true);
+    const res = await apiPost("/api/v1/inventory/locations/", { name });
+    if (res.ok) {
+      setNewName("");
+      await load();
+    } else {
+      setError(res.fieldErrors?.name || res.formError || "Couldn't add the location.");
+    }
+    setSaving(false);
+  };
+
+  const renameLocation = async (id) => {
+    const name = editName.trim();
+    if (!name) return;
+    setSaving(true);
+    const res = await apiPatch(`/api/v1/inventory/locations/${id}/`, { name });
+    if (res.ok) {
+      setEditingId(null);
+      await load();
+    } else {
+      setError(res.fieldErrors?.name || res.formError || "Couldn't rename the location.");
+    }
+    setSaving(false);
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-600";
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-200 p-5">
+        <h2 className="text-base font-semibold text-ink">Locations</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Places where you stock inventory. Transfers need at least two locations.
+        </p>
+      </div>
+
+      {error && <p className="mx-5 mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      <ul className="divide-y divide-slate-100">
+        {loading ? (
+          <li className="p-5 text-sm text-slate-500">Loading locations...</li>
+        ) : locations.length === 0 ? (
+          <li className="p-5 text-sm text-slate-500">No locations yet.</li>
+        ) : (
+          locations.map((loc) => (
+            <li key={loc.id} className="flex items-center gap-3 px-5 py-3">
+              <MapPin size={16} className="shrink-0 text-slate-400" aria-hidden="true" />
+              {editingId === loc.id ? (
+                <>
+                  <input
+                    aria-label="Location name"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className={inputClass}
+                  />
+                  <button
+                    type="button"
+                    disabled={saving || !editName.trim()}
+                    onClick={() => renameLocation(loc.id)}
+                    className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="flex-1 text-sm text-ink">{loc.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(loc.id);
+                      setEditName(loc.name);
+                    }}
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    Rename
+                  </button>
+                </>
+              )}
+            </li>
+          ))
+        )}
+      </ul>
+
+      <form onSubmit={addLocation} className="flex gap-3 border-t border-slate-200 p-5">
+        <input
+          aria-label="New location name"
+          placeholder="Location name"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          className={inputClass}
+        />
+        <button
+          type="submit"
+          disabled={saving || !newName.trim()}
+          className="shrink-0 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-50"
+        >
+          Add location
+        </button>
+      </form>
+    </section>
+  );
 }
 
 export default function AdminSettings() {
@@ -1124,6 +1266,8 @@ export default function AdminSettings() {
                 <DomainsSettings />
               ) : selectedSection === "API keys" ? (
                 <ApiKeysSettings />
+              ) : selectedSection === "Locations" ? (
+                <LocationsSettings />
               ) : (
                 renderOtherSection()
               )}
