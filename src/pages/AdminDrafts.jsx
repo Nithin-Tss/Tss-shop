@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AdminSidebar, { AdminHeader, NavIcon, PageIcon } from "@/components/AdminSidebar";
 import ExportDraftOrdersModal from "@/components/ExportDraftOrdersModal";
 import { apiGet } from "@/lib/api";
@@ -46,6 +46,7 @@ function renderDraftStatusBadge(status) {
 }
 
 export default function AdminDrafts() {
+  const navigate = useNavigate();
   // The create page needs orders.manage; a draft also needs draft_orders.manage
   const canCreateOrder = useCan("orders.manage");
   const canCreateDraft = useCan("draft_orders.manage") && canCreateOrder;
@@ -64,7 +65,7 @@ export default function AdminDrafts() {
   useEffect(() => {
     async function fetchDrafts() {
       setLoading(true);
-      const res = await apiGet("/api/v1/orders/drafts/");
+      const res = await apiGet("/api/v1/orders/drafts/?status=open");
       if (res.ok && Array.isArray(res.data)) {
         setDrafts(res.data);
       } else if (res.ok && Array.isArray(res.data?.results)) {
@@ -281,12 +282,13 @@ export default function AdminDrafts() {
                       return (
                         <tr
                           key={d.id}
-                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${
+                          onClick={() => navigate(`/admin/online-store/orders/drafts/${d.id}`)}
+                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 cursor-pointer ${
                             isSelected ? "bg-slate-100" : ""
                           }`}
                         >
                           {/* Checkbox */}
-                          <td className="py-3.5 pl-5 pr-3">
+                          <td className="py-3.5 pl-5 pr-3" onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -297,9 +299,13 @@ export default function AdminDrafts() {
 
                           {/* Draft number */}
                           <td className="py-3.5 px-3 font-semibold text-ink">
-                            <span className="hover:underline cursor-pointer">
+                            <Link
+                              to={`/admin/online-store/orders/drafts/${d.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="hover:underline"
+                            >
                               {d.draft_number || `#D${d.id?.slice(0, 4)}`}
-                            </span>
+                            </Link>
                           </td>
 
                           {/* PO number */}

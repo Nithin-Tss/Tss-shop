@@ -36,6 +36,7 @@ const AdminGiftCards = lazy(() => import("@/pages/AdminGiftCards"));
 const AdminOrders = lazy(() => import("@/pages/AdminOrders"));
 const AdminOrderDetails = lazy(() => import("@/pages/AdminOrderDetails"));
 const AdminDrafts = lazy(() => import("@/pages/AdminDrafts"));
+const AdminDraftDetails = lazy(() => import("@/pages/AdminDraftDetails"));
 const AdminAbandonedCheckouts = lazy(() => import("@/pages/AdminAbandonedCheckouts"));
 const AdminCreateOrder = lazy(() => import("@/pages/AdminCreateOrder"));
 const AdminCustomers = lazy(() => import("@/pages/AdminCustomers"));
@@ -190,6 +191,7 @@ export default function App() {
           </Route>
           <Route element={<RequirePermission permission="draft_orders.view" />}>
             <Route path="/admin/online-store/orders/drafts" element={<AdminDrafts />} />
+            <Route path="/admin/online-store/orders/drafts/:id" element={<AdminDraftDetails />} />
           </Route>
           <Route element={<RequirePermission permission="reports.view" />}>
             <Route path="/admin/online-store/overview" element={<AdminOverview />} />
