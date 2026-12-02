@@ -118,12 +118,16 @@ function CreateGiftCardModal({ onClose, onCreated }) {
   const [form, setForm] = useState({
     initial_balance: "",
     currency_code: "",
-    customer: "",
+    recipient_email: "",
+    recipient_name: "",
+    message: "",
+    send_email: true,
     note: "",
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [issuedCode, setIssuedCode] = useState(null);
+  const [emailedTo, setEmailedTo] = useState(null);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -133,7 +137,10 @@ function CreateGiftCardModal({ onClose, onCreated }) {
       initial_balance: form.initial_balance,
       note: form.note || undefined,
       currency_code: form.currency_code || undefined,
-      customer: form.customer || undefined,
+      recipient_email: form.recipient_email.trim() || undefined,
+      recipient_name: form.recipient_name.trim() || undefined,
+      message: form.message.trim() || undefined,
+      send_email: !!form.recipient_email.trim() && form.send_email,
     };
     const res = await apiPost("/api/v1/gift-cards/", payload);
     setSaving(false);
@@ -142,6 +149,7 @@ function CreateGiftCardModal({ onClose, onCreated }) {
       return;
     }
     setIssuedCode(res.data.code);
+    setEmailedTo(res.data.emailed_to || null);
     onCreated();
   };
 
@@ -163,6 +171,7 @@ function CreateGiftCardModal({ onClose, onCreated }) {
               Gift card issued
             </h2>
             <p className="text-sm text-slate-600 mb-3">
+              {emailedTo ? `The code was emailed to ${emailedTo}. ` : ""}
               This code is shown once. Copy it now -- it can't be shown again, only resent by email.
             </p>
             <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm tracking-wide">
@@ -195,7 +204,7 @@ function CreateGiftCardModal({ onClose, onCreated }) {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">
-                  Currency (ISO 4217, defaults to this store's gift card currency)
+                  Currency (ISO 4217, leave blank to use the store's currency)
                 </label>
                 <input
                   className={`${inputClass} w-full`}
@@ -203,7 +212,7 @@ function CreateGiftCardModal({ onClose, onCreated }) {
                   onChange={(e) =>
                     setForm({ ...form, currency_code: e.target.value.toUpperCase() })
                   }
-                  placeholder="AUD"
+                  placeholder="Store currency"
                   maxLength={3}
                 />
                 {errors.currency_code && (
@@ -212,16 +221,53 @@ function CreateGiftCardModal({ onClose, onCreated }) {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">
-                  Customer id (optional)
+                  Assign to email (optional)
                 </label>
                 <input
+                  type="email"
                   className={`${inputClass} w-full`}
-                  value={form.customer}
-                  onChange={(e) => setForm({ ...form, customer: e.target.value })}
-                  placeholder="Leave blank to issue unassigned"
+                  value={form.recipient_email}
+                  onChange={(e) => setForm({ ...form, recipient_email: e.target.value })}
+                  placeholder="customer@example.com"
                 />
-                {errors.customer && <p className="mt-1 text-xs text-red-600">{errors.customer}</p>}
+                {(errors.recipient_email || errors.customer) && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.recipient_email || errors.customer}
+                  </p>
+                )}
               </div>
+              {form.recipient_email.trim() && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-500">
+                      Recipient name (optional)
+                    </label>
+                    <input
+                      className={`${inputClass} w-full`}
+                      value={form.recipient_name}
+                      onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-500">
+                      Message (optional)
+                    </label>
+                    <input
+                      className={`${inputClass} w-full`}
+                      value={form.message}
+                      onChange={(e) => setForm({ ...form, message: e.target.value })}
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <input
+                      type="checkbox"
+                      checked={form.send_email}
+                      onChange={(e) => setForm({ ...form, send_email: e.target.checked })}
+                    />
+                    Email the code to this address
+                  </label>
+                </>
+              )}
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">
                   Note (optional)
@@ -737,7 +783,9 @@ export default function AdminGiftCards() {
                       <td className="px-4 py-3">
                         <StatusBadge status={card.status} />
                       </td>
-                      <td className="px-4 py-3">{card.customer || "—"}</td>
+                      <td className="px-4 py-3">
+                        {card.customer_email || (card.customer ? "Linked customer" : "—")}
+                      </td>
                       <td className="px-4 py-3">{card.currency_code}</td>
                       <td className="px-4 py-3">
                         {new Date(card.created_at).toLocaleDateString()}
