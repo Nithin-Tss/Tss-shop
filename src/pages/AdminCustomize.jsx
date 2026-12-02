@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
   Code,
@@ -35,7 +35,7 @@ import {
 import { AiPageBuilderButton } from "@/components/AiPageBuilder";
 import { AssistantButton, AssistantPanel } from "@/components/AssistantPanel";
 
-import { getEditingThemeId, setEditingThemeId } from "@/lib/editingTheme";
+import { getEditingThemeId, setEditingThemeId, hasChosenTheme } from "@/lib/editingTheme";
 
 import { API_URL, apiRequest, openStorefront } from "@/lib/api";
 
@@ -44,6 +44,7 @@ import { useSession } from "@/lib/auth";
 import {
   getThemeSchema,
   getThemeSettings,
+  getThemeLibrary,
   patchThemeSettings,
   getThemeCustomizer,
   saveThemeCustomizer,
@@ -391,6 +392,7 @@ const SECTION_ICONS = {
 
 export default function AdminCustomizePage() {
   const session = useSession();
+  const navigate = useNavigate();
 
   const store = session?.stores?.find((s) => s.storeId === session.storeId);
 
@@ -416,12 +418,44 @@ export default function AdminCustomizePage() {
   // ?page=product&product=<id>&article=<handle>&section=<id>: what was open, so a refresh shows it again
   const [startParams] = useState(() => new URLSearchParams(window.location.search));
 
-  useEffect(() => {
+  // Which theme this session edits must be explicit before any settings are loaded or saved —
+  // otherwise a generic "Customize" link (no ?theme=, no prior choice this tab) would silently
+  // land on the published theme while a draft exists, and edits meant for the draft would land
+  // on the live store instead.
+  const [themeGateReady, setThemeGateReady] = useState(() => {
     const themeFromUrl = startParams.get("theme");
     if (themeFromUrl) {
       setEditingThemeId(themeFromUrl);
+      return true;
     }
-  }, [startParams]);
+    return hasChosenTheme();
+  });
+
+  useEffect(() => {
+    if (themeGateReady) return undefined;
+    let cancelled = false;
+    getThemeLibrary()
+      .then((lib) => {
+        if (cancelled) return;
+        const themes = lib?.themes || [];
+        // Only one theme exists (the published one): there's nothing to be ambiguous about.
+        if (themes.length <= 1) {
+          setEditingThemeId("");
+          setThemeGateReady(true);
+        } else {
+          // A draft exists alongside the published theme and nothing says which one this is:
+          // send the admin to pick explicitly instead of guessing.
+          navigate("/admin/online-store", { replace: true });
+        }
+      })
+      .catch(() => {
+        // Can't tell whether a draft exists; don't silently risk editing the live theme.
+        if (!cancelled) navigate("/admin/online-store", { replace: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [themeGateReady, navigate]);
 
   const [sampleProductId, setSampleProductId] = useState(() => startParams.get("product"));
 
@@ -748,6 +782,7 @@ export default function AdminCustomizePage() {
   }
 
   useEffect(() => {
+    if (!themeGateReady) return;
     Promise.all([
       getThemeSchema(),
       getThemeSettings(),
@@ -798,7 +833,7 @@ export default function AdminCustomizePage() {
         setError(e.message);
         setStatus("error");
       });
-  }, []);
+  }, [themeGateReady]);
 
   // Products and collections only fill the pickers, so they load after the editor opens
   // instead of holding it up (the product list is the largest response).

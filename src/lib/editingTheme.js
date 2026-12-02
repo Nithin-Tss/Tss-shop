@@ -31,7 +31,20 @@ export function getEditingThemeId() {
 
 export function setEditingThemeId(themeId) {
   try {
-    if (themeId) sessionStorage.setItem(KEY, JSON.stringify({ storeId: storeId(), themeId }));
-    else sessionStorage.removeItem(KEY);
+    // Always record a choice, even "" (the published theme): that's what lets
+    // hasChosenTheme() tell "picked the live theme on purpose" apart from "never picked".
+    sessionStorage.setItem(KEY, JSON.stringify({ storeId: storeId(), themeId: themeId || "" }));
   } catch {}
+}
+
+// Whether this tab has an explicit choice recorded for the current store (a draft id, or ""
+// for "edit the published theme"). False means no one has chosen yet, so a caller about to
+// edit theme settings must not silently fall back to the published theme.
+export function hasChosenTheme() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
+    return !!saved && saved.storeId === storeId();
+  } catch {
+    return false;
+  }
 }
