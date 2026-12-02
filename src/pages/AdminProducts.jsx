@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Shirt,
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
-import { getSession, useCan } from "@/lib/auth";
+import { useCan } from "@/lib/auth";
 import {
   EXTRA_FIELDS,
   fetchFieldLabels,
@@ -41,12 +41,6 @@ const SORT_OPTIONS = [
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
 ];
-
-function parseProductPrice(price) {
-  if (price === null || price === undefined || price === "") return 0;
-  const num = Number(String(price).replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(num) ? num : 0;
-}
 
 // One CSV cell. Text starting with = + - @ would run as a formula in Excel, so it gets a ' first.
 function csvCell(value, { text = true } = {}) {
@@ -236,12 +230,6 @@ function buildProductRows(rows, mapping) {
     };
   });
 }
-
-// The last product list loaded, so coming back to this page shows it at once
-// while a fresh copy loads. Only reused for the same store.
-let productsCache = { storeId: null, items: null };
-
-const activeStoreId = () => getSession()?.storeId || null;
 
 // Sample products in the storefront mockup next to "Add your products" (line icons from the Lucide set)
 const sampleProducts = [
@@ -623,12 +611,9 @@ export default function ProductsPage() {
   const [isImportOpen, setIsImportOpen] = useState(
     Boolean(location.state?.openImport) && canManage
   );
-  const [products, setProducts] = useState(() =>
-    productsCache.items && productsCache.storeId === activeStoreId() ? productsCache.items : []
-  );
-  const [loaded, setLoaded] = useState(
-    Boolean(productsCache.items) && productsCache.storeId === activeStoreId()
-  );
+  const [products, setProducts] = useState([]); // the current page, as the server sent it
+  const [totals, setTotals] = useState({ count: 0, total: 0, drafts: 0 });
+  const [loaded, setLoaded] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
   // "Select all N products": every product the current filter and search match, on every page
   // (kept as the filter it was made for, so changing the filter or search drops it)
@@ -642,89 +627,54 @@ export default function ProductsPage() {
   const [sortBy, setSortBy] = useState("default");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const loadProducts = () =>
-    apiGet("/api/v1/catalog/products/").then((res) => {
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  // Filter, search, sort and paging are done by the server, so only one page is ever loaded
+  const listQuery = (extra) =>
+    new URLSearchParams({ status: statusFilter, q: debouncedQuery, ...extra }).toString();
+  const requestSeq = useRef(0);
+
+  const loadProducts = () => {
+    const seq = ++requestSeq.current;
+    return apiGet(
+      `/api/v1/catalog/products/?${listQuery({ page, page_size: pageSize, sort: sortBy })}`
+    ).then((res) => {
+      if (seq !== requestSeq.current) return; // a newer request replaced this one
       setLoaded(true);
       if (!res.ok) return;
-      const items = Array.isArray(res.data) ? res.data : res.data?.results || [];
-      productsCache = { storeId: activeStoreId(), items };
-      setProducts(items);
+      setProducts(res.data.results || []);
+      setTotals({ count: res.data.count, total: res.data.total, drafts: res.data.draft_count });
+      if (res.data.page !== page) setPage(res.data.page);
     });
+  };
 
+  // Filter, search, sort and page-size handlers reset to page 1 themselves
   useEffect(() => {
     loadProducts();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, pageSize, statusFilter, debouncedQuery, sortBy]);
 
-  const filteredAndSortedProducts = useMemo(() => {
-    let list = products;
-
-    if (statusFilter !== "all") {
-      list = list.filter((p) => (p.status || "").toLowerCase() === statusFilter.toLowerCase());
-    }
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      list = list.filter((p) => {
-        const titleMatch = (p.title || p.name || "").toLowerCase().includes(q);
-        const skuMatch =
-          (p.sku || "").toLowerCase().includes(q) ||
-          (Array.isArray(p.variants) &&
-            p.variants.some((v) => (v.sku || "").toLowerCase().includes(q)));
-        const idMatch =
-          (p.id != null && String(p.id).toLowerCase().includes(q)) ||
-          (Array.isArray(p.variants) &&
-            p.variants.some((v) => v.id != null && String(v.id).toLowerCase().includes(q)));
-        const categoryMatch = (p.category || "").toLowerCase().includes(q);
-        return titleMatch || skuMatch || idMatch || categoryMatch;
-      });
-    }
-
-    if (sortBy === "title_asc") {
-      list = [...list].sort((a, b) => {
-        const nameA = String(a.title || a.name || "")
-          .trim()
-          .toLowerCase();
-        const nameB = String(b.title || b.name || "")
-          .trim()
-          .toLowerCase();
-        return nameA.localeCompare(nameB);
-      });
-    } else if (sortBy === "title_desc") {
-      list = [...list].sort((a, b) => {
-        const nameA = String(a.title || a.name || "")
-          .trim()
-          .toLowerCase();
-        const nameB = String(b.title || b.name || "")
-          .trim()
-          .toLowerCase();
-        return nameB.localeCompare(nameA);
-      });
-    } else if (sortBy === "price_asc") {
-      list = [...list].sort((a, b) => parseProductPrice(a.price) - parseProductPrice(b.price));
-    } else if (sortBy === "price_desc") {
-      list = [...list].sort((a, b) => parseProductPrice(b.price) - parseProductPrice(a.price));
-    }
-
-    return list;
-  }, [products, statusFilter, searchQuery, sortBy]);
-
-  const pageCount = Math.max(1, Math.ceil(filteredAndSortedProducts.length / pageSize));
-  const currentPage = Math.min(page, pageCount); // e.g. after deleting the last items on a page
+  const pageCount = Math.max(1, Math.ceil(totals.count / pageSize));
+  const currentPage = Math.min(page, pageCount);
   const pageStart = (currentPage - 1) * pageSize;
-  const pageProducts = filteredAndSortedProducts.slice(pageStart, pageStart + pageSize);
+  const pageProducts = products;
   const allSelected = pageProducts.length > 0 && pageProducts.every((p) => selected.has(p.id));
 
-  const filterKey = JSON.stringify([statusFilter, searchQuery.trim()]);
+  const filterKey = JSON.stringify([statusFilter, debouncedQuery]);
   const allMatching = allMatchingKey === filterKey;
-  const matchCount = filteredAndSortedProducts.length;
+  const matchCount = totals.count;
   const selectedCount = allMatching ? matchCount : selected.size;
-  const filterSpec = { status: statusFilter, q: searchQuery.trim() };
+  const filterSpec = { status: statusFilter, q: debouncedQuery };
 
   const toggleOne = (id) => {
     // Unticking one row of "all selected" leaves a plain selection of the other matches
     if (allMatching) setAllMatchingKey(null);
     setSelected((prev) => {
-      const next = new Set(allMatching ? filteredAndSortedProducts.map((p) => p.id) : prev);
+      const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
@@ -741,9 +691,11 @@ export default function ProductsPage() {
     });
   };
 
-  const selectAllMatching = () => {
+  const selectAllMatching = async () => {
+    const res = await apiGet(`/api/v1/catalog/products/?${listQuery({ ids: 1 })}`);
+    if (!res.ok) return setNotice(res.formError || "Something went wrong.");
     setAllMatchingKey(filterKey);
-    setSelected(new Set(filteredAndSortedProducts.map((p) => p.id)));
+    setSelected(new Set(res.data.ids));
   };
 
   const clearSelection = () => {
@@ -786,46 +738,33 @@ export default function ProductsPage() {
   const exportCsv = async () => {
     // The store's own names for the extra fields; the defaults if they can't be fetched
     const labels = await fetchFieldLabels().catch(() => ({}));
+    // The export needs every product, so it fetches the full list only now
+    const [all, ids] = await Promise.all([
+      apiGet("/api/v1/catalog/products/"),
+      selected.size ? null : apiGet(`/api/v1/catalog/products/?${listQuery({ ids: 1 })}`),
+    ]);
+    if (!all.ok) return setNotice(all.formError || "Something went wrong.");
+    const items = Array.isArray(all.data) ? all.data : all.data?.results || [];
+    const wanted = selected.size ? selected : new Set(ids?.data?.ids || []);
     downloadProductsCsv(
-      selected.size ? products.filter((p) => selected.has(p.id)) : filteredAndSortedProducts,
+      items.filter((p) => wanted.has(p.id)),
       labels
     );
   };
 
   const activateSelected = async () => {
     if (allMatching) return setStatusOfSelected("active");
+    if (activating) return;
+    if (selected.size) return setStatusOfSelected("active");
     // With nothing ticked this activates every draft product, not just this page
-    const drafts = products.filter(
-      (p) => (selected.size ? selected.has(p.id) : true) && p.status === "draft"
-    );
-    if (!drafts.length || activating) return;
-    if (!selected.size && !window.confirm(`Set all ${drafts.length} draft products to active?`))
-      return;
-
+    if (!window.confirm(`Set all ${totals.drafts} draft products to active?`)) return;
     setActivating(true);
     setNotice("");
-    const ids = drafts.map((p) => p.id);
-    let updated = 0;
-
-    for (let start = 0; start < ids.length; start += 500) {
-      const res = await apiPost("/api/v1/catalog/products/bulk-status/", {
-        ids: ids.slice(start, start + 500),
-        status: "active",
-      });
-      if (!res.ok) {
-        setNotice(
-          `${updated} activated. ${
-            res.status === 401
-              ? "Your session expired. Sign in again."
-              : res.formError || "Something went wrong."
-          }`
-        );
-        break;
-      }
-      updated += res.data.updated;
-    }
-
-    clearSelection();
+    const res = await apiPost("/api/v1/catalog/products/bulk-status/", {
+      filter: { status: "draft", q: "" },
+      status: "active",
+    });
+    if (!res.ok) setNotice(res.formError || "Something went wrong.");
     setActivating(false);
     await loadProducts();
   };
@@ -1040,13 +979,13 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            {products.length > 0 && (
+            {totals.total > 0 && (
               <div>
                 <div className="flex items-center justify-between px-6 py-4">
                   <p className="text-sm text-slate-600">
                     {selectedCount
                       ? `${selectedCount.toLocaleString()} selected`
-                      : `${filteredAndSortedProducts.length} product${filteredAndSortedProducts.length === 1 ? "" : "s"}`}
+                      : `${totals.count} product${totals.count === 1 ? "" : "s"}`}
                   </p>
                   <div className="flex items-center gap-3">
                     <button
@@ -1056,7 +995,7 @@ export default function ProductsPage() {
                     >
                       {selectedCount ? `Export ${selectedCount.toLocaleString()}` : "Export"}
                     </button>
-                    {canManage && products.some((p) => p.status === "draft") && (
+                    {canManage && totals.drafts > 0 && (
                       <button
                         type="button"
                         onClick={activateSelected}
@@ -1094,7 +1033,7 @@ export default function ProductsPage() {
                         {deleting ? "Deleting..." : `Delete ${selectedCount.toLocaleString()}`}
                       </button>
                     )}
-                    {canDelete && products.length > 0 && (
+                    {canDelete && totals.total > 0 && (
                       <button
                         type="button"
                         onClick={deleteAll}
@@ -1255,9 +1194,9 @@ export default function ProductsPage() {
 
                   <div className="flex items-center gap-3">
                     <span>
-                      {filteredAndSortedProducts.length === 0
+                      {totals.count === 0
                         ? "0 of 0"
-                        : `${pageStart + 1}-${Math.min(pageStart + pageSize, filteredAndSortedProducts.length)} of ${filteredAndSortedProducts.length}`}
+                        : `${pageStart + 1}-${Math.min(pageStart + pageSize, totals.count)} of ${totals.count}`}
                     </span>
                     <button
                       type="button"
@@ -1280,14 +1219,14 @@ export default function ProductsPage() {
               </div>
             )}
 
-            {!loaded && products.length === 0 && (
+            {!loaded && totals.total === 0 && (
               <p role="status" className="px-6 py-14 text-center text-sm text-slate-600">
                 Loading products...
               </p>
             )}
 
             {/* Add your products */}
-            {loaded && products.length === 0 && (
+            {loaded && totals.total === 0 && (
               <div className="flex flex-1 items-center justify-between gap-10 px-6 py-12 sm:px-12 lg:pl-[14%] lg:pr-[8%]">
                 <div>
                   <h2 className="text-[30px] font-semibold leading-tight text-charcoal-navy sm:text-[34px]">
