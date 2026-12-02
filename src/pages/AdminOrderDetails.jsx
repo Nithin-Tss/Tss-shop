@@ -40,6 +40,12 @@ function formatTimeOnly(dateString) {
   return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
+// apiPost/apiPut/apiPatch return { formError, fieldErrors } on failure, never `.error` — read the
+// real server message from there instead of falling straight to a generic fallback string.
+function apiErrorMessage(res, fallback) {
+  return res.formError || Object.values(res.fieldErrors || {})[0] || fallback;
+}
+
 function formatCurrency(amount, currencyCode = "INR") {
   const num = typeof amount === "number" ? amount : parseFloat(amount || 0);
   if (isNaN(num)) return `${amount || "0.00"} ${currencyCode || ""}`;
@@ -130,6 +136,7 @@ export default function AdminOrderDetails() {
   const [refundAmount, setRefundAmount] = useState("");
   const [refundReason, setRefundReason] = useState("Order canceled");
   const [refundPaymentId, setRefundPaymentId] = useState("");
+  const [restockOnRefund, setRestockOnRefund] = useState(false);
   const [cancelDestinations, setCancelDestinations] = useState({}); // payment id -> "gift_card" | "original" | "later"
   const [newExpiry, setNewExpiry] = useState({}); // gift card id -> yyyy-mm-dd typed for an expired card
 
@@ -329,13 +336,15 @@ export default function AdminOrderDetails() {
         amount: parseFloat(refundAmount) || 0,
         reason: refundReason,
         destination: validPayment.provider === "gift_card" ? "gift_card" : "original",
+        restock: restockOnRefund,
       });
       if (res.ok) {
         showToast("Refund processed successfully.");
         setShowRefundModal(false);
+        setRestockOnRefund(false);
         fetchOrderDetails(true);
       } else {
-        showErrorToast(res.error || res.formError || "Failed to process refund.");
+        showErrorToast(apiErrorMessage(res, "Failed to process refund."));
       }
     } catch {
       showErrorToast("Error submitting refund.");
@@ -648,7 +657,10 @@ export default function AdminOrderDetails() {
               {Number(fin.gross_paid) > 0 && !isRefunded && (
                 <button
                   type="button"
-                  onClick={() => setShowRefundModal(true)}
+                  onClick={() => {
+                    setRestockOnRefund(false);
+                    setShowRefundModal(true);
+                  }}
                   className="rounded-lg bg-white border border-slate-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                 >
                   Refund
@@ -1730,6 +1742,23 @@ export default function AdminOrderDetails() {
                   <option value="Other">Other</option>
                 </select>
               </div>
+
+              {!isUnfulfilled && (
+                <label className="flex items-start gap-2 pt-1 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={restockOnRefund}
+                    onChange={(e) => setRestockOnRefund(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span className="text-slate-700">
+                    <span className="font-semibold">Restock items</span>
+                    <span className="block text-slate-500">
+                      Put this order's already-shipped units back in stock.
+                    </span>
+                  </span>
+                </label>
+              )}
             </div>
 
             <div className="flex justify-end gap-2">
