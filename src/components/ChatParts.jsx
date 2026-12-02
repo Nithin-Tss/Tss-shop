@@ -69,7 +69,7 @@ export function ChatComposer({
     const canSend = !off && Boolean(value.trim());
     return (
       <form
-        className="bg-white px-5 pb-5 pt-2"
+        className="mx-auto w-full max-w-[720px] shrink-0 bg-white px-5 pb-4 pt-3 sm:px-8"
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit(value);
@@ -79,7 +79,7 @@ export function ChatComposer({
           {label}
         </label>
         <div
-          className={`flex items-end gap-2 rounded-2xl border border-stone-200 bg-stone-50/60 p-2 pl-4 transition focus-within:border-stone-400 focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(17,24,39,0.05)] ${
+          className={`flex items-end gap-2 rounded-xl border border-slate-300 bg-white p-2 pl-3.5 shadow-xs transition focus-within:border-slate-500 focus-within:shadow-md ${
             off ? "opacity-70" : ""
           }`}
         >
@@ -97,19 +97,20 @@ export function ChatComposer({
               }
             }}
             placeholder={placeholder}
-            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-[15px] text-ink outline-none placeholder:text-stone-400 disabled:cursor-not-allowed"
+            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-[14px] text-ink outline-none placeholder:text-slate-500 disabled:cursor-not-allowed"
           />
           <button
             type="submit"
             aria-label="Send"
             disabled={!canSend}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-white transition hover:bg-black disabled:bg-stone-200 disabled:text-stone-400 ${chatFocusRing}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-600 text-white transition hover:bg-orange-700 disabled:bg-slate-100 disabled:text-slate-400 ${chatFocusRing}`}
           >
             <Icon name="arrow-up" className="h-4 w-4" strokeWidth="2" />
           </button>
         </div>
-        <p className="mt-2 text-center text-[11px] text-stone-400">
-          Enter to send · Shift + Enter for a new line
+        <p className="mt-2 text-[12px] text-slate-500">
+          <kbd className="font-sans font-semibold text-slate-600">Enter</kbd> to send ·{" "}
+          <kbd className="font-sans font-semibold text-slate-600">Shift + Enter</kbd> for a new line
         </p>
       </form>
     );

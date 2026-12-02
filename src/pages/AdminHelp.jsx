@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { TICKETS_PATH, TicketConversation, TicketList } from "@/components/HelpTickets";
 import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
+import Icon from "@/components/Icons";
 import HelpArticleView from "@/components/HelpArticleView";
 import { HelpChatPage } from "@/components/HelpWidget";
 import { can, useSession } from "@/lib/auth";
@@ -33,10 +35,20 @@ function TopBar() {
           aria-label="Help Center home"
           className={`flex items-center gap-2.5 rounded-md ${FOCUS}`}
         >
-          <span className="display flex h-9 w-9 items-center justify-center rounded-md bg-[#111827] text-2xl text-white">
-            S
+          <span
+            aria-hidden="true"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#111827] text-white"
+          >
+            <Icon name="help-circle" className="h-[18px] w-[18px]" />
           </span>
           <span className="text-[16px] font-semibold text-[#111827]">Help</span>
+        </Link>
+        <Link
+          to={TICKETS_PATH}
+          className={`ml-auto inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-[#111827] shadow-xs transition hover:border-orange-600/55 hover:shadow-sm ${FOCUS}`}
+        >
+          <Icon name="chat" className="h-3.5 w-3.5" />
+          My support tickets
         </Link>
       </div>
     </header>
@@ -230,8 +242,8 @@ function NotFound() {
   );
 }
 
-export default function AdminHelp() {
-  const { topic, articleSlug } = useParams();
+export default function AdminHelp({ view }) {
+  const { topic, articleSlug, ticketId } = useParams();
 
   // A new page starts at the top, not where the last one was scrolled to
   useEffect(() => {
@@ -242,7 +254,13 @@ export default function AdminHelp() {
   const article = topic && !category ? getArticle(topic) : null;
 
   let body;
-  if (articleSlug) body = <HelpArticleView key={articleSlug} slug={articleSlug} />;
+  if (view === "tickets") {
+    body = (
+      <section className={`${NARROW} py-10`}>
+        {ticketId ? <TicketConversation key={ticketId} ticketId={ticketId} /> : <TicketList />}
+      </section>
+    );
+  } else if (articleSlug) body = <HelpArticleView key={articleSlug} slug={articleSlug} />;
   else if (!topic) body = <HelpChatPage />;
   else if (category) body = <CategoryView category={category} />;
   else if (article) body = <ArticleView key={article.slug} article={article} />;
