@@ -509,7 +509,9 @@ function ReceiveTransferModal({ transfer, products, onClose, onReceived }) {
     setSaving(true);
     setError("");
 
-    const res = await apiPost(`/api/v1/inventory/transfers/${transfer.id}/receive/`, { items: lines });
+    const res = await apiPost(`/api/v1/inventory/transfers/${transfer.id}/receive/`, {
+      items: lines,
+    });
     if (res.ok) {
       const updated = res.data;
       const message =
@@ -545,11 +547,15 @@ function ReceiveTransferModal({ transfer, products, onClose, onReceived }) {
               <Icon name="package" className="h-4 w-4" />
             </div>
             <div>
-              <h2 id="receive-transfer-title" className="text-base font-semibold text-charcoal-navy">
+              <h2
+                id="receive-transfer-title"
+                className="text-base font-semibold text-charcoal-navy"
+              >
                 Receive transfer
               </h2>
               <p className="text-xs text-slate-600">
-                {transfer.transfer_number || `#T-${transfer.id}`} — enter how many of each item arrived
+                {transfer.transfer_number || `#T-${transfer.id}`} — enter how many of each item
+                arrived
               </p>
             </div>
           </div>
@@ -587,7 +593,8 @@ function ReceiveTransferModal({ transfer, products, onClose, onReceived }) {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {items.map((it) => {
-                  const outstanding = it.outstanding_quantity ?? it.quantity - (it.received_quantity || 0);
+                  const outstanding =
+                    it.outstanding_quantity ?? it.quantity - (it.received_quantity || 0);
                   const info = variantInfo.get(String(it.variant));
                   return (
                     <tr key={it.id} className="hover:bg-slate-50">
@@ -597,10 +604,14 @@ function ReceiveTransferModal({ transfer, products, onClose, onReceived }) {
                       </td>
                       <td className="py-2.5 px-3 text-slate-600">{it.sku || "—"}</td>
                       <td className="py-2.5 px-3 text-center text-slate-600">{it.quantity}</td>
-                      <td className="py-2.5 px-3 text-center text-slate-600">{it.received_quantity || 0}</td>
+                      <td className="py-2.5 px-3 text-center text-slate-600">
+                        {it.received_quantity || 0}
+                      </td>
                       <td className="py-2.5 px-3 text-center">
                         {outstanding === 0 ? (
-                          <span className="text-xs font-medium text-emerald-700">Fully received</span>
+                          <span className="text-xs font-medium text-emerald-700">
+                            Fully received
+                          </span>
                         ) : (
                           <input
                             type="number"
