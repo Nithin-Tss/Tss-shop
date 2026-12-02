@@ -4,6 +4,13 @@ import AdminSidebar, { AdminHeader, NavIcon } from "@/components/AdminSidebar";
 import { apiPost } from "@/lib/api";
 import Icon from "@/components/Icons";
 import { ALL_COUNTRIES, DEFAULT_COUNTRY, validatePhone, formatPhoneForSave } from "@/lib/countries";
+import { EMAIL_PATTERN } from "@/lib/validation";
+
+function getEmailError(value) {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  return EMAIL_PATTERN.test(trimmed) ? "" : "Please enter a valid email address.";
+}
 
 const LANGUAGES = [
   "English [Default]",
@@ -22,6 +29,7 @@ export default function AdminAddCustomer() {
   const [lastName, setLastName] = useState("");
   const [language, setLanguage] = useState("English [Default]");
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [selectedCountry, setSelectedCountry] = useState(DEFAULT_COUNTRY);
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
@@ -88,9 +96,17 @@ export default function AdminAddCustomer() {
     setCountrySearch("");
     if (phone.trim()) {
       const check = validatePhone(phone, country.code);
-      setPhoneError(check.valid ? "" : check.error);
+      setPhoneError(check.isValid ? "" : check.error);
     } else {
       setPhoneError("");
+    }
+  };
+
+  const handleEmailChange = (e) => {
+    const val = e.target.value;
+    setEmail(val);
+    if (emailError && !getEmailError(val)) {
+      setEmailError("");
     }
   };
 
@@ -99,7 +115,7 @@ export default function AdminAddCustomer() {
     setPhone(val);
     if (phoneError) {
       const check = validatePhone(val, selectedCountry.code);
-      if (check.valid || !val.trim()) {
+      if (check.isValid || !val.trim()) {
         setPhoneError("");
       }
     }
@@ -144,17 +160,27 @@ export default function AdminAddCustomer() {
 
   const handleSave = async (e) => {
     e?.preventDefault();
-    if (!email.trim() && !firstName.trim() && !lastName.trim()) {
+    const hasIdentity = Boolean(email.trim() || firstName.trim() || lastName.trim());
+    if (!hasIdentity) {
       setError("Please provide at least a name or email for this customer.");
-      return;
+    } else {
+      setError("");
     }
 
+    const nextEmailError = getEmailError(email);
+    setEmailError(nextEmailError);
+
+    let nextPhoneError = "";
     if (phone.trim()) {
       const check = validatePhone(phone, selectedCountry.code);
-      if (!check.valid) {
-        setPhoneError(check.error);
-        return;
+      if (!check.isValid) {
+        nextPhoneError = check.error;
       }
+    }
+    setPhoneError(nextPhoneError);
+
+    if (!hasIdentity || nextEmailError || nextPhoneError) {
+      return;
     }
 
     setSaving(true);
@@ -335,18 +361,34 @@ export default function AdminAddCustomer() {
 
                 {/* Email */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Email</label>
+                  <label
+                    htmlFor="customer-email"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    Email
+                  </label>
                   <input
+                    id="customer-email"
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 text-slate-900 outline-none focus:border-slate-500 bg-white"
+                    onChange={handleEmailChange}
+                    onBlur={() => setEmailError(getEmailError(email))}
+                    aria-invalid={Boolean(emailError)}
+                    className={`w-full px-3.5 py-2 text-sm rounded-lg border bg-white transition outline-none ${
+                      emailError
+                        ? "border-red-400 bg-red-50/20 focus:border-red-500"
+                        : "border-slate-300 text-slate-900 focus:border-slate-500"
+                    }`}
                   />
+                  {emailError ? <p className="mt-1 text-xs text-red-500">{emailError}</p> : null}
                 </div>
 
                 {/* Phone number */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="customer-phone"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
                     Phone number
                   </label>
                   <div className="flex items-center gap-2">
@@ -447,15 +489,19 @@ export default function AdminAddCustomer() {
                     </div>
 
                     <input
+                      id="customer-phone"
                       type="tel"
                       value={phone}
                       onChange={handlePhoneChange}
                       onBlur={() => {
                         if (phone.trim()) {
                           const check = validatePhone(phone, selectedCountry.code);
-                          setPhoneError(check.valid ? "" : check.error);
+                          setPhoneError(check.isValid ? "" : check.error);
+                        } else {
+                          setPhoneError("");
                         }
                       }}
+                      aria-invalid={Boolean(phoneError)}
                       placeholder={selectedCountry.placeholder || "412 345 678"}
                       className={`flex-1 px-3.5 py-2 text-sm rounded-lg border bg-white transition outline-none ${
                         phoneError
