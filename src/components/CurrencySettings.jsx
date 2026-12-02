@@ -45,6 +45,8 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
     setSaving(true);
     setMessage(null);
     const res = await apiPatch(`/api/v1/stores/${storeId}/`, {
+      // The default currency dropdown sits right above this button, so saving here saves it too
+      ...(baseCurrency ? { currency: baseCurrency } : {}),
       multiCurrencyEnabled: on,
       enabledCurrencies: enabled,
       fxMarkupPercent: markup === "" ? "0" : markup,

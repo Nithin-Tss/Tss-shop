@@ -69,8 +69,8 @@ const settingsMenu = [
   { label: "General" },
   { label: "Plan" },
   { label: "Billing" },
-  { label: "Users" },
-  { label: "Roles", nested: true },
+  { label: "Users", permission: "members.view" },
+  { label: "Roles", nested: true, permission: "members.view" },
   {
     label: "Audit log",
     permission: "audit.view",
@@ -78,7 +78,7 @@ const settingsMenu = [
   },
   { label: "Payments" },
   { label: "Checkout" },
-  { label: "Customer accounts" },
+  { label: "Customer accounts", permission: "settings.manage" },
   { label: "Shipping and delivery" },
   { label: "Taxes and duties" },
   { label: "Locations" },
@@ -94,9 +94,9 @@ const settingsMenu = [
   { label: "Domains" },
   { label: "Customer events" },
   { label: "Notifications" },
-  { label: "Metafields and metaobjects" },
+  { label: "Metafields and metaobjects", permission: "products.view" },
   { label: "Languages" },
-  { label: "Customer privacy" },
+  { label: "Customer privacy", permission: "settings.manage" },
   { label: "Policies" },
 ];
 
@@ -394,8 +394,15 @@ export default function AdminSettings() {
       navigate(target.href);
       return;
     }
+    if (target?.permission && !storeCan(activeStore, target.permission)) return;
     setSelectedSection(label);
   };
+
+  // A section the person may not open (e.g. reached through a "Manage" link or a stale selection)
+  const sectionAllowed = (() => {
+    const item = settingsMenu.find((i) => i.label === selectedSection);
+    return !item?.permission || storeCan(activeStore, item.permission);
+  })();
 
   /* =========================================================
      SAVE
@@ -1259,7 +1266,15 @@ export default function AdminSettings() {
               CONTENT SWITCHING
               ================================================= */}
 
-              {selectedSection === "General" ? (
+              {!sectionAllowed ? (
+                <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+                  <h2 className="text-lg font-semibold text-ink">No access</h2>
+                  <p className="mt-2 text-sm text-slate-500">
+                    You don't have permission to view {selectedSection}. Ask the store owner to
+                    update your role.
+                  </p>
+                </section>
+              ) : selectedSection === "General" ? (
                 renderGeneral()
               ) : selectedSection === "Payments" && isOwner ? (
                 <PaymentsSettings />
