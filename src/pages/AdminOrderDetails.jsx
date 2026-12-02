@@ -73,6 +73,21 @@ function refundablePayments(order) {
     .sort((a, b) => (a.provider === "gift_card" ? 0 : 1) - (b.provider === "gift_card" ? 0 : 1));
 }
 
+// Order lines with at least one unit still refundable (quantity minus what refund() already recorded).
+function refundableLineItems(order) {
+  return (order?.items || [])
+    .map((item) => ({ ...item, refundable: item.quantity - (item.refunded_quantity || 0) }))
+    .filter((item) => item.refundable > 0);
+}
+
+// Preview only: the server works out the exact amount with the order's own rounding rules
+// (apps.commerce.tax.allocate); this is just what the admin sees while picking a quantity.
+function lineUnitPreview(item, quantity) {
+  if (!item || !quantity) return 0;
+  const perUnit = (Number(item.total) + Number(item.tax_amount)) / item.quantity;
+  return perUnit * quantity;
+}
+
 function paymentLabel(p) {
   return p.provider === "gift_card" && p.gift_card
     ? `Gift card \u2022\u2022\u2022\u2022${p.gift_card.last4}`
@@ -137,7 +152,14 @@ export default function AdminOrderDetails() {
   const [refundReason, setRefundReason] = useState("Order canceled");
   const [refundPaymentId, setRefundPaymentId] = useState("");
   const [restockOnRefund, setRestockOnRefund] = useState(false);
+  const [refundItemId, setRefundItemId] = useState(""); // order item id, or "" for a manually typed amount
+  const [refundItemQty, setRefundItemQty] = useState(1);
+  // The refund modal is a full-screen overlay (z-50) that sits in front of the page's own toast banner,
+  // so a backend error set via showErrorToast is never actually seen while the modal stays open on
+  // failure. Shown as red text inside the modal instead; cleared on amount/quantity change or close.
+  const [refundModalError, setRefundModalError] = useState("");
   const [cancelDestinations, setCancelDestinations] = useState({}); // payment id -> "gift_card" | "original" | "later"
+  const [restockOnCancel, setRestockOnCancel] = useState(true);
   const [newExpiry, setNewExpiry] = useState({}); // gift card id -> yyyy-mm-dd typed for an expired card
 
   const moreMenuRef = useRef(null);
@@ -244,7 +266,10 @@ export default function AdminOrderDetails() {
         refund_destinations[p.id] =
           cancelDestinations[p.id] || (p.provider === "gift_card" ? "gift_card" : "original");
       });
-      const res = await apiPost(`/api/v1/orders/${order.id}/cancel/`, { refund_destinations });
+      const res = await apiPost(`/api/v1/orders/${order.id}/cancel/`, {
+        refund_destinations,
+        restock: restockOnCancel,
+      });
       if (res.ok) {
         showToast("Order cancelled successfully.");
         setShowCancelModal(false);
@@ -323,17 +348,26 @@ export default function AdminOrderDetails() {
 
   const handleRefundPayment = async () => {
     if (!order) return;
+    setRefundModalError("");
     const refundable = refundablePayments(order);
     const validPayment = refundable.find((p) => p.id === refundPaymentId) || refundable[0];
     if (!validPayment) {
-      showErrorToast("No eligible payment found to refund on this order.");
+      setRefundModalError("No eligible payment found to refund on this order.");
+      return;
+    }
+
+    const byItem = Boolean(refundItemId);
+    if (byItem && (!refundItemQty || refundItemQty < 1)) {
+      setRefundModalError("Choose how many units to refund.");
       return;
     }
 
     setActionLoading(true);
     try {
       const res = await apiPost(`/api/v1/payments/${validPayment.id}/refund/`, {
-        amount: parseFloat(refundAmount) || 0,
+        ...(byItem
+          ? { order_item: refundItemId, quantity: refundItemQty }
+          : { amount: parseFloat(refundAmount) || 0 }),
         reason: refundReason,
         destination: validPayment.provider === "gift_card" ? "gift_card" : "original",
         restock: restockOnRefund,
@@ -342,12 +376,16 @@ export default function AdminOrderDetails() {
         showToast("Refund processed successfully.");
         setShowRefundModal(false);
         setRestockOnRefund(false);
+        setRefundItemId("");
+        setRefundItemQty(1);
         fetchOrderDetails(true);
       } else {
-        showErrorToast(apiErrorMessage(res, "Failed to process refund."));
+        // Shown inside the modal (see refundModalError above) - the modal stays open and a page-level
+        // toast here would be covered by it.
+        setRefundModalError(apiErrorMessage(res, "Failed to process refund."));
       }
     } catch {
-      showErrorToast("Error submitting refund.");
+      setRefundModalError("Error submitting refund.");
     } finally {
       setActionLoading(false);
     }
@@ -659,6 +697,9 @@ export default function AdminOrderDetails() {
                   type="button"
                   onClick={() => {
                     setRestockOnRefund(false);
+                    setRefundItemId("");
+                    setRefundItemQty(1);
+                    setRefundModalError("");
                     setShowRefundModal(true);
                   }}
                   className="rounded-lg bg-white border border-slate-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer"
@@ -705,6 +746,7 @@ export default function AdminOrderDetails() {
                         type="button"
                         onClick={() => {
                           setIsMoreMenuOpen(false);
+                          setRestockOnCancel(true);
                           setShowCancelModal(true);
                         }}
                         className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 transition cursor-pointer"
@@ -1694,6 +1736,7 @@ export default function AdminOrderDetails() {
                     value={refundPaymentId || refundablePayments(order)[0]?.id}
                     onChange={(e) => {
                       setRefundPaymentId(e.target.value);
+                      if (refundItemId) return; // amount is ignored while refunding by item
                       const chosen = refundablePayments(order).find((p) => p.id === e.target.value);
                       if (chosen) setRefundAmount(chosen.left.toFixed(2));
                     }}
@@ -1717,14 +1760,79 @@ export default function AdminOrderDetails() {
               })()}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
+                  Refund by item (optional)
+                </label>
+                <select
+                  value={refundItemId}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setRefundItemId(value);
+                    setRefundModalError("");
+                    const item = refundableLineItems(order).find((i) => i.id === value);
+                    const qty = item ? Math.min(1, item.refundable) : 1;
+                    setRefundItemQty(qty);
+                    if (item) setRefundAmount(lineUnitPreview(item, qty).toFixed(2));
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 outline-none bg-white"
+                >
+                  <option value="">Manual amount</option>
+                  {refundableLineItems(order).map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.product_name} ({item.refundable} of {item.quantity} left)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {refundItemId &&
+                (() => {
+                  const item = refundableLineItems(order).find((i) => i.id === refundItemId);
+                  if (!item) return null;
+                  return (
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Quantity to refund
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        max={item.refundable}
+                        step="1"
+                        value={refundItemQty}
+                        onChange={(e) => {
+                          const qty = Math.max(
+                            1,
+                            Math.min(item.refundable, parseInt(e.target.value, 10) || 1)
+                          );
+                          setRefundItemQty(qty);
+                          setRefundAmount(lineUnitPreview(item, qty).toFixed(2));
+                          setRefundModalError("");
+                        }}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 outline-none font-mono"
+                      />
+                      <p className="text-slate-500 mt-1">
+                        Up to {item.refundable} unit{item.refundable === 1 ? "" : "s"} of this line
+                        can still be refunded.
+                      </p>
+                    </div>
+                  );
+                })()}
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
                   Refund Amount ({order.currency_code})
+                  {refundItemId ? " – price plus tax, estimated" : ""}
                 </label>
                 <input
                   type="number"
                   step="0.01"
                   value={refundAmount}
-                  onChange={(e) => setRefundAmount(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 outline-none font-mono"
+                  disabled={Boolean(refundItemId)}
+                  onChange={(e) => {
+                    setRefundAmount(e.target.value);
+                    setRefundModalError("");
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 outline-none font-mono disabled:bg-slate-100 disabled:text-slate-500"
                 />
               </div>
 
@@ -1759,12 +1867,20 @@ export default function AdminOrderDetails() {
                   </span>
                 </label>
               )}
+              {refundModalError && (
+                <p className="text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {refundModalError}
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setShowRefundModal(false)}
+                onClick={() => {
+                  setRefundModalError("");
+                  setShowRefundModal(false);
+                }}
                 className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
               >
                 Cancel
@@ -1788,7 +1904,7 @@ export default function AdminOrderDetails() {
           <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-md w-full shadow-xl">
             <h3 className="text-base font-bold text-slate-900 mb-2">Cancel this order?</h3>
             <p className="text-xs text-slate-500 mb-4">
-              Cancelling this order will release all committed inventory back to available stock.
+              Cancelling this order will settle its committed inventory (see "Restock items" below).
               This operation cannot be undone.
             </p>
 
@@ -1852,6 +1968,22 @@ export default function AdminOrderDetails() {
                 })}
               </div>
             )}
+
+            <label className="flex items-start gap-2 pt-1 pb-4 cursor-pointer text-xs sm:text-sm">
+              <input
+                type="checkbox"
+                checked={restockOnCancel}
+                onChange={(e) => setRestockOnCancel(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span className="text-slate-700">
+                <span className="font-semibold">Restock items</span>
+                <span className="block text-slate-500">
+                  Put this order's committed stock back on sale. Leave unticked to set it aside as
+                  unavailable instead (e.g. damaged items).
+                </span>
+              </span>
+            </label>
 
             <div className="flex justify-end gap-2">
               <button
