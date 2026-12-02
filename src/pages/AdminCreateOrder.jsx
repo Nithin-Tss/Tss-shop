@@ -36,6 +36,12 @@ function buildCurrencies() {
 
 const CURRENCIES = buildCurrencies();
 
+// apiPost returns { formError, fieldErrors } on failure, never `.error` — read the
+// real server message from there instead of falling straight to a generic fallback string.
+function apiErrorMessage(res, fallback) {
+  return res.formError || Object.values(res.fieldErrors || {})[0] || fallback;
+}
+
 // Currency picker with a search box: type a name or code to narrow the list
 function CurrencyPicker({ value, onChange }) {
   const [open, setOpen] = useState(false);
@@ -166,9 +172,14 @@ export default function AdminCreateOrder() {
     quantity: 1,
   });
 
+  // Payment state
+  const [markPaid, setMarkPaid] = useState(false);
+  const [paymentProvider, setPaymentProvider] = useState("manual");
+
   // UI state
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [createdOrderId, setCreatedOrderId] = useState(null);
 
   // Fetch available products
   const fetchProducts = async () => {
@@ -303,6 +314,7 @@ export default function AdminCreateOrder() {
 
     setSaving(true);
     setError("");
+    setCreatedOrderId(null);
 
     // Build payload for backend
     const payload = {
@@ -366,13 +378,38 @@ export default function AdminCreateOrder() {
       }
     } else {
       const res = await apiPost("/api/v1/orders/", payload);
-      setSaving(false);
 
-      if (res.ok) {
-        navigate("/admin/online-store/orders");
-      } else {
-        setError(res.formError || res.fieldErrors?.items || "Failed to create order.");
+      if (!res.ok) {
+        setSaving(false);
+        setError(apiErrorMessage(res, "Failed to create order."));
+        return;
       }
+
+      const createdOrder = res.data;
+
+      if (markPaid) {
+        const payRes = await apiPost("/api/v1/payments/", {
+          order: createdOrder.id,
+          amount: createdOrder.total,
+          provider: paymentProvider,
+        });
+        setSaving(false);
+
+        if (!payRes.ok) {
+          // The order exists; only the payment failed. Keep the user on this page so they
+          // don't lose track of the new order, instead of silently navigating away.
+          setCreatedOrderId(createdOrder.id);
+          setError(
+            `Order ${createdOrder.order_number} was created, but marking it as paid failed: ` +
+              apiErrorMessage(payRes, "Could not record the payment.")
+          );
+          return;
+        }
+      } else {
+        setSaving(false);
+      }
+
+      navigate("/admin/online-store/orders");
     }
   };
 
@@ -425,15 +462,28 @@ export default function AdminCreateOrder() {
           </div>
 
           {error && (
-            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
+            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between gap-3">
               <span>{error}</span>
-              <button
-                type="button"
-                onClick={() => setError("")}
-                className="text-red-400 hover:text-red-700 font-bold"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-3 shrink-0">
+                {createdOrderId && (
+                  <Link
+                    to={`/admin/online-store/orders/${createdOrderId}`}
+                    className="font-semibold hover:underline whitespace-nowrap"
+                  >
+                    View order
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setCreatedOrderId(null);
+                  }}
+                  className="text-red-400 hover:text-red-700 font-bold"
+                >
+                  <Icon name="x" className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
 
@@ -641,6 +691,39 @@ export default function AdminCreateOrder() {
                       {total.toFixed(2)} {currency}
                     </span>
                   </div>
+
+                  {!isDraftMode && (
+                    <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                      <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={markPaid}
+                          onChange={(e) => setMarkPaid(e.target.checked)}
+                          className="h-4 w-4 rounded border-slate-300 accent-orange-600 cursor-pointer"
+                        />
+                        Mark as paid
+                      </label>
+
+                      {markPaid && (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-600 mb-1">
+                            Payment method
+                          </label>
+                          <select
+                            value={paymentProvider}
+                            onChange={(e) => setPaymentProvider(e.target.value)}
+                            className="w-full bg-white px-3 py-2 text-xs rounded-lg border border-slate-300 text-slate-800 outline-none focus:border-slate-500"
+                          >
+                            {/* POST /api/v1/payments/ only accepts provider "manual" (apps/payments/services.py
+                                PROVIDERS); it covers cash, bank transfer and cash on delivery. */}
+                            <option value="manual">
+                              Manual (cash, bank transfer, or cash on delivery)
+                            </option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Footer Note */}
