@@ -235,10 +235,23 @@ export function TicketConversation({ ticketId }) {
         </div>
       </div>
 
+      {ticket.summary && (
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <h2 className="text-[12px] font-semibold text-slate-500">What you told us</h2>
+          <p className="mt-1 whitespace-pre-wrap text-[14px] leading-6 text-ink">
+            {ticket.summary}
+          </p>
+        </div>
+      )}
+
       <div className="mt-6 space-y-3">
-        {ticket.messages.map((message) => (
-          <Bubble key={message.id} message={message} />
-        ))}
+        {ticket.messages.length === 0 ? (
+          <p className="text-[13px] text-slate-500">
+            No replies yet. Our team will write here once someone picks this up.
+          </p>
+        ) : (
+          ticket.messages.map((message) => <Bubble key={message.id} message={message} />)
+        )}
       </div>
 
       <form onSubmit={send} className="mt-6 border-t border-slate-200 pt-4">
