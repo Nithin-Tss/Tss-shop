@@ -732,6 +732,7 @@ export default function AdminPurchaseOrders() {
                       <th className="py-3 px-4">Supplier</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4 text-right">Units</th>
+                      <th className="py-3 px-4 text-right">Total</th>
                       <th className="py-3 px-4 text-right">Created</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
@@ -752,6 +753,9 @@ export default function AdminPurchaseOrders() {
                         </td>
                         <td className="py-3 px-4 text-right">
                           {(po.items || []).reduce((n, i) => n + i.quantity, 0)}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {money(parseFloat(po.total_cost) || 0)}
                         </td>
                         <td className="py-3 px-4 text-right text-slate-600">
                           {po.created_at ? new Date(po.created_at).toLocaleDateString() : "—"}
