@@ -6,11 +6,22 @@ import Icon from "@/components/Icons";
 
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
+// apiPost/apiPut/apiPatch return { formError, fieldErrors } on failure, never `.error` — read the
+// real server message from there instead of falling straight to a generic fallback string.
+function apiErrorMessage(res, fallback) {
+  return res.formError || Object.values(res.fieldErrors || {})[0] || fallback;
+}
+
 const STATUS_STYLES = {
   draft: "bg-slate-100 text-slate-600",
   ordered: "bg-slate-100 text-ink",
+  partially_received: "bg-amber-50 text-amber-700",
   received: "bg-violet-100 text-violet-600",
   cancelled: "bg-orange-50 text-orange-700",
+};
+
+const STATUS_LABELS = {
+  partially_received: "Partially received",
 };
 
 const inputCls =
@@ -105,7 +116,7 @@ function CreatePurchaseOrderModal({ variants, locations, onClose, onCreated }) {
       onCreated();
       onClose();
     } else {
-      setError(res.error || "Could not create the purchase order.");
+      setError(apiErrorMessage(res, "Could not create the purchase order."));
     }
   };
 
@@ -309,58 +320,147 @@ function CreatePurchaseOrderModal({ variants, locations, onClose, onCreated }) {
   );
 }
 
+// Receive some or all of each line on an ordered/partially-received purchase order
 function ReceiveModal({ order, locations, onClose, onDone }) {
+  const items = order.items || [];
   const [locationId, setLocationId] = useState(
     order.destination_location || locations[0]?.id || ""
   );
+  const [quantities, setQuantities] = useState(() => {
+    const initial = {};
+    items.forEach((it) => {
+      const outstanding = it.outstanding_quantity ?? it.quantity - (it.received_quantity || 0);
+      initial[it.id] = Math.max(0, outstanding);
+    });
+    return initial;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const handleQtyChange = (itemId, outstanding, value) => {
+    const raw = parseInt(value, 10);
+    const qty = Number.isNaN(raw) ? 0 : Math.max(0, Math.min(outstanding, raw));
+    setQuantities((prev) => ({ ...prev, [itemId]: qty }));
+  };
+
+  const lines = items
+    .map((it) => ({ item: it.id, quantity: quantities[it.id] }))
+    .filter((line) => Number(line.quantity) > 0);
+
   const submit = async (e) => {
     e.preventDefault();
+    if (lines.length === 0) return;
     setSaving(true);
     setError("");
     const res = await apiPost(`/api/v1/purchase-orders/${order.id}/receive/`, {
       location: locationId,
+      items: lines,
     });
     setSaving(false);
     if (res.ok) {
-      onDone(`${order.po_number} received into stock.`);
+      const updated = res.data;
+      if (updated?.status === "partially_received") {
+        const outstanding = (updated.items || []).reduce(
+          (sum, it) => sum + (it.outstanding_quantity ?? 0),
+          0
+        );
+        onDone(
+          `${order.po_number} partially received, ${outstanding} unit${outstanding === 1 ? "" : "s"} outstanding.`
+        );
+      } else {
+        onDone(`${order.po_number} received into stock.`);
+      }
       onClose();
     } else {
-      setError(res.error || "Could not receive this purchase order.");
+      setError(apiErrorMessage(res, "Could not receive this purchase order."));
     }
   };
 
   return (
-    <ModalShell title={`Receive ${order.po_number}`} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4 p-6">
-        {error && (
-          <div role="alert" className="rounded-lg bg-orange-50 px-4 py-2.5 text-xs text-orange-700">
-            {error}
+    <ModalShell title={`Receive ${order.po_number}`} onClose={onClose} wide>
+      <form onSubmit={submit}>
+        <div className="space-y-4 p-6 max-h-[68vh] overflow-y-auto">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg bg-orange-50 px-4 py-2.5 text-xs text-orange-700"
+            >
+              {error}
+            </div>
+          )}
+          {locations.length === 0 && (
+            <p className="text-xs text-orange-700">Add a location in Settings → Locations first.</p>
+          )}
+          <div>
+            <label htmlFor="po-location" className="mb-1.5 block text-xs font-medium">
+              Receive stock into
+            </label>
+            <select
+              id="po-location"
+              className={inputCls}
+              value={locationId}
+              onChange={(e) => setLocationId(e.target.value)}
+            >
+              {locations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
           </div>
-        )}
-        {locations.length === 0 && (
-          <p className="text-xs text-orange-700">Add a location in Settings → Locations first.</p>
-        )}
-        <div>
-          <label htmlFor="po-location" className="mb-1.5 block text-xs font-medium">
-            Receive stock into
-          </label>
-          <select
-            id="po-location"
-            className={inputCls}
-            value={locationId}
-            onChange={(e) => setLocationId(e.target.value)}
-          >
-            {locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
+
+          <div className="overflow-hidden rounded-lg border border-slate-200">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                  <th className="px-3 py-2">Product</th>
+                  <th className="px-3 py-2 text-right">Ordered</th>
+                  <th className="px-3 py-2 text-right">Received</th>
+                  <th className="px-3 py-2 text-right w-28">Receive now</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {items.map((it) => {
+                  const outstanding =
+                    it.outstanding_quantity ?? it.quantity - (it.received_quantity || 0);
+                  return (
+                    <tr key={it.id}>
+                      <td className="px-3 py-2">
+                        <span className="block font-medium">{it.product_title || "Product"}</span>
+                        <span className="block text-xs text-slate-500">
+                          {it.sku ? `SKU ${it.sku}` : "—"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-right text-slate-600">{it.quantity}</td>
+                      <td className="px-3 py-2 text-right text-slate-600">
+                        {it.received_quantity || 0}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        {outstanding === 0 ? (
+                          <span className="text-xs font-medium text-emerald-700">
+                            Fully received
+                          </span>
+                        ) : (
+                          <input
+                            type="number"
+                            min="0"
+                            max={outstanding}
+                            aria-label={`Receive now for ${it.product_title || "product"}`}
+                            value={quantities[it.id] ?? 0}
+                            onChange={(e) => handleQtyChange(it.id, outstanding, e.target.value)}
+                            className="h-8 w-20 rounded-lg border border-slate-200 px-2 text-right text-sm outline-none focus:border-orange-600"
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div className="flex justify-end gap-2">
+
+        <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
@@ -370,7 +470,7 @@ function ReceiveModal({ order, locations, onClose, onDone }) {
           </button>
           <button
             type="submit"
-            disabled={saving || !locationId}
+            disabled={saving || !locationId || lines.length === 0}
             className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer"
           >
             {saving ? "Receiving…" : "Receive stock"}
@@ -524,7 +624,7 @@ export default function AdminPurchaseOrders() {
       flash(message);
       loadData();
     } else {
-      flash(res.error || "Action failed.");
+      flash(apiErrorMessage(res, "Action failed."));
     }
   };
 
@@ -604,6 +704,7 @@ export default function AdminPurchaseOrders() {
                     <option value="all">All</option>
                     <option value="draft">Draft</option>
                     <option value="ordered">Ordered</option>
+                    <option value="partially_received">Partially received</option>
                     <option value="received">Received</option>
                     <option value="cancelled">Cancelled</option>
                   </select>
@@ -738,42 +839,51 @@ export default function AdminPurchaseOrders() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {filteredOrders.map((po) => (
-                      <tr key={po.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-3 px-4 font-medium">{po.po_number}</td>
-                        <td className="py-3 px-4 text-slate-600">{po.supplier_name || "—"}</td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                              STATUS_STYLES[po.status] || STATUS_STYLES.draft
-                            }`}
-                          >
-                            {po.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          {(po.items || []).reduce((n, i) => n + i.quantity, 0)}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          {money(parseFloat(po.total_cost) || 0)}
-                        </td>
-                        <td className="py-3 px-4 text-right text-slate-600">
-                          {po.created_at ? new Date(po.created_at).toLocaleDateString() : "—"}
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          {po.status === "draft" && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                runAction(po, "order", `${po.po_number} marked as ordered.`)
-                              }
-                              className="mr-3 text-xs font-semibold hover:underline cursor-pointer"
+                    {filteredOrders.map((po) => {
+                      const totalUnits = (po.items || []).reduce((n, i) => n + i.quantity, 0);
+                      const receivedUnits = (po.items || []).reduce(
+                        (n, i) => n + (i.received_quantity || 0),
+                        0
+                      );
+                      const isPartiallyReceived = po.status === "partially_received";
+                      const isReceivable = po.status === "ordered" || isPartiallyReceived;
+                      const isCancellable = po.status === "draft" || po.status === "ordered";
+
+                      return (
+                        <tr key={po.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="py-3 px-4 font-medium">{po.po_number}</td>
+                          <td className="py-3 px-4 text-slate-600">{po.supplier_name || "—"}</td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                                STATUS_STYLES[po.status] || STATUS_STYLES.draft
+                              }`}
                             >
-                              Mark ordered
-                            </button>
-                          )}
-                          {(po.status === "draft" || po.status === "ordered") && (
-                            <>
+                              {STATUS_LABELS[po.status] || po.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            {isPartiallyReceived ? `${receivedUnits} / ${totalUnits}` : totalUnits}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            {money(parseFloat(po.total_cost) || 0)}
+                          </td>
+                          <td className="py-3 px-4 text-right text-slate-600">
+                            {po.created_at ? new Date(po.created_at).toLocaleDateString() : "—"}
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            {po.status === "draft" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  runAction(po, "order", `${po.po_number} marked as ordered.`)
+                                }
+                                className="mr-3 text-xs font-semibold hover:underline cursor-pointer"
+                              >
+                                Mark ordered
+                              </button>
+                            )}
+                            {isReceivable && (
                               <button
                                 type="button"
                                 onClick={() => setReceiving(po)}
@@ -781,6 +891,8 @@ export default function AdminPurchaseOrders() {
                               >
                                 Receive
                               </button>
+                            )}
+                            {isCancellable && (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -790,11 +902,11 @@ export default function AdminPurchaseOrders() {
                               >
                                 Cancel
                               </button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
