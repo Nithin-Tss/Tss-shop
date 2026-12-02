@@ -3973,7 +3973,17 @@ export function ProductForm({ productId }) {
     setDeleting(true);
     setError("");
     setSavedMessage("");
-    const res = await apiDelete(`/api/v1/catalog/products/${productId}/`);
+    let res = await apiDelete(`/api/v1/catalog/products/${productId}/`);
+    const confirmMsg = Array.isArray(res.data?.confirm_stock)
+      ? res.data.confirm_stock[0]
+      : res.data?.confirm_stock;
+    if (!res.ok && confirmMsg) {
+      if (!window.confirm(`${confirmMsg}\n\nDelete it anyway?`)) {
+        setDeleting(false);
+        return;
+      }
+      res = await apiDelete(`/api/v1/catalog/products/${productId}/?confirm_stock=true`);
+    }
     setDeleting(false);
     if (!res.ok) {
       setError(res.error);

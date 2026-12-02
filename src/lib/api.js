@@ -407,6 +407,8 @@ export async function apiDelete(path, customHeaders = {}) {
   const data = await response.json().catch(() => ({}));
   return {
     ok: false,
+    status: response.status,
+    data,
     error: errorMessage(data, "Failed to delete item."),
   };
 }
