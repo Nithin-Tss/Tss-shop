@@ -15,6 +15,7 @@ import {
   talkToAHuman,
 } from "@/lib/helpAssistantApi";
 import { onOpenHelpChat } from "@/lib/helpChat";
+import { CATEGORIES, helpPath } from "@/lib/helpCenter";
 import { sendErrorMessage } from "@/lib/supportRequest";
 import {
   SLOW_POLL_MS,
@@ -34,7 +35,12 @@ import {
  * is read back from the server when a page opens.
  */
 
-const EXAMPLES = ["How do I connect a custom domain?", "How do I set up shipping rates?"];
+const EXAMPLES = [
+  "How do I connect a custom domain?",
+  "How do I set up shipping rates?",
+  "How do I add a product?",
+  "How do I create a discount code?",
+];
 
 export function useHelpAssistantAccess() {
   const flagOn = useFlag(HELP_FLAG);
@@ -282,105 +288,126 @@ export function Widget({
   }
 
   const firstName = session?.name ? String(session.name).split(" ")[0] : "";
+  const empty = messages.length === 0 && ticketMessages.length === 0;
+  const closeIfPopup = () => {
+    if (!inline) setOpen(false);
+  };
+
   const card = (
     <aside
       aria-label="Help assistant"
       className={
         inline
-          ? "relative flex h-[calc(100vh-9rem)] min-h-[480px] w-full flex-col overflow-hidden rounded-3xl bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04),0_16px_48px_-16px_rgba(17,24,39,0.14)] ring-1 ring-stone-200/80"
-          : "relative flex h-[min(820px,calc(100vh-3rem))] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-[0_32px_96px_-24px_rgba(17,24,39,0.45)] ring-1 ring-stone-900/10"
+          ? "relative flex h-full min-h-0 w-full flex-col bg-white"
+          : "relative flex h-[min(820px,calc(100vh-3rem))] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_32px_64px_-16px_rgba(17,24,39,0.22)] ring-1 ring-slate-900/10"
       }
     >
-      <header className="flex items-center justify-between gap-3 border-b border-stone-100 px-6 py-4">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5">
         <div className="flex items-center gap-3">
-          <Monogram className="h-10 w-10 text-xl" />
-          <div>
-            <h2 className="text-[15px] font-semibold leading-tight text-ink">Support assistant</h2>
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-stone-500">
-              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              </span>
+          <Monogram className="h-8 w-8" />
+          <div className="leading-tight">
+            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
+              Support assistant
+            </h2>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-slate-500">
+              <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-orange-400" />
               Online · replies in seconds
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={startNewChat}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-ink ring-1 ring-stone-200 transition hover:bg-stone-50 ${chatFocusRing}`}
-            >
-              <Icon name="plus" className="h-3.5 w-3.5" />
-              New chat
-            </button>
-          )}
-          {!inline && (
+        {!inline && (
+          <div className="flex items-center gap-1.5">
+            {messages.length > 0 && (
+              <button type="button" onClick={startNewChat} className={outlineButton}>
+                <Icon name="plus" className="h-3.5 w-3.5" />
+                New chat
+              </button>
+            )}
             <button
               type="button"
               aria-label="Close help"
               onClick={() => setOpen(false)}
-              className={`flex h-9 w-9 items-center justify-center rounded-full text-stone-500 transition hover:bg-stone-100 hover:text-ink ${chatFocusRing}`}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-ink ${chatFocusRing}`}
             >
               <Icon name="x" className="h-4 w-4" />
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-8 sm:px-10" aria-live="polite">
-        <div className="mx-auto flex max-w-2xl flex-col gap-6">
-          <div className={messages.length === 0 ? "pb-2 pt-6 sm:pt-12" : ""}>
-            <p className={`display text-ink ${messages.length === 0 ? "text-4xl" : "text-2xl"}`}>
-              {firstName ? `Hi ${firstName}.` : "Hi there."}
-            </p>
-            <p className="mt-2 max-w-md text-[15px] leading-relaxed text-stone-500">
-              I can answer questions about running your store. If I can't solve it, one of our
-              executives will contact you.
-            </p>
-          </div>
-
-          {messages.length === 0 && (
-            <div>
-              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-400">
-                Try asking
+      <div className="help-scroll flex-1 overflow-y-auto" aria-live="polite">
+        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6 px-5 py-8 sm:px-8">
+          {empty && (
+            <div className="help-rise pt-2 sm:pt-[6vh]">
+              <h1 className="text-2xl font-semibold leading-[1.15] tracking-[-0.02em] text-ink text-balance">
+                {firstName ? `Hi ${firstName}.` : "Hi there."}
+                <br />
+                <span className="text-slate-500">What can I help you with?</span>
+              </h1>
+              <p className="mt-3 max-w-[46ch] text-[14px] leading-relaxed text-slate-600">
+                I can answer questions about running your store. If I can't solve it, one of our
+                executives will contact you.
               </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {EXAMPLES.map((example) => (
-                  <button
-                    key={example}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => submit(example)}
-                    className={`group flex items-start justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-3.5 text-left text-[14.5px] leading-snug text-ink ring-1 ring-stone-200/70 transition hover:bg-white hover:ring-stone-300 hover:shadow-sm disabled:opacity-50 ${chatFocusRing}`}
-                  >
-                    {example}
-                    <Icon
-                      name="arrow-right"
-                      className="mt-0.5 h-4 w-4 text-stone-300 transition group-hover:translate-x-0.5 group-hover:text-orange-600"
-                    />
-                  </button>
+
+              <h2 className="mt-9 text-[13px] font-semibold text-ink">Common questions</h2>
+              <ul className="mt-2 divide-y divide-slate-200 border-y border-slate-200">
+                {EXAMPLES.map((example, i) => (
+                  <li key={example} className="help-rise" style={{ "--i": i + 1 }}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => submit(example)}
+                      className={`group flex w-full items-center justify-between gap-4 px-1 py-3 text-left text-[14px] text-ink transition hover:bg-slate-50 disabled:opacity-50 ${chatFocusRing}`}
+                    >
+                      {example}
+                      <Icon
+                        name="arrow-right"
+                        className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-orange-600"
+                      />
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
+
+              {inline && (
+                <>
+                  <h2 className="mt-9 text-[13px] font-semibold text-ink">Browse help articles</h2>
+                  <ul className="mt-2 grid gap-x-8 border-t border-slate-200 sm:grid-cols-2">
+                    {CATEGORIES.map((c) => (
+                      <li key={c.slug} className="border-b border-slate-200">
+                        <Link
+                          to={helpPath(c.slug)}
+                          className={`group block rounded-md px-1 py-3 ${chatFocusRing}`}
+                        >
+                          <span className="block text-[14px] font-semibold text-ink group-hover:underline group-hover:decoration-orange-600 group-hover:underline-offset-4">
+                            {c.title}
+                          </span>
+                          <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-500">
+                            {c.summary}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           )}
 
           {messages.map((m, i) => (
             <Bubble key={i} role={m.role} text={m.text}>
               {m.sources?.length > 0 && (
-                <div className="mt-4 border-t border-stone-100 pt-3 text-sm">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-400">
-                    Related articles
-                  </p>
-                  <ul className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-4 border-t border-slate-200 pt-3">
+                  <h3 className="text-[12px] font-semibold text-slate-500">Related articles</h3>
+                  <ul className="mt-1.5 space-y-1">
                     {m.sources.map((source) => (
                       <li key={source.slug}>
                         <Link
                           to={source.url}
-                          onClick={() => setOpen(false)}
-                          className="inline-flex rounded-full bg-stone-100 px-3 py-1 text-[13px] font-medium text-ink transition hover:bg-orange-100"
+                          onClick={closeIfPopup}
+                          className={`inline-flex items-center gap-2 rounded-md text-[13px] font-medium text-orange-600 underline-offset-4 hover:underline ${chatFocusRing}`}
                         >
+                          <Icon name="file" className="h-3.5 w-3.5 shrink-0" />
                           {source.title}
                         </Link>
                       </li>
@@ -401,13 +428,13 @@ export function Widget({
 
           {busy && !escalated && (
             <div className="flex items-center gap-3" role="status">
-              <Monogram className="h-7 w-7 text-sm" />
+              <Monogram className="h-6 w-6" />
               <span className="sr-only">Thinking…</span>
               <span className="flex gap-1" aria-hidden="true">
                 {[0, 150, 300].map((d) => (
                   <span
                     key={d}
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-stone-300"
+                    className="h-1.5 w-1.5 rounded-full bg-slate-400 motion-safe:animate-pulse"
                     style={{ animationDelay: `${d}ms` }}
                   />
                 ))}
@@ -418,15 +445,15 @@ export function Widget({
           {escalated && (
             <div
               role="status"
-              className="flex items-start gap-3 rounded-2xl bg-emerald-50/70 px-4 py-3.5 text-sm text-emerald-900 ring-1 ring-emerald-200/70"
+              className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] text-ink"
             >
               <span
-                className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
+                className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-600 text-white"
                 aria-hidden="true"
               >
                 <Icon name="check" className="h-3 w-3" strokeWidth="2.5" />
               </span>
-              <p className="font-medium">
+              <p className="font-medium leading-snug">
                 {executiveJoined
                   ? `${executiveName || "An executive"} has joined the chat.`
                   : ESCALATED_NOTICE}
@@ -439,21 +466,18 @@ export function Widget({
 
       {!escalated && (triedAssistant || error) && (
         /* Always visible, also while the assistant is answering or after a ticket exists */
-        <div className="mx-5 mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-stone-50 px-4 py-2.5 ring-1 ring-stone-200/60">
-          <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-ink">Need a person?</p>
-            <p className="text-xs text-stone-500">
-              An executive will contact you. We'll pass on this chat.
-            </p>
+        <div className="mx-auto w-full max-w-[720px] shrink-0 px-5 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-ink">Need a person?</p>
+              <p className="text-[12px] text-slate-600">
+                An executive will contact you. We'll pass on this chat.
+              </p>
+            </div>
+            <button type="button" onClick={humanPlease} disabled={busy} className={outlineButton}>
+              Talk to a human
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={humanPlease}
-            disabled={busy}
-            className={`rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-black disabled:opacity-50 ${chatFocusRing}`}
-          >
-            Talk to a human
-          </button>
         </div>
       )}
 
@@ -473,50 +497,15 @@ export function Widget({
 
   if (inline) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row md:gap-8">
-        <nav aria-label="Your earlier questions" className="md:w-64 md:shrink-0">
-          <h2 className="px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-400">
-            Your questions
-          </h2>
-          {history.length === 0 ? (
-            <p className="mt-3 px-3 text-sm text-stone-500">Nothing yet.</p>
-          ) : (
-            <ul className="mt-3 max-h-40 space-y-0.5 overflow-y-auto md:max-h-[calc(100vh-12rem)]">
-              {history.map((c) => {
-                const active = c.id === conversationId;
-                return (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      onClick={() => openConversation(c.id)}
-                      aria-current={active ? "true" : undefined}
-                      className={`relative block w-full rounded-xl px-3 py-2.5 text-left text-sm transition ${chatFocusRing} ${
-                        active ? "bg-stone-100" : "hover:bg-stone-50"
-                      }`}
-                    >
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute left-0 top-3 bottom-3 w-0.5 rounded-full bg-orange-600"
-                        />
-                      )}
-                      <span
-                        className={`block truncate text-ink ${active ? "font-semibold" : "font-medium"}`}
-                      >
-                        {c.title}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-stone-500">
-                        {c.updatedAt ? new Date(c.updatedAt).toLocaleDateString() : ""}
-                        {c.escalated ? " · with our team" : ""}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </nav>
-        <div className="min-w-0 flex-1">{card}</div>
+      <div className="flex h-[calc(100dvh-4rem-56px)] min-h-[520px] flex-col md:h-[calc(100dvh-4rem)] md:flex-row">
+        <HistoryRail
+          history={history}
+          activeId={conversationId}
+          busy={busy}
+          onOpen={openConversation}
+          onNew={startNewChat}
+        />
+        <div className="min-h-0 min-w-0 flex-1">{card}</div>
       </div>
     );
   }
@@ -528,14 +517,14 @@ export function Widget({
         aria-label="Help"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`fixed bottom-5 right-5 z-40 flex h-12 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white shadow-[0_12px_32px_-8px_rgba(17,24,39,0.55)] transition hover:-translate-y-0.5 hover:bg-black ${chatFocusRing}`}
+        className={`fixed bottom-5 right-5 z-40 flex h-12 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(17,24,39,0.12),0_2px_4px_rgba(17,24,39,0.04)] transition hover:-translate-y-0.5 hover:bg-black ${chatFocusRing}`}
       >
         <Icon name="chat" className="h-5 w-5" />
         Help
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/40 p-3 backdrop-blur-sm sm:items-center sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 sm:items-center sm:p-6">
           <button
             type="button"
             aria-label="Dismiss help"
@@ -550,23 +539,135 @@ export function Widget({
   );
 }
 
+const outlineButton = `inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-ink shadow-xs transition hover:border-orange-600/55 hover:shadow-sm disabled:opacity-50 ${chatFocusRing}`;
+
+// Earlier chats, newest first, grouped by day so two chats with the same opening question can still be told apart
+const BUCKETS = ["Today", "Yesterday", "Previous 7 days", "Earlier"];
+const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const daysAgo = (iso) => Math.round((dayStart(new Date()) - dayStart(new Date(iso))) / 864e5);
+
+function bucketOf(iso) {
+  if (!iso) return "Earlier";
+  const days = daysAgo(iso);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return days < 8 ? "Previous 7 days" : "Earlier";
+}
+
+function whenLabel(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return daysAgo(iso) <= 0
+    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+function HistoryRail({ history, activeId, busy, onOpen, onNew }) {
+  const [showList, setShowList] = useState(false);
+  const groups = BUCKETS.map((name) => ({
+    name,
+    items: history.filter((c) => bucketOf(c.updatedAt) === name),
+  })).filter((g) => g.items.length);
+
+  return (
+    <nav
+      aria-label="Your earlier questions"
+      className="flex max-h-[45%] shrink-0 flex-col border-b border-slate-200 bg-slate-50 md:max-h-none md:w-[280px] md:border-b-0 md:border-r"
+    >
+      <div className="flex items-center gap-2 p-3">
+        <button
+          type="button"
+          onClick={onNew}
+          disabled={busy}
+          className={`${outlineButton} flex-1 justify-center py-2`}
+        >
+          <Icon name="plus" className="h-3.5 w-3.5" />
+          New chat
+        </button>
+        <button
+          type="button"
+          aria-expanded={showList}
+          onClick={() => setShowList((v) => !v)}
+          className={`${outlineButton} md:hidden`}
+        >
+          History
+          <Icon name={showList ? "chevron-up" : "chevron-down"} className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div
+        className={`help-scroll min-h-0 flex-1 overflow-y-auto pb-3 ${showList ? "" : "hidden md:block"}`}
+      >
+        <h2 className="px-4 pb-1 pt-1 text-[13px] font-semibold text-ink">Your questions</h2>
+        {history.length === 0 ? (
+          <p className="px-4 pt-1 text-[13px] leading-snug text-slate-500">
+            Nothing yet. Your questions will show up here.
+          </p>
+        ) : (
+          groups.map((g) => (
+            <section key={g.name} aria-label={g.name} className="px-2 pt-3">
+              <h3 className="px-2 pb-1 text-[12px] font-medium text-slate-500">{g.name}</h3>
+              <ul className="space-y-0.5">
+                {g.items.map((c) => {
+                  const active = c.id === activeId;
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => onOpen(c.id)}
+                        aria-current={active ? "true" : undefined}
+                        className={`block w-full rounded-lg border px-2.5 py-2 text-left transition ${chatFocusRing} ${
+                          active
+                            ? "border-slate-200 bg-white shadow-xs"
+                            : "border-transparent hover:bg-white/70"
+                        }`}
+                      >
+                        <span
+                          className={`line-clamp-2 text-[13px] leading-snug text-ink ${active ? "font-semibold" : "font-medium"}`}
+                        >
+                          {c.title}
+                        </span>
+                        <span className="mt-1 flex items-center gap-1.5 text-[12px] text-slate-500 tabular-nums">
+                          {whenLabel(c.updatedAt)}
+                          {c.escalated && (
+                            <span className="flex items-center gap-1.5 font-bold text-ink">
+                              <span
+                                aria-hidden="true"
+                                className="h-[7px] w-[7px] rounded-full bg-orange-400"
+                              />
+                              With our team
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))
+        )}
+      </div>
+    </nav>
+  );
+}
+
 function Monogram({ className = "" }) {
   return (
     <span
       aria-hidden="true"
-      className={`display flex shrink-0 items-center justify-center rounded-xl bg-ink text-white ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-lg bg-ink text-white ${className}`}
     >
-      S
+      <Icon name="sparkle" className="h-[55%] w-[55%]" />
     </span>
   );
 }
 
 function Bubble({ role, text, children }) {
-  const mine = role === "user";
-  if (mine) {
+  if (role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[80%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-stone-100 px-4 py-2.5 text-[15px] leading-relaxed text-ink">
+        <div className="max-w-[80%] whitespace-pre-wrap rounded-xl rounded-br-sm bg-slate-100 px-3.5 py-2.5 text-[14px] leading-[1.6] text-ink">
           {text}
           {children}
         </div>
@@ -575,8 +676,8 @@ function Bubble({ role, text, children }) {
   }
   return (
     <div className="flex items-start gap-3">
-      <Monogram className="mt-0.5 h-7 w-7 text-sm" />
-      <div className="min-w-0 max-w-[88%] pt-0.5 text-[15px] leading-relaxed text-ink">
+      <Monogram className="mt-0.5 h-6 w-6" />
+      <div className="min-w-0 max-w-[92%] text-[14px] leading-[1.7] text-ink">
         {text ? <AssistantMarkdown text={text} /> : null}
         {children}
       </div>

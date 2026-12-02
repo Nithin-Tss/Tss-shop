@@ -93,6 +93,8 @@ export default function App() {
           <Route path="/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/help" element={<AdminHelp />} />
           <Route path="/admin/help/articles/:articleSlug" element={<AdminHelp />} />
+          <Route path="/admin/help/tickets" element={<AdminHelp view="tickets" />} />
+          <Route path="/admin/help/tickets/:ticketId" element={<AdminHelp view="tickets" />} />
           <Route path="/admin/help/:topic" element={<AdminHelp />} />
           <Route path="/admin/online-store/home" element={<AdminHome />} />
           <Route path="/admin/online-store/settings" element={<AdminSettings />} />
@@ -234,8 +236,15 @@ export default function App() {
           </Route>
           {/* Platform administration: the API refuses anyone who isn't a platform administrator */}
           <Route path="/admin/platform" element={<AdminPlatform />} />
-          {/* Support staff work tickets in the separate Tss-helpdesk app; old links land on the Help chat */}
-          <Route path="/admin/support-tickets" element={<Navigate to="/admin/help" replace />} />
+          {/* Support staff work tickets in the separate Tss-helpdesk app; merchants see theirs in Help > My support tickets */}
+          <Route
+            path="/admin/support-tickets"
+            element={<Navigate to="/admin/help/tickets" replace />}
+          />
+          <Route
+            path="/admin/support-tickets/:ticketId"
+            element={<Navigate to="/admin/help/tickets" replace />}
+          />
           <Route path="/admin/platform/support" element={<Navigate to="/admin/help" replace />} />
           <Route element={<RequirePermission permission="shipping.view" />}>
             <Route

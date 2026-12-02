@@ -1136,3 +1136,24 @@ label[class*="rounded-full"][class*="px-"] {
 .tb-select--light {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+
+/* Help page: one entrance for the empty state, and a scrollbar drawn from the palette */
+@keyframes help-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.help-rise {
+  animation: help-rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.help-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(17 24 39 / 0.22) transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-rise {
+    animation: none;
+  }
+}

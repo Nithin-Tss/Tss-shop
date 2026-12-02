@@ -85,7 +85,7 @@ export default function AdminCreateDiscount({ initialType }) {
   const [oncePerOrder, setOncePerOrder] = useState(false);
 
   // Form State: Buy X get Y
-  const [buyRequirementType, setBuyRequirementType] = useState("quantity"); // 'quantity' | 'amount'
+  const [buyRequirementType] = useState("quantity"); // 'quantity' | 'amount'
   const [buyRequirementValue, setBuyRequirementValue] = useState("1");
   const [buySourceType, setBuySourceType] = useState("products"); // 'products' | 'collections'
   const [buySelectedProducts, setBuySelectedProducts] = useState([]);
@@ -95,8 +95,8 @@ export default function AdminCreateDiscount({ initialType }) {
   const [getYSourceType, setGetYSourceType] = useState("products");
   const [getYSelectedProducts, setGetYSelectedProducts] = useState([]);
   const [getYSelectedCollections, setGetYSelectedCollections] = useState([]);
-  const [getYDiscountType, setGetYDiscountType] = useState("free"); // 'percentage' | 'amount' | 'free'
-  const [getYDiscountValue, setGetYDiscountValue] = useState("");
+  const [getYDiscountType] = useState("free"); // 'percentage' | 'amount' | 'free'
+  const [getYDiscountValue] = useState("");
   const [hasMaxUsesPerOrder, setHasMaxUsesPerOrder] = useState(false);
   const [maxUsesPerOrder, setMaxUsesPerOrder] = useState("1");
 
