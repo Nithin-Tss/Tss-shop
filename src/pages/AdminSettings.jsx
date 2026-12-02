@@ -16,6 +16,8 @@ import {
   LayoutGrid,
   Store,
   Link2,
+  Webhook,
+  ScrollText,
   Activity,
   Bell,
   Braces,
@@ -69,6 +71,11 @@ const settingsMenu = [
   { label: "Billing" },
   { label: "Users" },
   { label: "Roles", nested: true },
+  {
+    label: "Audit log",
+    permission: "audit.view",
+    href: "/admin/online-store/audit-log",
+  },
   { label: "Payments" },
   { label: "Checkout" },
   { label: "Customer accounts" },
@@ -78,6 +85,11 @@ const settingsMenu = [
   { label: "Markets" },
   { label: "Apps" },
   { label: "API keys", permission: "api_keys.view", flag: "api_keys" },
+  {
+    label: "Webhooks",
+    permission: "webhooks.manage",
+    href: "/admin/online-store/webhooks",
+  },
   { label: "Sales channels" },
   { label: "Domains" },
   { label: "Customer events" },
@@ -95,6 +107,7 @@ const SETTINGS_ICON_COMPONENTS = {
   Billing: Receipt,
   Users: Users,
   Roles: ShieldCheck,
+  "Audit log": ScrollText,
   Payments: CreditCard,
   Checkout: ShoppingCart,
   "Customer accounts": User,
@@ -106,6 +119,7 @@ const SETTINGS_ICON_COMPONENTS = {
   Apps: LayoutGrid,
   "Sales channels": Store,
   Domains: Link2,
+  Webhooks: Webhook,
   "Customer events": Activity,
   Notifications: Bell,
   "Metafields and metaobjects": Braces,
@@ -375,6 +389,11 @@ export default function AdminSettings() {
      ========================================================= */
 
   const handleMenuClick = (label) => {
+    const target = settingsMenu.find((item) => item.label === label);
+    if (target?.href) {
+      navigate(target.href);
+      return;
+    }
     setSelectedSection(label);
   };
 
