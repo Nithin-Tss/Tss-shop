@@ -10,6 +10,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
+import Icon from "@/components/Icons";
 import AssignMarketsModal from "@/components/AssignMarketsModal";
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useCan } from "@/lib/auth";
@@ -383,7 +384,7 @@ export default function AdminAddCatalogue() {
                   onClick={() => setIsMarketModalOpen(true)}
                   className="inline-flex items-center gap-1 text-sm font-medium text-ink hover:underline"
                 >
-                  <span className="text-base leading-none">⊕</span>
+                  <Icon name="plus" className="h-4 w-4" />
                   Add a market
                 </button>
               </div>
@@ -769,7 +770,7 @@ export default function AdminAddCatalogue() {
                       <th className="px-4 py-3">
                         <span className="inline-flex items-center gap-1">
                           Product
-                          <span className="text-xs text-slate-400">↕</span>
+                          <ArrowUpDown className="h-3 w-3 text-slate-400" strokeWidth={1.75} />
                         </span>
                       </th>
                       <th className="px-4 py-3">Price in {currencyCode}</th>

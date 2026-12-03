@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
+import Icon from "@/components/Icons";
 import {
   COMPARE_OPTIONS,
   Chevron,
@@ -175,7 +176,7 @@ export default function AdminReportDetail() {
                   onClick={() => navigate("/admin/online-store/reports")}
                   className={`${outlineButton} w-9 justify-center px-0`}
                 >
-                  ←
+                  <Icon name="arrow-left" className="h-4 w-4" />
                 </button>
                 <div className="min-w-0">
                   <h1 className="truncate text-xl font-semibold text-charcoal-navy">
@@ -347,9 +348,12 @@ export default function AdminReportDetail() {
                             className="inline-flex items-center gap-1 hover:text-orange-600"
                           >
                             {c.label}
-                            {sortKey === c.key && (
-                              <span aria-hidden="true">{sortDesc ? "↓" : "↑"}</span>
-                            )}
+                            {sortKey === c.key &&
+                              (sortDesc ? (
+                                <Icon name="arrow-down" className="h-3 w-3" />
+                              ) : (
+                                <Icon name="arrow-up" className="h-3 w-3" />
+                              ))}
                           </button>
                         </th>
                       ))}

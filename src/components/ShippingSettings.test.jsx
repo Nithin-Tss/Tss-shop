@@ -45,10 +45,32 @@ function mockInitialGet({ zones = [], rates = [] } = {}) {
 describe("ShippingSettings", () => {
   it("displays shipping zones and zone-scoped weight rates", async () => {
     mockInitialGet({
-      zones: [{ id: "z-uk", name: "UK Zone", locations: [{ id: "l1", country: "United Kingdom", region: "" }] }],
+      zones: [
+        {
+          id: "z-uk",
+          name: "UK Zone",
+          locations: [{ id: "l1", country: "United Kingdom", region: "" }],
+        },
+      ],
       rates: [
-        { id: "r1", name: "UK Light", zone: "z-uk", country: "", min_weight: "0.000", max_weight: "1.000", price: "4.00" },
-        { id: "r2", name: "UK Standard", zone: "z-uk", country: "", min_weight: "1.000", max_weight: "5.000", price: "8.00" },
+        {
+          id: "r1",
+          name: "UK Light",
+          zone: "z-uk",
+          country: "",
+          min_weight: "0.000",
+          max_weight: "1.000",
+          price: "4.00",
+        },
+        {
+          id: "r2",
+          name: "UK Standard",
+          zone: "z-uk",
+          country: "",
+          min_weight: "1.000",
+          max_weight: "5.000",
+          price: "8.00",
+        },
       ],
     });
 
@@ -136,7 +158,9 @@ describe("ShippingSettings", () => {
   it("removes a shipping zone when confirmed and hides mutations without permission", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     mockInitialGet({
-      zones: [{ id: "z-uk", name: "UK Zone", locations: [{ id: "l1", country: "UK", region: "" }] }],
+      zones: [
+        { id: "z-uk", name: "UK Zone", locations: [{ id: "l1", country: "UK", region: "" }] },
+      ],
       rates: [],
     });
     apiDelete.mockResolvedValue({ ok: true });
@@ -150,9 +174,7 @@ describe("ShippingSettings", () => {
     const removeButtons = await screen.findAllByRole("button", { name: "Remove" });
     fireEvent.click(removeButtons[0]);
 
-    await waitFor(() =>
-      expect(apiDelete).toHaveBeenCalledWith("/api/v1/delivery/zones/z-uk/")
-    );
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith("/api/v1/delivery/zones/z-uk/"));
 
     mockCanManage = false;
     rerender(

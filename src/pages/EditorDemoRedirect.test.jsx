@@ -8,6 +8,39 @@ import { signIn, signOut } from "@/lib/auth";
 // Mock Monaco Editor so it doesn't try to load workers in JSDOM
 vi.mock("@monaco-editor/react", () => ({
   default: () => <div data-testid="monaco-editor">Monaco Editor Mock</div>,
+  loader: { config: vi.fn() },
+}));
+
+// CodeEditor preloads this as soon as its module loads, racing test teardown with a
+// real monaco-editor import (workers, language registration) if left unmocked.
+vi.mock("@/lib/monacoSetup", () => ({}));
+
+// App's effect loads feature flags over the network on every signed-in render; with the fake
+// token here that 401s against the real API and signs the user back out mid-test.
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, apiGet: vi.fn(async () => ({ ok: false, error: "", data: null })) };
+});
+
+// CodeWorkbench (behind /admin/online-store/code) loads the theme's files over the network;
+// without this, the request 401s against the fake token and signs the user back out.
+vi.mock("@/lib/themeApi", () => ({
+  listThemeFiles: vi.fn(async () => ({
+    files: [],
+    store: "store-123",
+    storefrontUrl: "https://example.com",
+    theme: null,
+  })),
+  getSyncedSections: vi.fn(async () => ({})),
+  getSectionHistory: vi.fn(),
+  deleteThemePath: vi.fn(),
+  postSyncTiming: vi.fn(),
+  renameThemePath: vi.fn(),
+  restoreSectionVersion: vi.fn(),
+  saveSyncedFile: vi.fn(),
+  saveThemeFile: vi.fn(),
+  storefrontPreviewUrl: vi.fn(),
+  subscribeThemeEvents: vi.fn(() => () => {}),
 }));
 
 const STORES = [

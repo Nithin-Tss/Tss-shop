@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiGet, apiPatch } from "@/lib/api";
 
+// apiPost/apiPut/apiPatch return { formError, fieldErrors } on failure, never `.error` — read the
+// real server message from there instead of falling straight to a generic fallback string.
+function apiErrorMessage(res, fallback) {
+  return res.formError || Object.values(res.fieldErrors || {})[0] || fallback;
+}
+
 // Multi-currency storefront settings: which currencies shoppers may switch to. The admin itself always
 // stays in the store's base currency; only the storefront converts.
 export default function CurrencySettings({ storeId, baseCurrency, currencies, canEdit = true }) {
@@ -8,6 +14,8 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
   const [on, setOn] = useState(false);
   const [markup, setMarkup] = useState("0");
   const [rated, setRated] = useState(new Set());
+  const [autoRates, setAutoRates] = useState({});
+  const [overrides, setOverrides] = useState({});
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
@@ -20,6 +28,8 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
       setEnabled(res.data.enabledCurrencies || []);
       setMarkup(String(res.data.fxMarkupPercent ?? "0"));
       setRated(new Set(res.data.rateCurrencies || []));
+      setAutoRates(res.data.fxAutoRates || {});
+      setOverrides(res.data.fxRateOverrides || {});
     });
     return () => {
       cancelled = true;
@@ -35,11 +45,13 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
 
   const storefrontList = [
     baseCurrency,
-    ...(on ? enabled.filter((c) => c !== baseCurrency && rated.has(c)) : []),
+    ...(on ? enabled.filter((c) => c !== baseCurrency && (rated.has(c) || overrides[c])) : []),
   ];
 
   const toggle = (code) =>
     setEnabled((list) => (list.includes(code) ? list.filter((c) => c !== code) : [...list, code]));
+
+  const setOverride = (code, value) => setOverrides((map) => ({ ...map, [code]: value }));
 
   const save = async () => {
     setSaving(true);
@@ -50,12 +62,17 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
       multiCurrencyEnabled: on,
       enabledCurrencies: enabled,
       fxMarkupPercent: markup === "" ? "0" : markup,
+      fxRateOverrides: Object.fromEntries(
+        enabled
+          .filter((code) => (overrides[code] ?? "") !== "")
+          .map((code) => [code, overrides[code]])
+      ),
     });
     setSaving(false);
     setMessage(
       res.ok
         ? { type: "ok", text: "Currency settings saved." }
-        : { type: "error", text: res.error || "Could not save currency settings." }
+        : { type: "error", text: apiErrorMessage(res, "Could not save currency settings.") }
     );
   };
 
@@ -89,11 +106,12 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
 
           <ul className="max-h-56 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200">
             {shown.map((c) => {
-              const usable = rated.has(c.code);
+              const hasOverride = Boolean(overrides[c.code]);
+              const usable = rated.has(c.code) || hasOverride;
               return (
-                <li key={c.code}>
+                <li key={c.code} className="px-3 py-2">
                   <label
-                    className={`flex items-center gap-3 px-3 py-2 text-sm ${usable ? "cursor-pointer" : "text-slate-400"}`}
+                    className={`flex items-center gap-3 text-sm ${usable ? "cursor-pointer" : "text-slate-400"}`}
                   >
                     <input
                       type="checkbox"
@@ -109,6 +127,21 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
                       <span className="text-xs">Rate unavailable, hidden from shoppers</span>
                     )}
                   </label>
+                  {enabled.includes(c.code) && (
+                    <label className="mt-1 flex items-center gap-2 pl-7 text-xs text-slate-500">
+                      Manual rate
+                      <input
+                        type="number"
+                        min="0.0001"
+                        step="0.0001"
+                        value={overrides[c.code] ?? ""}
+                        disabled={!canEdit}
+                        placeholder={autoRates[c.code] ? `auto: ${autoRates[c.code]}` : "none"}
+                        onChange={(e) => setOverride(c.code, e.target.value)}
+                        className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-800"
+                      />
+                    </label>
+                  )}
                 </li>
               );
             })}

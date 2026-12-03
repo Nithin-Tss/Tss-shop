@@ -594,8 +594,12 @@ export default function AddressModal({
                     {selectedCountry.name}
                   </span>
                 </div>
-                <span className="text-slate-400 text-xs ml-1 shrink-0">
-                  {isCountryDropdownOpen ? "▲" : "▼"}
+                <span className="text-slate-400 ml-1 shrink-0">
+                  {isCountryDropdownOpen ? (
+                    <Icon name="chevron-up" className="h-3.5 w-3.5" />
+                  ) : (
+                    <Icon name="chevron-down" className="h-3.5 w-3.5" />
+                  )}
                 </span>
               </button>
               {errors.country && <p className="mt-1 text-[11px] text-red-500">{errors.country}</p>}
@@ -682,7 +686,7 @@ export default function AddressModal({
                 >
                   <span className="text-sm leading-none">{selectedCountry.flag}</span>
                   <span className="font-mono text-xs">{selectedCountry.callingCode}</span>
-                  <span className="text-[10px] text-slate-400">▾</span>
+                  <Icon name="chevron-down" className="h-3 w-3 text-slate-400" />
                 </button>
                 <input
                   id="phone"
@@ -753,7 +757,7 @@ export default function AddressModal({
             >
               {saving ? (
                 <>
-                  <span className="inline-block animate-spin">↻</span>
+                  <Icon name="refresh" className="h-4 w-4 animate-spin" />
                   <span>Saving...</span>
                 </>
               ) : (

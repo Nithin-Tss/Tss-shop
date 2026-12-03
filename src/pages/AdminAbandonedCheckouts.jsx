@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AdminSidebar, { AdminHeader, NavIcon, PageIcon } from "@/components/AdminSidebar";
 import { apiGet } from "@/lib/api";
 import { formatAmount } from "@/lib/formatPrice";
+import Icon from "@/components/Icons";
 
 const RECOVERY_STYLES = {
   pending: "bg-orange-50 text-orange-700 border border-orange-200",
@@ -84,7 +85,7 @@ export default function AdminAbandonedCheckouts() {
           <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div className="flex items-center justify-end border-b border-slate-200 px-4 py-2.5">
               <div className="flex items-center gap-2 w-full sm:w-64 md:w-80 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm">
-                <span className="text-slate-400">⌕</span>
+                <Icon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -184,7 +185,7 @@ export default function AdminAbandonedCheckouts() {
                     aria-label="Previous page"
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-40"
                   >
-                    ‹
+                    <Icon name="chevron-left" className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
@@ -193,7 +194,7 @@ export default function AdminAbandonedCheckouts() {
                     aria-label="Next page"
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-40"
                   >
-                    ›
+                    <Icon name="chevron-right" className="h-4 w-4" />
                   </button>
                   <span className="min-w-12 text-center tabular-nums text-slate-700">
                     {`${(page - 1) * pageSize + 1}-${Math.min(page * pageSize, filtered.length)}`}

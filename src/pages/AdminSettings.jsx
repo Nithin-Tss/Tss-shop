@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Settings,
+  Search,
   Layers,
   Receipt,
   Users,
@@ -585,7 +586,7 @@ export default function AdminSettings() {
 
             <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
               <div className="flex items-center gap-4">
-                <span className="text-xl text-slate-500">▣</span>
+                <Icon name="store" className="h-5 w-5 text-slate-500" />
 
                 <div>
                   <p className="text-sm font-medium text-slate-800">Store name</p>
@@ -650,7 +651,7 @@ export default function AdminSettings() {
 
             <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
               <div className="flex items-center gap-4">
-                <span className="text-xl text-slate-500">⌖</span>
+                <Icon name="map-pin" className="h-5 w-5 text-slate-500" />
 
                 <div>
                   <p className="text-sm font-medium text-slate-800">Store address</p>
@@ -688,7 +689,7 @@ export default function AdminSettings() {
               <label className="text-sm font-medium text-slate-800">Currency display</label>
 
               <p className="mt-1 text-sm text-slate-500">
-                To manage the currencies customers see, go to Markets.
+                Choose the currencies shoppers can switch to below.
               </p>
 
               <select
@@ -963,7 +964,7 @@ export default function AdminSettings() {
                 className="flex w-full items-center justify-between border-b border-slate-200 p-4 text-left transition hover:bg-slate-50"
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-lg text-slate-500">▣</span>
+                  <Icon name="columns" className="h-5 w-5 text-slate-500" />
 
                   <div>
                     <p className="text-sm font-medium text-slate-800">Metafields</p>
@@ -974,7 +975,7 @@ export default function AdminSettings() {
                   </div>
                 </div>
 
-                <span className="text-xl text-slate-400">›</span>
+                <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
               </button>
 
               {/* BRAND */}
@@ -985,7 +986,7 @@ export default function AdminSettings() {
                 className="flex w-full items-center justify-between p-4 text-left transition hover:bg-slate-50"
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-lg text-slate-500">◈</span>
+                  <Icon name="sparkle" className="h-5 w-5 text-slate-500" />
 
                   <div>
                     <p className="text-sm font-medium text-slate-800">Brand</p>
@@ -996,7 +997,7 @@ export default function AdminSettings() {
                   </div>
                 </div>
 
-                <span className="text-xl text-slate-400">›</span>
+                <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
               </button>
             </div>
           </div>
@@ -1018,7 +1019,10 @@ export default function AdminSettings() {
                 onClick={() => alert("Change log clicked")}
                 className="flex w-full items-center justify-between border-b border-slate-200 p-4 text-left hover:bg-slate-50"
               >
-                <span className="text-sm text-slate-700">◌ Change log</span>
+                <span className="flex items-center gap-2 text-sm text-slate-700">
+                  <Icon name="clock" className="h-4 w-4 text-slate-500" />
+                  Change log
+                </span>
 
                 <span className="rounded-lg border border-slate-300 px-3 py-1 text-xs">
                   View change log
@@ -1032,7 +1036,10 @@ export default function AdminSettings() {
                 onClick={() => navigate("/admin/help")}
                 className="flex w-full items-center justify-between border-b border-slate-200 p-4 text-left hover:bg-slate-50"
               >
-                <span className="text-sm text-slate-700">? Help Center</span>
+                <span className="flex items-center gap-2 text-sm text-slate-700">
+                  <Icon name="help-circle" className="h-4 w-4 text-slate-500" />
+                  Help Center
+                </span>
 
                 <span className="rounded-lg border border-slate-300 px-3 py-1 text-xs">
                   Get help
@@ -1046,7 +1053,10 @@ export default function AdminSettings() {
                 onClick={() => alert("Hire a Partner clicked")}
                 className="flex w-full items-center justify-between p-4 text-left hover:bg-slate-50"
               >
-                <span className="text-sm text-slate-700">&lt;/&gt; Hire a Partner</span>
+                <span className="flex items-center gap-2 text-sm text-slate-700">
+                  <Icon name="code" className="h-4 w-4 text-slate-500" />
+                  Hire a Partner
+                </span>
 
                 <span className="rounded-lg border border-slate-300 px-3 py-1 text-xs">
                   Hire a Partner
@@ -1061,9 +1071,12 @@ export default function AdminSettings() {
               onClick={() => alert("Keyboard shortcuts clicked")}
               className="mt-3 flex w-full items-center justify-between rounded-xl border border-slate-200 p-4 text-left hover:bg-slate-50"
             >
-              <span className="text-sm text-slate-700">⌨ Keyboard shortcuts</span>
+              <span className="flex items-center gap-2 text-sm text-slate-700">
+                <Icon name="keyboard" className="h-4 w-4 text-slate-500" />
+                Keyboard shortcuts
+              </span>
 
-              <span className="text-xl text-slate-400">›</span>
+              <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
             </button>
 
             {/* ACTIVITY LOG */}
@@ -1073,9 +1086,12 @@ export default function AdminSettings() {
               onClick={() => alert("Store activity log clicked")}
               className="flex w-full items-center justify-between rounded-xl border-x border-b border-slate-200 p-4 text-left hover:bg-slate-50"
             >
-              <span className="text-sm text-slate-700">◌ Store activity log</span>
+              <span className="flex items-center gap-2 text-sm text-slate-700">
+                <Icon name="clock" className="h-4 w-4 text-slate-500" />
+                Store activity log
+              </span>
 
-              <span className="text-xl text-slate-400">›</span>
+              <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
             </button>
           </div>
         </section>
@@ -1198,7 +1214,11 @@ export default function AdminSettings() {
 
               <div className="shrink-0 p-4">
                 <div className="flex h-10 items-center rounded-lg border border-slate-300 px-3">
-                  <span className="mr-2 text-lg text-slate-500">⌕</span>
+                  <Search
+                    className="mr-2 h-4 w-4 shrink-0 text-slate-500"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
 
                   <input
                     type="text"

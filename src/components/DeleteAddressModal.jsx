@@ -134,9 +134,7 @@ export default function DeleteAddressModal({
           >
             {deleting ? (
               <>
-                <span aria-hidden="true" className="inline-block animate-spin">
-                  ↻
-                </span>
+                <Icon name="refresh" className="h-4 w-4 animate-spin" />
                 <span>Deleting...</span>
               </>
             ) : (

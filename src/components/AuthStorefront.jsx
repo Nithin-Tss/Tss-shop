@@ -407,10 +407,6 @@ export default function AuthStorefront() {
       onFocus={takeOver}
     >
       <div className="showcase__intro">
-        <p className="showcase__eyebrow">
-          <span className="showcase__dot" aria-hidden="true" />
-          Live demo, built on TSS Shop
-        </p>
         <h2 id="showcase-title" className="display showcase__title">
           Commerce software for shops that would rather <em>sell</em> than configure.
         </h2>

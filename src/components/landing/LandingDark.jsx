@@ -138,7 +138,6 @@ export default function LandingDark() {
       <div className="wrap">
         <Reveal className="lp-head split">
           <div style={{ display: "grid", gap: 18 }}>
-            <span className="eyebrow">Under the hood</span>
             <h2 className="serif">
               The unglamorous parts, done <em>properly.</em>
             </h2>

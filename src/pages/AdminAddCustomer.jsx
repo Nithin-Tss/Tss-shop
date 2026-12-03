@@ -259,7 +259,7 @@ export default function AdminAddCustomer() {
                 className="hover:text-orange-600 transition-colors flex items-center gap-1 text-slate-500 hover:underline"
               >
                 <NavIcon name="customers" className="h-4 w-4" />
-                <span>›</span>
+                <Icon name="chevron-right" className="h-3.5 w-3.5" />
               </Link>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 New customer
@@ -350,9 +350,10 @@ export default function AdminAddCustomer() {
                         </option>
                       ))}
                     </select>
-                    <span className="absolute right-3 top-2.5 text-slate-400 pointer-events-none text-xs">
-                      ↕
-                    </span>
+                    <Icon
+                      name="chevron-down"
+                      className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-400"
+                    />
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
                     This customer will receive notifications in this language.
@@ -409,7 +410,7 @@ export default function AdminAddCustomer() {
                         <span className="font-mono text-xs font-semibold text-slate-700">
                           {selectedCountry.callingCode}
                         </span>
-                        <span className="text-xs text-slate-400">▾</span>
+                        <Icon name="chevron-down" className="h-3 w-3 text-slate-400" />
                       </button>
 
                       {isCountryDropdownOpen && (
@@ -553,10 +554,10 @@ export default function AdminAddCustomer() {
                     className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50/50 text-sm font-medium text-slate-800 transition"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-base text-slate-500">⊕</span>
+                      <Icon name="plus" className="h-4 w-4 text-slate-500" />
                       <span>Add address</span>
                     </div>
-                    <span className="text-slate-400">›</span>
+                    <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
                   </button>
                 ) : (
                   <div className="space-y-3.5 pt-1">
@@ -654,9 +655,10 @@ export default function AdminAddCustomer() {
                       <option value="Don't collect tax">Don't collect tax</option>
                       <option value="Exempt">Exempt</option>
                     </select>
-                    <span className="absolute right-3 top-2.5 text-slate-400 pointer-events-none text-xs">
-                      ↕
-                    </span>
+                    <Icon
+                      name="chevron-down"
+                      className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-400"
+                    />
                   </div>
                 </div>
               </div>
@@ -732,7 +734,7 @@ export default function AdminAddCustomer() {
                       onClick={() => setShowTagInput(true)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 text-xs text-slate-600 hover:bg-slate-200 transition"
                     >
-                      <span>⊕</span>
+                      <Icon name="plus" className="h-3.5 w-3.5" />
                       <span>Add tags</span>
                     </button>
                   )}

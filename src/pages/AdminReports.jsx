@@ -406,9 +406,12 @@ export default function AdminReports() {
                     >
                       <span className="inline-flex items-center gap-1">
                         Name
-                        {sortField === "name" && (
-                          <span className="text-[10px]">{sortOrder === "asc" ? "↑" : "↓"}</span>
-                        )}
+                        {sortField === "name" &&
+                          (sortOrder === "asc" ? (
+                            <Icon name="arrow-up" className="h-3 w-3" />
+                          ) : (
+                            <Icon name="arrow-down" className="h-3 w-3" />
+                          ))}
                       </span>
                     </th>
                     <th className={headCell}>Category</th>
@@ -552,7 +555,7 @@ export default function AdminReports() {
                   aria-label="Previous page"
                   className={pageButton}
                 >
-                  ‹
+                  <Icon name="chevron-left" className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
@@ -561,7 +564,7 @@ export default function AdminReports() {
                   aria-label="Next page"
                   className={pageButton}
                 >
-                  ›
+                  <Icon name="chevron-right" className="h-4 w-4" />
                 </button>
                 <span className="min-w-[48px] text-center tabular-nums text-[13px] text-slate-700">
                   {filteredReports.length === 0

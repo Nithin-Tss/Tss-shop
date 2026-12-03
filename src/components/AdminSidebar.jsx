@@ -743,7 +743,7 @@ export default function AdminSidebar() {
     <div data-collapsed={!drawer && collapsed} className="group/nav flex h-full flex-col">
       {/* BRAND + COLLAPSE */}
       <div
-        className={`flex items-center justify-between px-4 pb-3 pt-4 group-data-[collapsed=true]/nav:flex-col group-data-[collapsed=true]/nav:gap-3 group-data-[collapsed=true]/nav:px-0`}
+        className={`flex items-center justify-between overflow-hidden px-4 pb-3 pt-4 group-data-[collapsed=true]/nav:flex-col group-data-[collapsed=true]/nav:gap-3 group-data-[collapsed=true]/nav:px-0`}
       >
         <BrandMark to={`${BASE}/home`} />
         <button

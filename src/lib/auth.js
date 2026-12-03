@@ -3,13 +3,14 @@ import { useSyncExternalStore } from "react";
 /*
  * SESSION
  *
- * After sign-in/sign-up the backend returns { access, refresh, user, stores }.
+ * After sign-in/sign-up the backend returns { access, user, stores }.
  * - access (JWT, 15 min) is sent on every request: Authorization: Bearer <access>
- * - refresh (JWT, 7-30 days) is only used to get a new access token
- *   (see apiRequest in lib/api.js)
+ * - refresh (JWT, 7-30 days) never reaches this code: it lives in an HttpOnly,
+ *   Secure, SameSite cookie the browser sends by itself to /auth/refresh/ and
+ *   /auth/logout/ (see lib/api.js), out of reach of an XSS payload.
  * Plus X-Store-Id: <current store>.
  *
- * Shape: { token (= access), refresh, name, email, user, stores: [...], storeId }
+ * Shape: { token (= access), name, email, user, stores: [...], storeId }
  */
 
 // Where every "Create store" / "Start free" button leads
@@ -82,7 +83,7 @@ export function getSession() {
   }
 }
 
-// `data` is the backend's sign-in/sign-up response: { access, refresh, user, stores }
+// `data` is the backend's sign-in/sign-up response: { access, user, stores }
 export function signIn(data) {
   const user = data.user || {};
   const stores = data.stores || [];
@@ -91,7 +92,6 @@ export function signIn(data) {
 
   writeSession({
     token: data.access,
-    refresh: data.refresh,
     name: `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email,
     email: user.email,
     user,
@@ -108,15 +108,12 @@ export function getToken() {
   return getSession()?.token || null;
 }
 
-export function getRefreshToken() {
-  return getSession()?.refresh || null;
-}
-
-// After /auth/refresh/: keep the session, swap in the new tokens
-export function setTokens({ access, refresh }) {
+// After /auth/refresh/ or /auth/password/: keep the session, swap in the new access token
+// (the refresh token itself was rotated by the server, in its own cookie)
+export function setTokens({ access }) {
   const session = getSession();
 
-  if (session) writeSession({ ...session, token: access, refresh: refresh || session.refresh });
+  if (session) writeSession({ ...session, token: access });
 }
 
 // After the profile changes (or /auth/me/ is re-read): keep the session, swap in the new user

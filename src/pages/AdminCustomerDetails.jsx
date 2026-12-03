@@ -25,45 +25,12 @@ import {
   formatPhoneForSave,
   parseStoredPhone,
 } from "@/lib/countries";
-
-function formatDateTime(dateString) {
-  if (!dateString) return "—";
-  const d = new Date(dateString);
-  if (isNaN(d.getTime())) return dateString;
-  const month = d.toLocaleDateString("en-US", { month: "long" });
-  const day = d.getDate();
-  const year = d.getFullYear();
-  const time = d
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
-    .toLowerCase();
-  return `${month} ${day}, ${year} at ${time}`;
-}
-
-function formatDateHeader(dateString) {
-  if (!dateString) return "Recent";
-  const d = new Date(dateString);
-  if (isNaN(d.getTime())) return dateString;
-  return d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
-}
-
-function formatTimeOnly(dateString) {
-  if (!dateString) return "";
-  const d = new Date(dateString);
-  if (isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-}
-
-function formatElapsedDays(dateString) {
-  if (!dateString) return "0 days";
-  const d = new Date(dateString);
-  if (isNaN(d.getTime())) return "0 days";
-  const now = new Date();
-  const diffMs = Math.max(0, now - d);
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "1 day";
-  return `${diffDays} days`;
-}
+import {
+  formatDateTime,
+  formatDateHeader,
+  formatTimeOnly,
+  formatElapsedDays,
+} from "@/components/admin/AdminCustomerDetailsUtils";
 
 export default function AdminCustomerDetails() {
   const storeCurrency = useStoreCurrency();
@@ -700,7 +667,7 @@ export default function AdminCustomerDetails() {
                   >
                     <NavIcon name="customers" className="h-5 w-5" />
                   </Link>
-                  <span className="text-slate-400">›</span>
+                  <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
                   <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                     {customerName}
                   </h1>
@@ -716,7 +683,7 @@ export default function AdminCustomerDetails() {
                       className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-2xs transition"
                     >
                       <span>More actions</span>
-                      <span className="text-[10px] text-slate-400">▼</span>
+                      <Icon name="chevron-down" className="h-3.5 w-3.5 text-slate-400" />
                     </button>
 
                     {isMoreMenuOpen && (
@@ -1390,7 +1357,7 @@ export default function AdminCustomerDetails() {
                         className="text-slate-400 hover:text-slate-700 transition font-bold"
                         title="Add tag"
                       >
-                        ⊕
+                        <Icon name="plus" className="h-4 w-4" />
                       </button>
                     </div>
 
@@ -1665,7 +1632,7 @@ export default function AdminCustomerDetails() {
                           <span className="font-mono text-xs font-semibold text-slate-700">
                             {editSelectedCountry.callingCode}
                           </span>
-                          <span className="text-xs text-slate-400">▾</span>
+                          <Icon name="chevron-down" className="h-3 w-3 text-slate-400" />
                         </button>
 
                         {isEditCountryDropdownOpen && (

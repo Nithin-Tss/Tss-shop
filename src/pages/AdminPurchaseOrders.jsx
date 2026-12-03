@@ -708,9 +708,10 @@ export default function AdminPurchaseOrders() {
                     <option value="received">Received</option>
                     <option value="cancelled">Cancelled</option>
                   </select>
-                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 flex flex-col text-[7px] text-slate-600 leading-1.5">
-                    ▲▼
-                  </span>
+                  <Icon
+                    name="chevrons-up-down"
+                    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+                  />
                 </div>
 
                 {/* Search input with magnifying glass */}
