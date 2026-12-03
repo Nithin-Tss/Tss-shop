@@ -65,10 +65,12 @@ function errorMessage(data, fallback) {
 /* refresh token for a new pair once and repeat the request. If that    */
 /* fails too, the session is over: sign out.                            */
 /*                                                                      */
-/* A refresh token works only once, and all tabs share it (localStorage),*/
-/* so only one tab may refresh at a time (a lock shared by every tab).  */
-/* A tab that waited checks first whether another tab already got new  */
-/* tokens, and then just uses those.                                    */
+/* The refresh token itself never reaches this code: it lives in an     */
+/* HttpOnly cookie the browser sends by itself to /auth/refresh/. It    */
+/* works only once, and all tabs share that cookie, so only one tab may */
+/* refresh at a time (a lock shared by every tab). A tab that waited    */
+/* checks first whether another tab already got a new access token,    */
+/* and then just uses that.                                             */
 /* ------------------------------------------------------------------ */
 
 const REFRESH_LOCK = "tss-auth-refresh";
@@ -91,15 +93,15 @@ function refreshSession(expiredToken) {
   refreshing ??= withTabLock(async () => {
     const session = getSession();
 
-    if (!session?.refresh) return false;
+    if (!session?.token) return false;
 
-    // Another tab refreshed while this one waited: use its new tokens.
-    if (session.token && session.token !== expiredToken) return true;
+    // Another tab refreshed while this one waited: use its new token.
+    if (session.token !== expiredToken) return true;
 
     const response = await fetch(`${API_URL}/api/v1/auth/refresh/`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh: session.refresh }),
     });
 
     // Only a 401 means the refresh token is really finished. A 429 (rate limit), 403, 5xx or a
@@ -176,10 +178,13 @@ async function send(path, { method, headers, body, signal }) {
     if (typeof FormData !== "undefined" && body instanceof FormData)
       delete allHeaders["Content-Type"];
     // `signal` (optional) lets the caller cancel the request; other callers pass none and are unchanged
+    // credentials: "include" so the browser attaches/accepts the refresh-token cookie on sign-in,
+    // sign-up and sign-out (its Path scopes it to /api/v1/auth/, so other calls just ignore it)
     return fetch(`${API_URL}${path}`, {
       method,
       headers: allHeaders,
       body,
+      credentials: "include",
       ...(signal ? { signal } : {}),
     });
   };
@@ -215,16 +220,15 @@ async function send(path, { method, headers, body, signal }) {
 // sign-in so its tokens stop working there too (even if they were copied).
 // `keepalive` lets the request finish while the page navigates away.
 export function logout() {
-  const refresh = getSession()?.refresh;
+  const hadSession = Boolean(getSession()?.token);
 
   signOut();
 
-  if (!refresh) return;
+  if (!hadSession) return;
 
   fetch(`${API_URL}/api/v1/auth/logout/`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh }),
+    credentials: "include", // the refresh-token cookie, not a body, tells the server which sign-in
     keepalive: true,
   }).catch(() => {}); // offline: the sign-in still expires on its own
 }
