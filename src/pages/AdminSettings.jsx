@@ -688,7 +688,7 @@ export default function AdminSettings() {
               <label className="text-sm font-medium text-slate-800">Currency display</label>
 
               <p className="mt-1 text-sm text-slate-500">
-                To manage the currencies customers see, go to Markets.
+                Choose the currencies shoppers can switch to below.
               </p>
 
               <select
