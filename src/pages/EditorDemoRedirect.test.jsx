@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import App from "@/App";
 import { signIn, signOut } from "@/lib/auth";
 
@@ -9,11 +10,73 @@ vi.mock("@monaco-editor/react", () => ({
   default: () => <div data-testid="monaco-editor">Monaco Editor Mock</div>,
 }));
 
+const STORES = [
+  {
+    storeId: "store-123",
+    storeName: "Test Store",
+    permissions: ["themes.manage", "themes.view"],
+  },
+];
+
+function jsonResponse(body, status = 200) {
+  return Promise.resolve(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    })
+  );
+}
+
+function LocationSpy({ onChange }) {
+  const location = useLocation();
+  useEffect(() => {
+    onChange(location);
+  }, [location, onChange]);
+  return null;
+}
+
 describe("BUG-007 /editor-demo route redirect", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url, init = {}) => {
+        const target = String(url);
+        if (target.includes("/api/v1/themes/events/")) {
+          return new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError"))
+            );
+          });
+        }
+        if (target.includes("/api/v1/stores/")) {
+          return jsonResponse(STORES);
+        }
+        if (target.includes("/api/v1/feature-flags/")) {
+          return jsonResponse({ flags: {} });
+        }
+        if (target.includes("/api/v1/themes/files/")) {
+          return jsonResponse({
+            store: "store-123",
+            storefrontUrl: "http://localhost:5173",
+            files: [{ path: "layout/theme.liquid", content: "{{ content_for_layout }}" }],
+          });
+        }
+        if (target.includes("/api/v1/themes/sections/")) {
+          return jsonResponse({});
+        }
+        if (target.includes("/api/v1/themes/library/")) {
+          return jsonResponse({ themes: [], presets: [], max: 5 });
+        }
+        return jsonResponse({});
+      })
+    );
+  });
+
   afterEach(() => {
     cleanup();
     signOut();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("redirects unauthenticated users from /editor-demo to /auth/signin", async () => {
@@ -36,26 +99,46 @@ describe("BUG-007 /editor-demo route redirect", () => {
       access: "valid-jwt-token",
       refresh: "valid-refresh-token",
       user: { email: "owner@example.com" },
-      stores: [
-        {
-          storeId: "store-123",
-          storeName: "Test Store",
-          permissions: ["themes.manage", "themes.view"],
-        },
-      ],
+      stores: STORES,
     });
 
+    let currentLocation = null;
     render(
       <MemoryRouter initialEntries={["/editor-demo"]}>
+        <LocationSpy onChange={(loc) => (currentLocation = loc)} />
         <App />
       </MemoryRouter>
     );
 
     // Should redirect to /admin/online-store/code and render the CodeWorkbench
     await waitFor(() => {
+      expect(currentLocation?.pathname).toBe("/admin/online-store/code");
       expect(
         screen.getByText(/Back to customizer/i) || screen.queryByTestId("monaco-editor")
       ).toBeTruthy();
+    });
+  });
+
+  it("preserves query parameters when redirecting from /editor-demo to /admin/online-store/code", async () => {
+    signIn({
+      access: "valid-jwt-token",
+      refresh: "valid-refresh-token",
+      user: { email: "owner@example.com" },
+      stores: STORES,
+    });
+
+    let currentLocation = null;
+    render(
+      <MemoryRouter initialEntries={["/editor-demo?theme=draft-1"]}>
+        <LocationSpy onChange={(loc) => (currentLocation = loc)} />
+        <App />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(currentLocation?.pathname).toBe("/admin/online-store/code");
+      expect(currentLocation?.search).toBe("?theme=draft-1");
+      expect(screen.getByText(/Back to customizer/i)).toBeTruthy();
     });
   });
 });
