@@ -83,7 +83,7 @@ jobs:
         run: test -s dist/index.html && ls -lh dist/assets | head -20
 
   audit:
-    name: Dependency audit (informational)
+    name: Dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -94,8 +94,5 @@ jobs:
           node-version: 24
           cache: npm
 
-      # Reports known vulnerabilities in production dependencies without
-      # failing the run: `xlsx` currently has an advisory with no fix.
       - name: npm audit
-        continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
