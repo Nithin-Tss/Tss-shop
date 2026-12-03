@@ -7,7 +7,12 @@ import { signIn, signOut } from "@/lib/auth";
 // Mock Monaco Editor so it doesn't try to load workers in JSDOM
 vi.mock("@monaco-editor/react", () => ({
   default: () => <div data-testid="monaco-editor">Monaco Editor Mock</div>,
+  loader: { config: vi.fn() },
 }));
+
+// CodeEditor preloads this as soon as its module loads, racing test teardown with a
+// real monaco-editor import (workers, language registration) if left unmocked.
+vi.mock("@/lib/monacoSetup", () => ({}));
 
 // App's effect loads feature flags over the network on every signed-in render; with the fake
 // token here that 401s against the real API and signs the user back out mid-test.
