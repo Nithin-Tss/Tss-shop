@@ -7,6 +7,7 @@ import { getStoreId, useCan } from "@/lib/auth";
 
 const GATEWAYS = "/api/v1/delivery/gateways/";
 const RATES = "/api/v1/delivery/rates/";
+const ZONES = "/api/v1/delivery/zones/";
 
 const inputClass =
   "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-600";
@@ -64,28 +65,37 @@ export default function ShippingSettings() {
   const [trackingTemplate, setTrackingTemplate] = useState("");
   const selected = providers.find((p) => p.code === connecting);
 
-  // Checkout pricing: flat fee and free-shipping threshold live on the store, rates in their own list
+  // Checkout pricing: flat fee and free-shipping threshold live on the store, zones & rates in delivery
   const storeId = getStoreId();
+  const [zones, setZones] = useState([]);
+  const emptyZone = { name: "", locations: [{ country: "", region: "" }] };
+  const [zoneForm, setZoneForm] = useState(emptyZone);
+  const [editingZoneId, setEditingZoneId] = useState(null);
+  const [zoneError, setZoneError] = useState("");
+  const [savingZone, setSavingZone] = useState(false);
+
   const [rates, setRates] = useState([]);
   const [weightUnit, setWeightUnit] = useState("kg");
   const [flatRate, setFlatRate] = useState("0");
   const [threshold, setThreshold] = useState("");
   const [pricingMsg, setPricingMsg] = useState(null);
   const [savingPricing, setSavingPricing] = useState(false);
-  const emptyRate = { country: "", min_weight: "", max_weight: "", price: "" };
+  const emptyRate = { name: "", zone: "", country: "", min_weight: "", max_weight: "", price: "" };
   const [rateForm, setRateForm] = useState(emptyRate);
   const [rateErrors, setRateErrors] = useState({});
   const [savingRate, setSavingRate] = useState(false);
 
   const load = useCallback(async () => {
-    const [locs, gws, rts, store, provs] = await Promise.all([
+    const [locs, gws, zns, rts, store, provs] = await Promise.all([
       apiGet("/api/v1/inventory/locations/"),
       apiGet(GATEWAYS),
+      apiGet(ZONES),
       apiGet(RATES),
       storeId ? apiGet(`/api/v1/stores/${storeId}/`) : Promise.resolve({ ok: false }),
       apiGet("/api/v1/delivery/providers/"),
     ]);
     if (provs.ok) setProviders(provs.data?.results ?? provs.data ?? []);
+    if (zns.ok) setZones(zns.data?.results ?? zns.data ?? []);
     if (rts.ok) setRates(rts.data?.results ?? rts.data ?? []);
     if (store.ok) {
       setWeightUnit(store.data.weightUnit ?? "kg");
@@ -195,22 +205,84 @@ export default function ShippingSettings() {
     });
   };
 
+  const saveZone = async (event) => {
+    event.preventDefault();
+    const trimmedName = zoneForm.name.trim();
+    if (!trimmedName) {
+      setZoneError("Zone name is required.");
+      return;
+    }
+    const cleanedLocs = zoneForm.locations
+      .map((l) => ({ country: l.country.trim(), region: l.region.trim() }))
+      .filter((l) => l.country);
+    if (!cleanedLocs.length) {
+      setZoneError("Add at least one destination country.");
+      return;
+    }
+    setSavingZone(true);
+    setZoneError("");
+    const payload = { name: trimmedName, locations: cleanedLocs };
+    const res = editingZoneId
+      ? await apiPatch(`${ZONES}${editingZoneId}/`, payload)
+      : await apiPost(ZONES, payload);
+    setSavingZone(false);
+    if (!res.ok) {
+      setZoneError(
+        res.fieldErrors?.name ||
+          res.fieldErrors?.locations ||
+          res.formError ||
+          res.error ||
+          "Couldn't save shipping zone."
+      );
+      return;
+    }
+    setEditingZoneId(null);
+    setZoneForm(emptyZone);
+    load();
+  };
+
+  const startEditZone = (zone) => {
+    setEditingZoneId(zone.id);
+    setZoneError("");
+    setZoneForm({
+      name: zone.name || "",
+      locations: zone.locations?.length
+        ? zone.locations.map((l) => ({ country: l.country || "", region: l.region || "" }))
+        : [{ country: "", region: "" }],
+    });
+  };
+
+  const removeZone = async (zone) => {
+    if (!window.confirm(`Remove shipping zone "${zone.name}" and its rates?`)) return;
+    setError("");
+    const res = await apiDelete(`${ZONES}${zone.id}/`);
+    if (!res.ok) return setError(res.error);
+    if (editingZoneId === zone.id) {
+      setEditingZoneId(null);
+      setZoneForm(emptyZone);
+    }
+    load();
+  };
+
   const addRate = async (event) => {
     event.preventDefault();
     setSavingRate(true);
     setRateErrors({});
-    const res = await apiPost(RATES, {
-      country: rateForm.country.trim(),
+    const payload = {
+      name: rateForm.name.trim(),
+      zone: rateForm.zone || null,
+      country: rateForm.zone ? "" : rateForm.country.trim(),
       min_weight: rateForm.min_weight === "" ? "0" : rateForm.min_weight,
       max_weight: rateForm.max_weight === "" ? null : rateForm.max_weight,
       price: rateForm.price,
-    });
+    };
+    const res = await apiPost(RATES, payload);
     setSavingRate(false);
     if (!res.ok) {
       setRateErrors({ ...res.fieldErrors, form: res.formError });
       return;
     }
-    setRateForm(emptyRate);
+    setRateForm({ ...emptyRate, zone: rateForm.zone });
     load();
   };
 
@@ -474,13 +546,170 @@ export default function ShippingSettings() {
         </form>
       </section>
 
+      {/* SHIPPING ZONES */}
+      <section className="mt-5 rounded-2xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-5 py-5">
+          <h2 className="text-base font-semibold">Shipping zones</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Group countries or regions into shipping zones, then assign weight-based rates to each
+            zone below.
+          </p>
+        </div>
+
+        {loading ? (
+          <p className="px-5 py-8 text-sm text-slate-500">Loading…</p>
+        ) : zones.length ? (
+          <ul className="divide-y divide-slate-100">
+            {zones.map((zone) => (
+              <li
+                key={zone.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+              >
+                <div>
+                  <p className="text-sm font-medium">{zone.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {zone.locations?.length
+                      ? zone.locations
+                          .map((l) => (l.region ? `${l.country} (${l.region})` : l.country))
+                          .join(", ")
+                      : "No destinations configured"}
+                  </p>
+                </div>
+                {canManage && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEditZone(zone)}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeZone(zone)}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-5 py-8 text-center text-sm text-slate-500">
+            No shipping zones configured yet.
+          </p>
+        )}
+
+        {canManage && (
+          <form onSubmit={saveZone} className="space-y-3 border-t border-slate-200 px-5 py-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                value={zoneForm.name}
+                onChange={(e) => setZoneForm({ ...zoneForm, name: e.target.value })}
+                placeholder="Zone name (e.g. UK Zone, US Zone)"
+                aria-label="Zone name"
+                maxLength={100}
+                className={inputClass}
+              />
+            </div>
+            <div className="space-y-2">
+              {zoneForm.locations.map((loc, idx) => (
+                <div key={idx} className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={loc.country}
+                    onChange={(e) => {
+                      const next = zoneForm.locations.map((item, i) =>
+                        i === idx ? { ...item, country: e.target.value } : item
+                      );
+                      setZoneForm({ ...zoneForm, locations: next });
+                    }}
+                    placeholder="Country (e.g. United Kingdom, UK, US)"
+                    aria-label={`Destination country ${idx + 1}`}
+                    maxLength={100}
+                    className={`${inputClass} min-w-0 flex-1`}
+                  />
+                  <input
+                    value={loc.region}
+                    onChange={(e) => {
+                      const next = zoneForm.locations.map((item, i) =>
+                        i === idx ? { ...item, region: e.target.value } : item
+                      );
+                      setZoneForm({ ...zoneForm, locations: next });
+                    }}
+                    placeholder="Region / state (optional)"
+                    aria-label={`Destination region ${idx + 1}`}
+                    maxLength={100}
+                    className={`${inputClass} min-w-0 flex-1`}
+                  />
+                  {zoneForm.locations.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoneForm({
+                          ...zoneForm,
+                          locations: zoneForm.locations.filter((_, i) => i !== idx),
+                        })
+                      }
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setZoneForm({
+                    ...zoneForm,
+                    locations: [...zoneForm.locations, { country: "", region: "" }],
+                  })
+                }
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+              >
+                + Add destination
+              </button>
+              <button
+                type="submit"
+                disabled={savingZone || !zoneForm.name.trim()}
+                className="rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-50"
+              >
+                {savingZone ? "Saving…" : editingZoneId ? "Save zone" : "Create zone"}
+              </button>
+              {editingZoneId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingZoneId(null);
+                    setZoneForm(emptyZone);
+                    setZoneError("");
+                  }}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+            {zoneError && (
+              <p role="alert" className="text-sm text-red-700">
+                {zoneError}
+              </p>
+            )}
+          </form>
+        )}
+      </section>
+
       {/* SHIPPING RATES */}
       <section className="mt-5 rounded-2xl border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-5 py-5">
-          <h2 className="text-base font-semibold">Rates by country and weight</h2>
+          <h2 className="text-base font-semibold">Rates by zone or country and weight</h2>
           <p className="mt-1 text-sm text-slate-500">
-            A rate for the shopper&apos;s country wins over a rate for anywhere. Weights are in{" "}
-            {weightUnit}, set per product.
+            A rate for the shopper&apos;s shipping zone or country wins over a rate for anywhere.
+            Weights are in {weightUnit}, set per product.
           </p>
         </div>
 
@@ -488,28 +717,37 @@ export default function ShippingSettings() {
           <p className="px-5 py-8 text-sm text-slate-500">Loading…</p>
         ) : rates.length ? (
           <ul className="divide-y divide-slate-100">
-            {rates.map((rate) => (
-              <li
-                key={rate.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-              >
-                <div>
-                  <p className="text-sm font-medium">{rate.country || "Anywhere"}</p>
-                  <p className="text-xs text-slate-500">
-                    {bandLabel(rate, weightUnit)} · {rate.price}
-                  </p>
-                </div>
-                {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => removeRate(rate)}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
-                  >
-                    Remove
-                  </button>
-                )}
-              </li>
-            ))}
+            {rates.map((rate) => {
+              const matchedZone = rate.zone ? zones.find((z) => z.id === rate.zone) : null;
+              const targetLabel = matchedZone
+                ? `Zone: ${matchedZone.name}`
+                : rate.country || "Anywhere";
+              return (
+                <li
+                  key={rate.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                >
+                  <div>
+                    <p className="text-sm font-medium">
+                      {targetLabel}
+                      {rate.name ? ` · ${rate.name}` : ""}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {bandLabel(rate, weightUnit)} · {rate.price}
+                    </p>
+                  </div>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => removeRate(rate)}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="px-5 py-8 text-center text-sm text-slate-500">
@@ -520,16 +758,43 @@ export default function ShippingSettings() {
         {canManage && (
           <form
             onSubmit={addRate}
-            className="grid gap-3 border-t border-slate-200 px-5 py-4 sm:grid-cols-5"
+            className="grid gap-3 border-t border-slate-200 px-5 py-4 sm:grid-cols-6"
           >
             <input
-              value={rateForm.country}
-              onChange={(e) => setRateForm({ ...rateForm, country: e.target.value })}
-              placeholder="Country (blank = anywhere)"
-              aria-label="Country"
+              value={rateForm.name}
+              onChange={(e) => setRateForm({ ...rateForm, name: e.target.value })}
+              placeholder="Rate name (optional)"
+              aria-label="Rate name"
               maxLength={100}
               className={inputClass}
             />
+            <select
+              value={rateForm.zone}
+              onChange={(e) => setRateForm({ ...rateForm, zone: e.target.value })}
+              aria-label="Shipping zone"
+              className={inputClass}
+            >
+              <option value="">Country / Anywhere</option>
+              {zones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  Zone: {z.name}
+                </option>
+              ))}
+            </select>
+            {!rateForm.zone ? (
+              <input
+                value={rateForm.country}
+                onChange={(e) => setRateForm({ ...rateForm, country: e.target.value })}
+                placeholder="Country (blank = anywhere)"
+                aria-label="Country"
+                maxLength={100}
+                className={inputClass}
+              />
+            ) : (
+              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                Applies to zone destinations
+              </div>
+            )}
             <input
               type="number"
               min="0"
@@ -564,19 +829,25 @@ export default function ShippingSettings() {
               aria-label="Price"
               className={numberInputClass}
             />
-            <button
-              type="submit"
-              disabled={savingRate || rateForm.price === ""}
-              className="rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-50"
-            >
-              {savingRate ? "Adding…" : "Add rate"}
-            </button>
-            {(rateErrors.max_weight ||
+            <div className="sm:col-span-6">
+              <button
+                type="submit"
+                disabled={savingRate || rateForm.price === ""}
+                className="rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-50"
+              >
+                {savingRate ? "Adding…" : "Add rate"}
+              </button>
+            </div>
+            {(rateErrors.zone ||
+              rateErrors.country ||
+              rateErrors.max_weight ||
               rateErrors.price ||
               rateErrors.min_weight ||
               rateErrors.form) && (
-              <p role="alert" className="text-sm text-red-700 sm:col-span-5">
-                {rateErrors.max_weight ||
+              <p role="alert" className="text-sm text-red-700 sm:col-span-6">
+                {rateErrors.zone ||
+                  rateErrors.country ||
+                  rateErrors.max_weight ||
                   rateErrors.min_weight ||
                   rateErrors.price ||
                   rateErrors.form}
