@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiGet, apiPost } from "@/lib/api";
-import { getSession, setUser, useSession } from "@/lib/auth";
+import { getSession, setStores, setUser, useSession } from "@/lib/auth";
 
 // Opened from the "Verify your email address" email: /auth/verify-email?token=...
 // Works signed out too: the link may be opened on another device.
@@ -33,10 +33,14 @@ export default function VerifyEmail() {
 
       setStatus("verified");
 
-      // Signed in on this device: show the account as verified right away
+      // Signed in on this device: show the account as verified right away, and
+      // pick up any store access just granted by accepted invitations
       if (getSession()?.token) {
         const me = await apiGet("/api/v1/auth/me/");
-        if (me.ok) setUser(me.data.user);
+        if (me.ok) {
+          setUser(me.data.user);
+          setStores(me.data.stores);
+        }
       }
     });
 
