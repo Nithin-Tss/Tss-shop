@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AssistantMarkdown from "@/components/AssistantMarkdown";
+import { BrandMark } from "@/components/Brand";
 import Icon from "@/components/Icons";
 import { ChatComposer, ChatError, chatFocusRing, useScrollToEnd } from "@/components/ChatParts";
 import { apiGet, apiPost } from "@/lib/api";
@@ -304,15 +305,12 @@ export function Widget({
     >
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5">
         <div className="flex items-center gap-3">
-          <Monogram className="h-8 w-8" />
+          <BrandMark size={30} />
           <div className="leading-tight">
             <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
               Support assistant
             </h2>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-slate-500">
-              <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-orange-400" />
-              Online · replies in seconds
-            </p>
+            <p className="mt-0.5 text-[12px] text-slate-500">Answers from our help articles</p>
           </div>
         </div>
         {!inline && (
@@ -427,8 +425,7 @@ export function Widget({
           ))}
 
           {busy && !escalated && (
-            <div className="flex items-center gap-3" role="status">
-              <Monogram className="h-6 w-6" />
+            <div className="flex items-center gap-3 pl-9" role="status">
               <span className="sr-only">Thinking…</span>
               <span className="flex gap-1" aria-hidden="true">
                 {[0, 150, 300].map((d) => (
@@ -652,17 +649,6 @@ function HistoryRail({ history, activeId, busy, onOpen, onNew }) {
   );
 }
 
-function Monogram({ className = "" }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-lg bg-ink text-white ${className}`}
-    >
-      <Icon name="sparkle" className="h-[55%] w-[55%]" />
-    </span>
-  );
-}
-
 function Bubble({ role, text, children }) {
   if (role === "user") {
     return (
@@ -676,7 +662,7 @@ function Bubble({ role, text, children }) {
   }
   return (
     <div className="flex items-start gap-3">
-      <Monogram className="mt-0.5 h-6 w-6" />
+      <BrandMark size={24} className="mt-0.5" />
       <div className="min-w-0 max-w-[92%] text-[14px] leading-[1.7] text-ink">
         {text ? <AssistantMarkdown text={text} /> : null}
         {children}

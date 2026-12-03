@@ -101,6 +101,16 @@ export function previewTheme(
   });
 }
 
+// The storefront URL that shows `themeId` (a draft) instead of the published theme, with the signed
+// "Back to admin" visit token, for a preview that must follow the theme being edited -> { url }
+// No themeId: the plain published-store URL (no token needed).
+export function storefrontPreviewUrl(themeId) {
+  return apiRequest(`${BASE}/storefront-link/`, {
+    method: "POST",
+    body: { path: "/", ...(themeId ? { theme_id: themeId } : {}) },
+  });
+}
+
 // One page of a theme (live or draft) as HTML, for its thumbnail and the plain "View" tab -> { html }
 // `path` is a store path ("/", "/products/<id>", "/collections/<handle>", "/blog/<handle>", ...).
 // Names the theme in the request, so it doesn't change the theme the editor is working on.

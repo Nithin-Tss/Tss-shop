@@ -131,10 +131,7 @@ export default function App() {
             <Route path="/admin/online-store/media" element={<AdminMedia />} />
             <Route path="/admin/online-store/blog-posts" element={<BlogPostsPage />} />
             {/* Theme code editor: it saves theme files */}
-            <Route
-              path="/editor-demo"
-              element={<Navigate to="/admin/online-store/code" replace />}
-            />
+            <Route path="/editor-demo" element={<EditorDemoRedirect />} />
             <Route
               path="/admin/online-store/code"
               element={
@@ -293,6 +290,13 @@ function RequireSignIn() {
   }
 
   return <Outlet />;
+}
+
+// /editor-demo is the old address of the code editor: keep it working, carrying its query string
+// along (?theme=<draftId>, ?file=...), so "Edit code" on a draft still opens that draft.
+function EditorDemoRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/admin/online-store/code${location.search}`} replace />;
 }
 
 // The user's role in the current store doesn't allow this page: say so instead
