@@ -264,6 +264,12 @@ svg.lucide :is(path, line, polyline, polygon, circle, rect, ellipse) {
 .tss-wordmark[data-tone="paper"] .tss-wordmark__shop {
   color: var(--brand-orange-light);
 }
+/* Collapsed admin rail: force the wordmark text out of flow so only the "T." tile shows.
+   Needed because this file's unlayered rules always beat Tailwind's layered `hidden` utility,
+   so the group-data-[collapsed=true]/nav:hidden class on the text alone has no effect. */
+.group\/nav[data-collapsed="true"] .tss-wordmark__text {
+  display: none;
+}
 
 /* No pills or chips: status badges and tags render as plain text with a small dot, with no fill, border or padding.
    Text-bearing buttons use a soft rectangle. Round shapes stay for avatars, dots and icon-only buttons. */
