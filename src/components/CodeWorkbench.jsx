@@ -24,6 +24,7 @@ import {
   restoreSectionVersion,
   saveSyncedFile,
   saveThemeFile,
+  storefrontPreviewUrl,
   subscribeThemeEvents,
 } from "@/lib/themeApi";
 import { announceThemeChange, onThemeChange } from "@/lib/themeSync";
@@ -275,6 +276,10 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
   const [savedNote, setSavedNote] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  // The preview pane's actual src: the draft's own URL (with its signed preview token) while editing
+  // a draft, the plain storefront URL for the published theme. Refetched on every previewKey bump, so
+  // Refresh (and every save) always re-resolves it instead of replaying a stale, possibly expired token.
+  const [previewUrl, setPreviewUrl] = useState("");
   // Synced files: { path: { name, label } }, the version of each this editor last saw,
   // a message about them, and the open History ({ name, version, history })
   const [syncedFiles, setSyncedFiles] = useState({});
@@ -401,6 +406,29 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
   useEffect(() => {
     refreshRef.current = refresh;
   });
+
+  // The preview pane's src: for a draft theme, a fresh signed preview URL for it (never the plain
+  // storefront URL, which only ever shows the published theme); for the published theme, that URL as
+  // is. Re-resolved whenever previewKey bumps (Refresh, and every save), so it never replays a stale draft URL.
+  useEffect(() => {
+    if (!project.storefrontUrl) return undefined;
+    const draftId = project.theme && !project.theme.published ? project.theme.id : "";
+    if (!draftId) {
+      setPreviewUrl(project.storefrontUrl);
+      return undefined;
+    }
+    let cancelled = false;
+    storefrontPreviewUrl(draftId)
+      .then((res) => {
+        if (!cancelled) setPreviewUrl(res?.url || project.storefrontUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewUrl(project.storefrontUrl);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [previewKey, project.theme, project.storefrontUrl]);
 
   // Live events can be missed (a dropped connection, a sleeping tab): every few seconds, compare
   // the synced files' versions with the ones this editor has and reload when any is newer.
@@ -604,8 +632,10 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
         : saveThemeFile(path, content, loadedThemeRef.current)
     );
     if (!saved) return;
+    const isDraft = project.theme && !project.theme.published;
     setSavedNote(
-      `Saved ${baseName(path)} at ${new Date().toLocaleTimeString()}. Live on your store.`
+      `Saved ${baseName(path)} at ${new Date().toLocaleTimeString()}. ` +
+        (isDraft ? "Saved to draft theme." : "Live on your store.")
     );
     if (saved.sync) {
       versionsRef.current[synced.name] = saved.sync.version;
@@ -845,6 +875,18 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
         }`}
         style={{ height }}
       >
+        {project.theme && (
+          <div className="flex shrink-0 items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] text-slate-600">
+            <span>
+              Editing: <span className="font-semibold text-slate-800">{project.theme.name}</span>
+            </span>
+            {!project.theme.published && (
+              <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">
+                draft
+              </span>
+            )}
+          </div>
+        )}
         <div className="flex min-h-0 flex-1">
           {/* Activity bar */}
           <nav className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-slate-200 bg-slate-50 pt-2">
@@ -1213,10 +1255,13 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
                   </button>
                   <a
                     className="hover:text-violet-700"
-                    href={project.storefrontUrl}
+                    href={previewUrl || project.storefrontUrl}
                     onClick={(e) => {
                       e.preventDefault();
-                      openStorefront("/");
+                      openStorefront(
+                        "/",
+                        project.theme && !project.theme.published ? project.theme.id : ""
+                      );
                     }}
                   >
                     Open
@@ -1227,7 +1272,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
               <iframe
                 key={previewKey}
                 title="Theme preview"
-                src={project.storefrontUrl}
+                src={previewUrl || project.storefrontUrl}
                 sandbox="allow-scripts allow-forms allow-popups"
                 className="min-h-0 flex-1 bg-white"
               />
