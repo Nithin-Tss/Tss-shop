@@ -33,6 +33,7 @@ vi.mock("@/lib/themeApi", () => ({
   })),
   getSyncedSections: vi.fn(async () => ({})),
   getSectionHistory: vi.fn(),
+  getThemeLibrary: vi.fn(async () => ({ themes: [], presets: [], max: 5 })),
   deleteThemePath: vi.fn(),
   postSyncTiming: vi.fn(),
   renameThemePath: vi.fn(),
