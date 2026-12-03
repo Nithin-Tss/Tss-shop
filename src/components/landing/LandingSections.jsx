@@ -222,7 +222,6 @@ export function TradeExplorer() {
       <div className="wrap">
         <Reveal className="lp-head split">
           <div style={{ display: "grid", gap: 18 }}>
-            <span className="eyebrow">Themes by trade</span>
             <h2 className="serif">
               Built for the shop you <em>actually</em> run.
             </h2>
@@ -434,21 +433,22 @@ export function Steps() {
     <section className="lp-section" style={{ paddingTop: 0 }}>
       <div className="wrap">
         <Reveal className="lp-head">
-          <span className="eyebrow">How it works</span>
           <h2 className="serif" style={{ maxWidth: "16ch" }}>
             From idea to <em style={{ color: "var(--lp-orange)" }}>open for business</em> in three
             steps.
           </h2>
         </Reveal>
-        <div className="lp-steps">
+        <ol className="lp-steps">
           {STEPS.map(([n, h, p], i) => (
-            <Reveal key={n} delay={i * 120} className="lp-step">
-              <div className="n">{n}</div>
-              <h3>{h}</h3>
-              <p>{p}</p>
+            <Reveal key={n} delay={i * 100} className="lp-step" as="li">
+              <span className="n">{n}</span>
+              <span className="lp-step-body">
+                <h3>{h}</h3>
+                <p>{p}</p>
+              </span>
             </Reveal>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );
@@ -484,7 +484,6 @@ export function Faq() {
     <section className="lp-section" id="resources" style={{ paddingTop: 0 }}>
       <div className="wrap lp-faq">
         <Reveal className="lp-head" style={{ alignContent: "start" }}>
-          <span className="eyebrow">FAQ</span>
           <h2 className="serif">
             Questions, <em>answered.</em>
           </h2>

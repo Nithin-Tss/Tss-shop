@@ -10,6 +10,7 @@ import {
   Upload,
   AlertCircle,
   Plus,
+  Search,
 } from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
@@ -920,14 +921,19 @@ export default function ProductsPage() {
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[8px] text-charcoal-navy">
-                    ▼
-                  </span>
+                  <Icon
+                    name="chevron-down"
+                    className="pointer-events-none absolute right-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-charcoal-navy"
+                  />
                 </div>
 
                 {/* Search */}
                 <div className="flex items-center gap-2 h-8 w-full max-w-xs sm:max-w-sm md:max-w-md rounded-lg border border-slate-200 bg-white px-2.5 text-xs sm:text-sm">
-                  <span className="text-slate-400">⌕</span>
+                  <Search
+                    className="h-4 w-4 shrink-0 text-slate-400"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   <input
                     type="text"
                     value={searchQuery}
@@ -973,9 +979,10 @@ export default function ProductsPage() {
                     </option>
                   ))}
                 </select>
-                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[8px] text-slate-600">
-                  ▼
-                </span>
+                <Icon
+                  name="chevron-down"
+                  className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-600"
+                />
               </div>
             </div>
 

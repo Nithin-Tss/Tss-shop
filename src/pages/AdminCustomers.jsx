@@ -713,7 +713,7 @@ export default function AdminCustomers() {
                       <th className="py-3.5 px-3">Location</th>
                       <th className="py-3.5 px-3">
                         <span className="inline-flex items-center gap-1 cursor-pointer">
-                          Orders <span className="text-[10px]">↑</span>
+                          Orders <Icon name="arrow-up" className="h-3 w-3" />
                         </span>
                       </th>
                       <th className="py-3.5 px-3">Amount spent</th>
@@ -1127,7 +1127,7 @@ export default function AdminCustomers() {
                     onClick={handleOpenAddAddress}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-600/90 text-white text-xs font-semibold transition shadow-xs"
                   >
-                    <span>⊕</span>
+                    <Icon name="plus" className="h-3.5 w-3.5" />
                     <span>Add address</span>
                   </button>
                 ) : (
@@ -1261,7 +1261,7 @@ export default function AdminCustomers() {
                       onClick={handleOpenAddAddress}
                       className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-600 text-white text-xs font-semibold hover:bg-orange-600/90 transition"
                     >
-                      <span>⊕</span>
+                      <Icon name="plus" className="h-3.5 w-3.5" />
                       <span>Add address</span>
                     </button>
                   )}

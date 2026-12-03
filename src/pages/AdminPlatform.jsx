@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
+import Icon from "@/components/Icons";
 import ConfirmationModal from "@/components/ConfirmationModal";
 import RichTextEditor from "@/components/RichTextEditor";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api";
@@ -873,7 +874,7 @@ function BlogPostEditorModal({ post, onClose, onSaved }) {
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
             aria-label="Close"
           >
-            ✕
+            <Icon name="x" className="h-4 w-4" />
           </button>
         </div>
 
@@ -1157,9 +1158,9 @@ function PlatformBlogSection() {
                 to={`/blog/${p.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={secondaryButton}
+                className={`${secondaryButton} inline-flex items-center gap-1`}
               >
-                View ↗
+                View <Icon name="external-link" className="h-3.5 w-3.5" />
               </Link>
               <button
                 type="button"

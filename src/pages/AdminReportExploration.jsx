@@ -785,7 +785,7 @@ export default function AdminReportExploration() {
                   <ChevronLeft className="h-4 w-4" strokeWidth={2} />
                 </button>
 
-                <span className="text-slate-400 text-sm">›</span>
+                <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
 
                 <h1 className="text-[19px] sm:text-[20px] font-semibold text-ink tracking-tight">
                   New exploration
@@ -913,7 +913,7 @@ export default function AdminReportExploration() {
                   onClick={() => setIsCurrencyMenuOpen((prev) => !prev)}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-ink shadow-2xs hover:bg-[rgba(24,24,27,0.12)] transition-colors"
                 >
-                  <span className="font-semibold text-slate-500 text-[11px]">$⇄</span>
+                  <Icon name="credit-card" className="h-3.5 w-3.5 text-slate-500" />
                   <span>{currencyLabel}</span>
                 </button>
 
@@ -1249,9 +1249,12 @@ export default function AdminReportExploration() {
                                     className="inline-flex items-center gap-1 hover:text-orange-600"
                                   >
                                     {c.label}
-                                    {sortCol.key === c.key && (
-                                      <span aria-hidden="true">{sortCol.desc ? "↓" : "↑"}</span>
-                                    )}
+                                    {sortCol.key === c.key &&
+                                      (sortCol.desc ? (
+                                        <Icon name="arrow-down" className="h-3 w-3" />
+                                      ) : (
+                                        <Icon name="arrow-up" className="h-3 w-3" />
+                                      ))}
                                   </button>
                                 </th>
                               ))}

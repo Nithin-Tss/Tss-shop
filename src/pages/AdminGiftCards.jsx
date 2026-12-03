@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, Plus, Search } from "lucide-react";
+import { Download, Plus, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiDownload, apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useCan } from "@/lib/auth";
@@ -834,7 +834,7 @@ export default function AdminGiftCards() {
                     aria-label="Previous page"
                     className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-charcoal-navy disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    ‹
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                   </button>
                   <button
                     type="button"
@@ -843,7 +843,7 @@ export default function AdminGiftCards() {
                     aria-label="Next page"
                     className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-charcoal-navy disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    ›
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                   </button>
                 </div>
               </div>

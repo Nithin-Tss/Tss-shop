@@ -553,9 +553,9 @@ function Metaobjects() {
                 setOpenId(null);
                 setEntryForm(null);
               }}
-              className="text-sm text-slate-500 hover:text-orange-600"
+              className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-orange-600"
             >
-              ← Metaobjects
+              <Icon name="arrow-left" className="h-3.5 w-3.5" /> Metaobjects
             </button>
             <h2 className="mt-1 text-lg font-semibold text-ink">{open.name}</h2>
           </div>

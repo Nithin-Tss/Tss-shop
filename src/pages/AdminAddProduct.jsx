@@ -1025,18 +1025,18 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
                       onClick={() => moveValue(o.id, vi, vi - 1)}
                       disabled={vi === 0}
                       aria-label={`Move ${v.value || "value"} up`}
-                      className="h-8 w-8 rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
                     >
-                      ↑
+                      <Icon name="arrow-up" className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => moveValue(o.id, vi, vi + 1)}
                       disabled={vi === o.values.length - 1}
                       aria-label={`Move ${v.value || "value"} down`}
-                      className="h-8 w-8 rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
                     >
-                      ↓
+                      <Icon name="arrow-down" className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
@@ -1843,8 +1843,13 @@ function BulkEditor({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-white">
       <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-2.5">
-        <button type="button" onClick={close} disabled={saving} className={ghostButton}>
-          ← Back
+        <button
+          type="button"
+          onClick={close}
+          disabled={saving}
+          className={`${ghostButton} inline-flex items-center gap-1.5`}
+        >
+          <Icon name="arrow-left" className="h-3.5 w-3.5" /> Back
         </button>
         <h2 className="text-sm font-semibold text-slate-900">
           Editing {rows.length} variant{rows.length === 1 ? "" : "s"}
@@ -2629,7 +2634,7 @@ function VariantsSection({
             aria-expanded={Boolean(open)}
             className="flex items-center gap-1.5 text-left text-sm font-semibold text-slate-900"
           >
-            <span aria-hidden>{open ? "▾" : "▸"}</span>
+            <Icon name={open ? "chevron-down" : "chevron-right"} className="h-3.5 w-3.5 shrink-0" />
             {g.value}
           </button>
           <span className="block pl-4 text-xs text-slate-500">
@@ -4399,7 +4404,7 @@ export function ProductForm({ productId }) {
                   onClick={backToCustomizer}
                   className="inline-flex h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700"
                 >
-                  <span aria-hidden="true">←</span> Back to customizer
+                  <Icon name="arrow-left" className="h-4 w-4" /> Back to customizer
                 </button>
               </div>
             )}

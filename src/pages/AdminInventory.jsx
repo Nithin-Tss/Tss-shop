@@ -309,9 +309,10 @@ function AdjustPopover({ item, target, currentValue, onSave, onHistory, onClose 
             <option value="set">Set to</option>
             <option value="add">Add</option>
           </select>
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-slate-600">
-            ▼
-          </span>
+          <Icon
+            name="chevron-down"
+            className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-600"
+          />
         </div>
 
         {/* Quantity Input */}
@@ -330,17 +331,17 @@ function AdjustPopover({ item, target, currentValue, onSave, onHistory, onClose 
             type="button"
             onClick={() => step(1)}
             aria-label="Increase quantity"
-            className="flex h-4.5 w-4.5 items-center justify-center text-[8px] text-slate-600 hover:bg-slate-100 border-b border-slate-200"
+            className="flex h-4.5 w-4.5 items-center justify-center text-slate-600 hover:bg-slate-100 border-b border-slate-200"
           >
-            ▲
+            <Icon name="arrow-up" className="h-2.5 w-2.5" />
           </button>
           <button
             type="button"
             onClick={() => step(-1)}
             aria-label="Decrease quantity"
-            className="flex h-4.5 w-4.5 items-center justify-center text-[8px] text-slate-600 hover:bg-slate-100"
+            className="flex h-4.5 w-4.5 items-center justify-center text-slate-600 hover:bg-slate-100"
           >
-            ▼
+            <Icon name="arrow-down" className="h-2.5 w-2.5" />
           </button>
         </div>
       </div>
@@ -875,7 +876,7 @@ function ImportModal({ onClose, onImportSuccess }) {
               }`}
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white border border-slate-200 text-charcoal-navy shadow-2xs mb-2">
-                ⬆
+                <Icon name="upload" className="h-4.5 w-4.5" />
               </span>
               <p className="text-sm font-medium text-charcoal-navy">
                 <span className="underline underline-offset-2">Click to browse</span> or drag and
@@ -1429,9 +1430,10 @@ export default function InventoryPage() {
                     <option value="committed">Committed</option>
                     <option value="unavailable">Unavailable</option>
                   </select>
-                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 flex flex-col text-[7px] text-slate-600 leading-1.5">
-                    ▲▼
-                  </span>
+                  <Icon
+                    name="chevrons-up-down"
+                    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+                  />
                 </div>
 
                 {/* Search input with magnifying glass */}
@@ -1638,7 +1640,7 @@ export default function InventoryPage() {
                               title="See why stock is unavailable"
                             >
                               {item.unavailable ?? 0}
-                              <span className="text-[10px] text-slate-500">▾</span>
+                              <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
                             </button>
                             {open === "unavailable" && (
                               <BreakdownPopover
@@ -1670,7 +1672,7 @@ export default function InventoryPage() {
                               title="See which orders hold this stock"
                             >
                               {item.committed ?? 0}
-                              <span className="text-[10px] text-slate-500">▾</span>
+                              <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
                             </button>
                             {open === "committed" && (
                               <BreakdownPopover
@@ -1702,7 +1704,7 @@ export default function InventoryPage() {
                               title="Click to adjust quantity"
                             >
                               <span>{item.available ?? 0}</span>
-                              <span className="text-[11px] text-slate-500">⇋</span>
+                              <Icon name="pencil" className="h-3 w-3 text-slate-500" />
                             </button>
                             {open === "available" && (
                               <AdjustPopover
@@ -1740,7 +1742,7 @@ export default function InventoryPage() {
                               title="Click to edit on hand quantity"
                             >
                               <span>{onHand}</span>
-                              <span className="text-[11px] text-slate-500">⇋</span>
+                              <Icon name="pencil" className="h-3 w-3 text-slate-500" />
                             </button>
 
                             {open === "onhand" && (
@@ -1762,7 +1764,7 @@ export default function InventoryPage() {
                           <td className="py-2.5 pl-3 pr-6 text-right">
                             <span className="inline-flex items-center gap-1 px-2 py-1 text-sm font-medium text-charcoal-navy">
                               {item.incoming ?? 0}
-                              <span className="text-[10px] text-slate-500">▾</span>
+                              <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
                             </span>
                           </td>
                         </tr>
@@ -1810,7 +1812,7 @@ export default function InventoryPage() {
                     aria-label="Previous page"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                   >
-                    ‹
+                    <Icon name="chevron-left" className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
@@ -1819,7 +1821,7 @@ export default function InventoryPage() {
                     aria-label="Next page"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                   >
-                    ›
+                    <Icon name="chevron-right" className="h-4 w-4" />
                   </button>
                 </div>
               </div>

@@ -502,7 +502,7 @@ export function SocialLinksEditor({ value, onChange, label }) {
               className="rounded p-1 text-slate-600 hover:text-orange-600 disabled:opacity-30"
               aria-label="Move link up"
             >
-              ▲
+              <Icon name="arrow-up" className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -511,7 +511,7 @@ export function SocialLinksEditor({ value, onChange, label }) {
               className="rounded p-1 text-slate-600 hover:text-orange-600 disabled:opacity-30"
               aria-label="Move link down"
             >
-              ▼
+              <Icon name="arrow-down" className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -2109,7 +2109,7 @@ export function GroupChildren({
                     aria-label="Move up"
                     disabled={i === 0}
                   >
-                    ↑
+                    <Icon name="arrow-up" className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
@@ -2118,7 +2118,7 @@ export function GroupChildren({
                     aria-label="Move down"
                     disabled={i === items.length - 1}
                   >
-                    ↓
+                    <Icon name="arrow-down" className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"

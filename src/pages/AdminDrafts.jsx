@@ -181,13 +181,13 @@ export default function AdminDrafts() {
                   className="flex items-center gap-1.5 rounded-lg bg-violet-100 px-3.5 py-1.5 text-sm font-medium text-ink"
                 >
                   <span>All</span>
-                  <span className="text-xs text-slate-500">↕</span>
+                  <Icon name="chevrons-up-down" className="h-3.5 w-3.5 text-slate-500" />
                 </button>
               </div>
 
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2 w-full sm:w-64 md:w-80 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm">
-                  <span className="text-slate-400">⌕</span>
+                  <Icon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -211,7 +211,7 @@ export default function AdminDrafts() {
                   title="Table columns"
                   className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition shrink-0"
                 >
-                  ▥
+                  <Icon name="columns" className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -231,13 +231,13 @@ export default function AdminDrafts() {
                     </th>
                     <th className="py-3.5 px-3">
                       <span className="inline-flex items-center gap-1 cursor-pointer">
-                        Draft order <span className="text-[10px]">↑</span>
+                        Draft order <Icon name="arrow-up" className="h-3 w-3" />
                       </span>
                     </th>
                     <th className="py-3.5 px-3">PO number</th>
                     <th className="py-3.5 px-3">
                       <span className="inline-flex items-center gap-1 cursor-pointer">
-                        Date <span>↓</span>
+                        Date <Icon name="arrow-down" className="h-3 w-3" />
                       </span>
                     </th>
                     <th className="py-3.5 px-3">Customer</th>
@@ -375,7 +375,7 @@ export default function AdminDrafts() {
                     aria-label="Previous page"
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-40"
                   >
-                    ‹
+                    <Icon name="chevron-left" className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
@@ -384,7 +384,7 @@ export default function AdminDrafts() {
                     aria-label="Next page"
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-40"
                   >
-                    ›
+                    <Icon name="chevron-right" className="h-4 w-4" />
                   </button>
                   <span className="min-w-[48px] text-center tabular-nums text-slate-700">
                     {`${(currentPage - 1) * pageSize + 1}-${Math.min(

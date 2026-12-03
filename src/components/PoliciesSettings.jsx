@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { apiGet, apiPatch } from "@/lib/api";
 import { getActiveStore, getSession } from "@/lib/auth";
 import { RichTextEditor } from "@/pages/AdminAddCollection";
@@ -380,9 +380,9 @@ export default function PoliciesSettings() {
                             href={info.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-xs text-slate-500 underline hover:text-orange-600"
+                            className="inline-flex items-center gap-1 text-xs text-slate-500 underline hover:text-orange-600"
                           >
-                            View page ↗
+                            View page <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
                           </a>
                         ) : (
                           <span className="text-xs text-slate-400">

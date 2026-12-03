@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiPatch } from "@/lib/api";
+import Icon from "@/components/Icons";
 import { getActiveStore, getSession } from "@/lib/auth";
 
 // Settings > Customer privacy: privacy settings (policy, cookie banner, data-sharing opt-out page,
@@ -72,9 +73,7 @@ function Row({ title, hint, badge, onClick }) {
       </span>
       <span className="flex items-center gap-3">
         {badge}
-        <span aria-hidden="true" className="text-slate-400">
-          ›
-        </span>
+        <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
       </span>
     </button>
   );
@@ -181,9 +180,9 @@ export default function CustomerPrivacySettings({ onOpenSection }) {
             setView("main");
             setMessage(null);
           }}
-          className="text-sm text-slate-500 hover:text-orange-600"
+          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-orange-600"
         >
-          ← Customer privacy
+          <Icon name="arrow-left" className="h-3.5 w-3.5" /> Customer privacy
         </button>
         <h2 className="mt-2 text-lg font-semibold text-ink">{title}</h2>
       </div>

@@ -34,24 +34,6 @@
   letter-spacing: -0.02em;
   line-height: 1;
 }
-.lp .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--lp-orange);
-}
-.lp .eyebrow::before {
-  content: "";
-  width: 22px;
-  height: 2px;
-  background: currentColor;
-  border-radius: 2px;
-}
-
 /* ---------- Buttons ---------- */
 .lp .btn {
   display: inline-flex;
@@ -1366,44 +1348,47 @@
 
 /* ---------- Steps ---------- */
 .lp-steps {
-  display: grid;
-  gap: 18px;
-  counter-reset: s;
-}
-@media (min-width: 900px) {
-  .lp-steps {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--lp-line);
 }
 .lp-step {
-  position: relative;
-  padding: 32px;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 0 0 1px var(--lp-line);
-  transition:
-    transform 300ms var(--ease-out-quart),
-    box-shadow 300ms;
-}
-.lp-step:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 0 0 1px var(--lp-ink);
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--lp-line);
 }
 .lp-step .n {
+  flex: none;
+  width: 2ch;
   font-family: var(--font-display);
-  font-size: 5rem;
-  line-height: 0.9;
+  font-size: 1.5rem;
+  line-height: 1;
   color: var(--lp-orange);
 }
+.lp-step-body {
+  display: block;
+  max-width: 48ch;
+}
 .lp-step h3 {
-  font-size: 1.4rem;
+  font-size: 1.15rem;
   font-weight: 500;
-  margin: 24px 0 10px;
+  margin: 0 0 6px;
 }
 .lp-step p {
   margin: 0;
   line-height: 1.6;
   color: var(--lp-ink-2);
+}
+@media (min-width: 900px) {
+  .lp-step {
+    align-items: center;
+  }
+  .lp-step .n {
+    font-size: 1.8rem;
+  }
 }
 
 /* ---------- FAQ ---------- */
@@ -1739,8 +1724,7 @@
     ),
     var(--lp-navy-grad);
 }
-.lp-dark .lp-head h2 em,
-.lp-dark .eyebrow {
+.lp-dark .lp-head h2 em {
   color: var(--color-brand-gold-400);
 }
 .lp-stats div {

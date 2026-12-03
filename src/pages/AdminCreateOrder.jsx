@@ -75,7 +75,10 @@ function CurrencyPicker({ value, onChange }) {
       >
         {selected.label}
       </button>
-      <span className="absolute right-3 top-2.5 text-slate-400 pointer-events-none text-xs">↕</span>
+      <Icon
+        name="chevrons-up-down"
+        className="pointer-events-none absolute right-3 top-2.5 h-3.5 w-3.5 text-slate-400"
+      />
       {open && (
         <div className="absolute z-30 mt-1 w-full rounded-lg border border-slate-300 bg-white shadow-lg">
           <input
@@ -434,7 +437,7 @@ export default function AdminCreateOrder() {
                 className="hover:text-orange-600 transition-colors flex items-center gap-1 text-slate-500 hover:underline"
               >
                 <NavIcon name="orders" className="h-4 w-4" />
-                <span>›</span>
+                <Icon name="chevron-right" className="h-3.5 w-3.5" />
               </Link>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 {isDraftMode ? "Create draft order" : "Create order"}
@@ -793,7 +796,7 @@ export default function AdminCreateOrder() {
                 ) : (
                   <div className="relative">
                     <div className="flex items-center gap-2 h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs">
-                      <span className="text-slate-400">⌕</span>
+                      <Icon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
                       <input
                         type="text"
                         value={customerSearch}

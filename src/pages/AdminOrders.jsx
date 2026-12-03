@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import AdminSidebar, { AdminHeader, NavIcon, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
 import { useSession } from "@/lib/auth";
@@ -450,7 +450,11 @@ export default function AdminOrders() {
               <div className="flex items-center gap-3 w-full sm:w-auto min-w-0">
                 {/* Search & Filter Input */}
                 <div className="flex items-center gap-2 w-full sm:w-64 md:w-80 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm min-w-0">
-                  <span className="text-slate-400">⌕</span>
+                  <Search
+                    className="h-4 w-4 shrink-0 text-slate-400"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   <input
                     type="text"
                     value={searchQuery}
@@ -475,7 +479,7 @@ export default function AdminOrders() {
                   title="Table columns"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition"
                 >
-                  ▥
+                  <Icon name="columns" className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -503,7 +507,12 @@ export default function AdminOrders() {
                         className="inline-flex items-center gap-1 cursor-pointer hover:text-orange-600 font-semibold"
                         title={`Sort by date (${sortDirection === "desc" ? "oldest first" : "newest first"})`}
                       >
-                        Date <span>{sortDirection === "desc" ? "↓" : "↑"}</span>
+                        Date{" "}
+                        {sortDirection === "desc" ? (
+                          <Icon name="arrow-down" className="h-3 w-3" />
+                        ) : (
+                          <Icon name="arrow-up" className="h-3 w-3" />
+                        )}
                       </button>
                     </th>
                     <th className="py-3.5 px-3 font-semibold text-slate-700">Customer</th>

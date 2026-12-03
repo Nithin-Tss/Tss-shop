@@ -86,7 +86,7 @@ function MoveButtons({ index, count, label, onMove, small }) {
         onClick={() => onMove(-1)}
         className={cls}
       >
-        ▲
+        <Icon name="arrow-up" className="h-3 w-3" />
       </button>
       <button
         type="button"
@@ -96,7 +96,7 @@ function MoveButtons({ index, count, label, onMove, small }) {
         onClick={() => onMove(1)}
         className={cls}
       >
-        ▼
+        <Icon name="arrow-down" className="h-3 w-3" />
       </button>
     </div>
   );
@@ -693,7 +693,7 @@ export default function AdminMenus() {
                       <th className="px-5 py-3.5 font-semibold text-slate-700 w-1/4">
                         <div className="inline-flex items-center gap-1 cursor-pointer select-none">
                           <span>Menu</span>
-                          <span className="text-[13px] text-slate-400">⇅</span>
+                          <Icon name="chevrons-up-down" className="h-3.5 w-3.5 text-slate-400" />
                         </div>
                       </th>
                       <th className="px-5 py-3.5 font-semibold text-slate-700">Menu items</th>

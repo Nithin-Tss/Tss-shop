@@ -157,7 +157,7 @@ export default function AdminDraftDetails() {
                 className="hover:text-orange-600 transition-colors flex items-center gap-1 text-slate-500 hover:underline"
               >
                 <NavIcon name="orders" className="h-4 w-4" />
-                <span>›</span>
+                <Icon name="chevron-right" className="h-3.5 w-3.5" />
               </Link>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 {draft.draft_number || `#D${draft.id?.slice(0, 4)}`}

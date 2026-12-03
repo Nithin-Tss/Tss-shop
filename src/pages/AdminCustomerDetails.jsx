@@ -700,7 +700,7 @@ export default function AdminCustomerDetails() {
                   >
                     <NavIcon name="customers" className="h-5 w-5" />
                   </Link>
-                  <span className="text-slate-400">›</span>
+                  <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
                   <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                     {customerName}
                   </h1>
@@ -716,7 +716,7 @@ export default function AdminCustomerDetails() {
                       className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-2xs transition"
                     >
                       <span>More actions</span>
-                      <span className="text-[10px] text-slate-400">▼</span>
+                      <Icon name="chevron-down" className="h-3.5 w-3.5 text-slate-400" />
                     </button>
 
                     {isMoreMenuOpen && (
@@ -1390,7 +1390,7 @@ export default function AdminCustomerDetails() {
                         className="text-slate-400 hover:text-slate-700 transition font-bold"
                         title="Add tag"
                       >
-                        ⊕
+                        <Icon name="plus" className="h-4 w-4" />
                       </button>
                     </div>
 
@@ -1665,7 +1665,7 @@ export default function AdminCustomerDetails() {
                           <span className="font-mono text-xs font-semibold text-slate-700">
                             {editSelectedCountry.callingCode}
                           </span>
-                          <span className="text-xs text-slate-400">▾</span>
+                          <Icon name="chevron-down" className="h-3 w-3 text-slate-400" />
                         </button>
 
                         {isEditCountryDropdownOpen && (

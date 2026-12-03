@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, BarChart2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  BarChart2,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 
 // Pieces shared by the Analytics page and the report pages: date ranges, menus, charts.
 
@@ -95,8 +102,15 @@ export function Delta({ change }) {
   if (change === null || change === undefined) return <span className={smallLabel}>—</span>;
   const up = change >= 0;
   return (
-    <span className={`text-[12px] font-medium ${up ? "text-emerald-700" : "text-red-700"}`}>
-      {up ? "↑" : "↓"} {Math.abs(change)}%
+    <span
+      className={`inline-flex items-center gap-0.5 text-[12px] font-medium ${up ? "text-emerald-700" : "text-red-700"}`}
+    >
+      {up ? (
+        <ArrowUp className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+      ) : (
+        <ArrowDown className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+      )}
+      {Math.abs(change)}%
     </span>
   );
 }
@@ -341,9 +355,9 @@ export function CustomRange({ initial, today, maxDays, onApply, onCancel }) {
           type="button"
           aria-label="Previous month"
           onClick={() => shift(-1)}
-          className="mt-0.5 h-7 w-7 shrink-0 rounded-lg hover:bg-slate-100"
+          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100"
         >
-          ‹
+          <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
         </button>
         <div className="flex flex-col gap-4 sm:flex-row">
           <Month year={view.y} month={view.m} start={start} end={end} onPick={pick} />
@@ -359,9 +373,9 @@ export function CustomRange({ initial, today, maxDays, onApply, onCancel }) {
           type="button"
           aria-label="Next month"
           onClick={() => shift(1)}
-          className="mt-0.5 h-7 w-7 shrink-0 rounded-lg hover:bg-slate-100"
+          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100"
         >
-          ›
+          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </div>
       {tooLong && (
