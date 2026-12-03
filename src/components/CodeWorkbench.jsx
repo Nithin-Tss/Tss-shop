@@ -410,13 +410,9 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
   // The preview pane's src: for a draft theme, a fresh signed preview URL for it (never the plain
   // storefront URL, which only ever shows the published theme); for the published theme, that URL as
   // is. Re-resolved whenever previewKey bumps (Refresh, and every save), so it never replays a stale draft URL.
+  const draftId = project.theme && !project.theme.published ? project.theme.id : "";
   useEffect(() => {
-    if (!project.storefrontUrl) return undefined;
-    const draftId = project.theme && !project.theme.published ? project.theme.id : "";
-    if (!draftId) {
-      setPreviewUrl(project.storefrontUrl);
-      return undefined;
-    }
+    if (!project.storefrontUrl || !draftId) return undefined;
     let cancelled = false;
     storefrontPreviewUrl(draftId)
       .then((res) => {
@@ -428,7 +424,8 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
     return () => {
       cancelled = true;
     };
-  }, [previewKey, project.theme, project.storefrontUrl]);
+  }, [previewKey, draftId, project.storefrontUrl]);
+  const resolvedPreviewUrl = draftId ? previewUrl || project.storefrontUrl : project.storefrontUrl;
 
   // Live events can be missed (a dropped connection, a sleeping tab): every few seconds, compare
   // the synced files' versions with the ones this editor has and reload when any is newer.
@@ -1255,13 +1252,10 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
                   </button>
                   <a
                     className="hover:text-violet-700"
-                    href={previewUrl || project.storefrontUrl}
+                    href={resolvedPreviewUrl}
                     onClick={(e) => {
                       e.preventDefault();
-                      openStorefront(
-                        "/",
-                        project.theme && !project.theme.published ? project.theme.id : ""
-                      );
+                      openStorefront("/", draftId);
                     }}
                   >
                     Open
@@ -1272,7 +1266,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
               <iframe
                 key={previewKey}
                 title="Theme preview"
-                src={previewUrl || project.storefrontUrl}
+                src={resolvedPreviewUrl}
                 sandbox="allow-scripts allow-forms allow-popups"
                 className="min-h-0 flex-1 bg-white"
               />

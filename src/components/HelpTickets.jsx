@@ -132,7 +132,7 @@ function Bubble({ message }) {
     <div className={`flex ${own ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-[14px] leading-6 ${
-          own ? "bg-[#111827] text-white" : "bg-slate-100 text-[#111827]"
+          own ? "bg-ink text-white" : "bg-slate-100 text-ink"
         }`}
       >
         <p className="mb-0.5 text-[11px] font-semibold opacity-70">
@@ -273,7 +273,7 @@ export function TicketConversation({ ticketId }) {
         <button
           type="submit"
           disabled={busy}
-          className="mt-3 rounded-full bg-[#111827] px-5 py-2 text-[14px] font-semibold text-white hover:bg-black disabled:opacity-60"
+          className="mt-3 rounded-full bg-ink px-5 py-2 text-[14px] font-semibold text-white hover:bg-black disabled:opacity-60"
         >
           {busy ? "Sending…" : "Send reply"}
         </button>
