@@ -59,6 +59,7 @@ jobs:
 
   build:
     name: Install and build
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
