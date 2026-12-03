@@ -474,6 +474,140 @@ function CreateTransferModal({ locations, products, onClose, onCreated }) {
   );
 }
 
+// Confirm shipping a pending transfer: takes stock from the origin now, tracks it as incoming
+// at the destination until it's received. Errors shown inline (modal sits above the page toast).
+function ShipTransferModal({ transfer, products, onClose, onShipped }) {
+  const items = transfer.items || [];
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const variantInfo = useMemo(() => {
+    const map = new Map();
+    products.forEach((p) => {
+      (p.variants || []).forEach((v) => {
+        map.set(String(v.id), { title: p.title, option: v.title || v.option1 || "Default" });
+      });
+    });
+    return map;
+  }, [products]);
+
+  const handleConfirm = async () => {
+    setSaving(true);
+    setError("");
+    const res = await apiPost(`/api/v1/inventory/transfers/${transfer.id}/ship/`);
+    if (res.ok) {
+      onShipped("Transfer marked as in transit.");
+    } else {
+      setError(apiErrorMessage(res, "Could not mark this transfer as in transit."));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ship-transfer-title"
+        className="w-full max-w-lg rounded-xl bg-white shadow-xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-charcoal-navy">
+              <ArrowLeftRight className="h-4 w-4" strokeWidth={2} />
+            </div>
+            <div>
+              <h2 id="ship-transfer-title" className="text-base font-semibold text-charcoal-navy">
+                Mark as in transit
+              </h2>
+              <p className="text-xs text-slate-600">
+                {transfer.transfer_number || `#T-${transfer.id}`} — stock leaves the origin now
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-orange-600 transition cursor-pointer"
+          >
+            <Icon name="x" className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg bg-orange-50 px-4 py-2.5 text-xs text-orange-700 border border-[rgba(234,88,12,0.08)]"
+            >
+              {error}
+            </div>
+          )}
+
+          <p className="text-xs text-slate-600">
+            These items will be taken out of the origin's available stock and tracked as incoming at
+            the destination until they're received.
+          </p>
+
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                <tr>
+                  <th className="py-2.5 px-3">Product</th>
+                  <th className="py-2.5 px-3">SKU</th>
+                  <th className="py-2.5 px-3 text-center w-24">Quantity</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {items.map((it) => {
+                  const info = variantInfo.get(String(it.variant));
+                  return (
+                    <tr key={it.id}>
+                      <td className="py-2.5 px-3 font-medium text-charcoal-navy">
+                        {info?.title || "—"}
+                        {info?.option && info.option !== "Default" ? ` (${info.option})` : ""}
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-600">{it.sku || "—"}</td>
+                      <td className="py-2.5 px-3 text-center text-slate-600">{it.quantity}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-medium text-charcoal-navy hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={saving || items.length === 0}
+            className="rounded-lg bg-orange-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-600/90 transition shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {saving ? "Marking…" : "Mark as in transit"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Receive some or all of a pending/partially-received transfer's items
 function ReceiveTransferModal({ transfer, products, onClose, onReceived }) {
   const items = transfer.items || [];
@@ -664,6 +798,7 @@ export default function AdminTransfers() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [receivingTransfer, setReceivingTransfer] = useState(null);
+  const [shippingTransfer, setShippingTransfer] = useState(null);
   const [notice, setNotice] = useState("");
 
   const flash = (message) => {
@@ -824,8 +959,9 @@ export default function AdminTransfers() {
                   >
                     <option value="all">All</option>
                     <option value="pending">Pending</option>
+                    <option value="in_transit">In transit</option>
                     <option value="partially_received">Partially received</option>
-                    <option value="completed">Completed</option>
+                    <option value="completed">Received</option>
                     <option value="cancelled">Cancelled</option>
                   </select>
                   <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 flex flex-col text-[7px] text-slate-600 leading-1.5">
@@ -971,8 +1107,10 @@ export default function AdminTransfers() {
                         0
                       );
                       const statusLower = (t.status || "").toLowerCase();
+                      const isPending = statusLower === "pending";
                       const isPartiallyReceived = statusLower === "partially_received";
-                      const isReceivable = statusLower === "pending" || isPartiallyReceived;
+                      const isInTransit = statusLower === "in_transit";
+                      const isReceivable = isPending || isPartiallyReceived || isInTransit;
 
                       return (
                         <tr key={t.id} className="hover:bg-slate-50 transition-colors">
@@ -990,14 +1128,20 @@ export default function AdminTransfers() {
                                     ? "bg-orange-50 text-orange-700"
                                     : isPartiallyReceived
                                       ? "bg-amber-50 text-amber-700"
-                                      : "bg-slate-100 text-ink"
+                                      : isInTransit
+                                        ? "bg-sky-50 text-sky-700"
+                                        : "bg-slate-100 text-ink"
                               }`}
                             >
-                              {isPartiallyReceived
-                                ? "Partially received"
-                                : t.status
-                                  ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
-                                  : "Pending"}
+                              {t.status === "completed"
+                                ? "Received"
+                                : isPartiallyReceived
+                                  ? "Partially received"
+                                  : isInTransit
+                                    ? "In transit"
+                                    : t.status
+                                      ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
+                                      : "Pending"}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-center text-slate-600 font-medium">
@@ -1009,6 +1153,16 @@ export default function AdminTransfers() {
                           <td className="py-3 px-4 text-right">
                             {isReceivable && (
                               <div className="inline-flex items-center gap-1.5">
+                                {isPending && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setShippingTransfer(t)}
+                                    className="rounded px-2 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50 transition cursor-pointer"
+                                    title="Take stock from the origin now and track it as incoming at the destination"
+                                  >
+                                    Mark as in transit
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => setReceivingTransfer(t)}
@@ -1023,7 +1177,9 @@ export default function AdminTransfers() {
                                   className="rounded px-2 py-1 text-xs font-medium text-[#111827] hover:bg-[rgba(24,24,27,0.06)] transition cursor-pointer"
                                   title="Mark as received and update stock"
                                 >
-                                  {isPartiallyReceived ? "Receive all remaining" : "Complete"}
+                                  {isPartiallyReceived || isInTransit
+                                    ? "Receive all remaining"
+                                    : "Complete"}
                                 </button>
                                 <button
                                   type="button"
@@ -1081,6 +1237,20 @@ export default function AdminTransfers() {
           onReceived={(message) => {
             flash(message);
             setReceivingTransfer(null);
+            loadData();
+          }}
+        />
+      )}
+
+      {/* SHIP (MARK AS IN TRANSIT) MODAL */}
+      {shippingTransfer && (
+        <ShipTransferModal
+          transfer={shippingTransfer}
+          products={products}
+          onClose={() => setShippingTransfer(null)}
+          onShipped={(message) => {
+            flash(message);
+            setShippingTransfer(null);
             loadData();
           }}
         />
