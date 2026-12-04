@@ -383,13 +383,13 @@ export default function OnlineStorePage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div className="min-h-screen overflow-x-clip bg-white text-ink" style={{ overflowX: "clip" }}>
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="flex min-w-0 flex-1 flex-col bg-brand-cream-100">
+        <main className="flex min-w-0 max-w-full flex-1 flex-col bg-brand-cream-100">
           <div className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col px-4 pb-16 pt-5">
             <div className="flex items-center justify-between gap-3">
               <button
@@ -526,7 +526,10 @@ export default function OnlineStorePage() {
                   ) : (
                     <ul className="divide-y divide-[rgba(24,24,27,0.06)]">
                       {drafts.map((theme) => (
-                        <li key={theme.id} className="flex items-center gap-3 p-3">
+                        <li
+                          key={theme.id}
+                          className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
+                        >
                           <div className="w-[96px] shrink-0 overflow-hidden rounded-lg border border-slate-200">
                             <LivePreview
                               theme={theme}
@@ -536,11 +539,11 @@ export default function OnlineStorePage() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[13px] font-semibold">{theme.name}</p>
-                            <p className="text-xs text-[rgba(24,24,27,0.65)]">
+                            <p className="text-xs whitespace-nowrap text-[rgba(24,24,27,0.65)]">
                               Added: {formatAdded(theme.updated_at)}
                             </p>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                             <OpenThemeLink theme={theme} className={smallButton} />
                             {canEditTheme && (
                               <>

@@ -228,7 +228,10 @@ export default function AdminCollections() {
     "inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-40";
 
   return (
-    <div className="min-h-screen bg-white font-sans text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-white font-sans text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* Feedback Toast */}
@@ -256,12 +259,12 @@ export default function AdminCollections() {
       )}
 
       {/* 2. BODY LAYOUT (Includes AdminSidebar + Main Collections Content) */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="min-w-0 flex-1 overflow-x-hidden bg-slate-100 px-4 py-6 sm:px-6">
+        <main className="min-w-0 max-w-full flex-1 bg-slate-100 px-4 py-6 sm:px-6">
           {/* Top Heading Row */}
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2">

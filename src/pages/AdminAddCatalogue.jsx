@@ -244,7 +244,7 @@ export default function AdminAddCatalogue() {
   const currencyCode = currency || "store currency";
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div className="min-h-screen overflow-x-clip bg-white text-ink" style={{ overflowX: "clip" }}>
       <AdminHeader />
 
       {/* Toast Notification */}
@@ -258,12 +258,12 @@ export default function AdminAddCatalogue() {
       )}
 
       {/* BODY */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="min-w-0 flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-6 overflow-x-hidden">
+        <main className="min-w-0 max-w-full flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-6">
           <div className="mx-auto w-full max-w-5xl">
             {/* TOP BAR / BREADCRUMB & SAVE ACTIONS */}
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

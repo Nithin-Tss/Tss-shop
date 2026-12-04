@@ -417,11 +417,14 @@ export default function AdminCreateOrder() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-ink">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* 2. BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 

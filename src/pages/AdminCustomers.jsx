@@ -399,16 +399,19 @@ export default function AdminCustomers() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-ink">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* 2. BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full overflow-x-hidden">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full">
           {/* TITLE & TOP ACTION BAR */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <h1 className="flex items-center gap-2.5 text-[22px] font-bold text-ink">

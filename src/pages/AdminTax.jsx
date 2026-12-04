@@ -92,11 +92,14 @@ export default function AdminTax() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-ink">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
-        <main className="min-w-0 flex-1">
+        <main className="min-w-0 max-w-full flex-1">
           <header className="flex items-center gap-2.5 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
             <PageIcon name="settings" />
             <h1 className="text-xl font-semibold">Taxes</h1>

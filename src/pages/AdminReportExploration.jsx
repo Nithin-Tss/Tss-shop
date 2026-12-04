@@ -747,7 +747,10 @@ export default function AdminReportExploration() {
   const labelCol = data?.columns?.[0] || null;
 
   return (
-    <div className="min-h-screen bg-slate-100 text-ink font-sans">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-ink font-sans"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* FEEDBACK TOAST */}
@@ -768,10 +771,10 @@ export default function AdminReportExploration() {
       )}
 
       {/* BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6 lg:p-7">
+        <main className="min-w-0 max-w-full flex-1 p-4 sm:p-6 lg:p-7">
           {/* TOP TOOLBAR */}
           <div className="mb-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

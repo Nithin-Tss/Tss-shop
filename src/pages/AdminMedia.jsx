@@ -96,11 +96,11 @@ export default function AdminMedia() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div className="min-h-screen overflow-x-clip bg-white text-ink" style={{ overflowX: "clip" }}>
       <AdminHeader />
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
-        <main className="min-w-0 flex-1 overflow-hidden bg-slate-100 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="min-w-0 max-w-full flex-1 overflow-hidden bg-slate-100 px-4 py-6 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2.5 text-[22px] font-bold text-ink">
               <PageIcon name="media" />

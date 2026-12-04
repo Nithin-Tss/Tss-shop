@@ -205,13 +205,16 @@ export default function AdminHomePage() {
   const actions = quickActions.filter(allowed);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-ink">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-50 text-ink"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 overflow-hidden bg-slate-50">
+        <main className="min-w-0 max-w-full flex-1 overflow-hidden bg-slate-50">
           {/* METRICS STRIP */}
           {canSeeReports && (
             <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-slate-200 bg-white/70 px-4 py-3 sm:px-6 lg:px-9">

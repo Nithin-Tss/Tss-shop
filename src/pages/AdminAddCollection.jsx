@@ -952,9 +952,12 @@ export default function AdminAddCollection() {
   // ---------------------------------------------------------------- render
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 font-sans text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
         <main className="min-w-0 mx-auto w-full max-w-275 flex-1 px-4 py-6 sm:px-8 sm:py-8">

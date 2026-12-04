@@ -221,8 +221,8 @@ function CreatePurchaseOrderModal({ variants, locations, onClose, onCreated }) {
               Search above to add the products you want to restock.
             </p>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-slate-200">
-              <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="w-full min-w-150 text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
                     <th className="px-3 py-2">Product</th>
@@ -409,8 +409,8 @@ function ReceiveModal({ order, locations, onClose, onDone }) {
             </select>
           </div>
 
-          <div className="overflow-hidden rounded-lg border border-slate-200">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full min-w-110 text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
                   <th className="px-3 py-2">Product</th>
@@ -643,16 +643,19 @@ export default function AdminPurchaseOrders() {
   }, [orders, searchQuery, filterStatus]);
 
   return (
-    <div className="min-h-screen bg-white text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-white text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full overflow-x-hidden">
+        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full">
           {/* TITLE & HEADER */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2.5 text-[20px] sm:text-[22px] font-bold text-charcoal-navy">
@@ -663,7 +666,7 @@ export default function AdminPurchaseOrders() {
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(true)}
-                className="rounded-lg bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 cursor-pointer"
+                className="shrink-0 whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 cursor-pointer"
               >
                 Create purchase order
               </button>

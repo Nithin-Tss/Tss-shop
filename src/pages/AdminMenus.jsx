@@ -614,13 +614,13 @@ export default function AdminMenus() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div className="min-h-screen overflow-x-clip bg-white text-ink" style={{ overflowX: "clip" }}>
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 overflow-hidden bg-slate-100 px-4 sm:px-6 py-6 lg:px-8">
+        <main className="min-w-0 max-w-full flex-1 overflow-hidden bg-slate-100 px-4 sm:px-6 py-6 lg:px-8">
           {/* TOP BAR / HEADING */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2.5 text-[22px] font-bold text-ink">
@@ -638,7 +638,7 @@ export default function AdminMenus() {
                   type="button"
                   id="btn-url-redirects"
                   onClick={handleOpenRedirects}
-                  className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-ink hover:bg-slate-200 transition"
+                  className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-slate-50 hover:border-slate-400 transition"
                 >
                   URL redirects
                 </button>
@@ -647,7 +647,7 @@ export default function AdminMenus() {
                   type="button"
                   id="btn-create-menu"
                   onClick={handleOpenCreate}
-                  className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 transition"
+                  className="shrink-0 whitespace-nowrap rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 transition"
                 >
                   Create menu
                 </button>
@@ -720,7 +720,7 @@ export default function AdminMenus() {
                             <div className="flex items-center gap-2">
                               <span>{menu.name}</span>
                               {menu.items?.some((it) => it.is_mega) && (
-                                <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700 ring-1 ring-inset ring-purple-700/10">
+                                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700 ring-1 ring-inset ring-purple-700/10">
                                   Mega Menu
                                 </span>
                               )}

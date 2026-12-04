@@ -135,14 +135,15 @@ export default function AnalyticsPage() {
   return (
     <div
       ref={pageRef}
-      className={`min-h-screen bg-slate-100 text-charcoal-navy ${fullScreen ? "overflow-y-auto" : ""}`}
+      className={`min-h-screen overflow-x-clip bg-slate-100 text-charcoal-navy ${fullScreen ? "overflow-y-auto" : ""}`}
+      style={{ overflowX: "clip" }}
     >
       {!fullScreen && <AdminHeader />}
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {!fullScreen && <AdminSidebar />}
 
-        <main className="min-w-0 flex-1 overflow-x-hidden">
+        <main className="min-w-0 max-w-full flex-1 lg:pb-16">
           <header className="border-b border-slate-200 bg-white">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
               <div className="min-w-0">
@@ -175,7 +176,7 @@ export default function AnalyticsPage() {
                 </Menu>
                 <Link
                   to="/admin/online-store/reports/new"
-                  className="inline-flex h-9 items-center rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-orange-600/90"
+                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white transition-colors duration-200 hover:bg-orange-600/90"
                 >
                   New exploration
                 </Link>

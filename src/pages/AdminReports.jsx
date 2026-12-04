@@ -173,7 +173,10 @@ export default function AdminReports() {
     "inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-40";
 
   return (
-    <div className="min-h-screen bg-slate-100 text-ink font-sans">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-ink font-sans"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* FEEDBACK TOAST */}
@@ -194,12 +197,12 @@ export default function AdminReports() {
       )}
 
       {/* BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN REPORTS CONTENT */}
-        <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-8">
+        <main className="min-w-0 max-w-full flex-1 px-4 py-6 sm:px-8 lg:pb-24">
           {/* TOP PAGE HEADING ROW */}
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
@@ -210,7 +213,7 @@ export default function AdminReports() {
 
             <Link
               to="/admin/online-store/reports/new"
-              className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-brand-navy-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+              className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-brand-navy-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
             >
               New exploration
             </Link>

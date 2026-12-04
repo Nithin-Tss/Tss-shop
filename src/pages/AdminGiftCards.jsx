@@ -450,8 +450,8 @@ function GiftCardDetailModal({ card, onClose, onChanged, onUpdated }) {
         )}
 
         <h3 className="mb-2 text-sm font-semibold text-charcoal-navy">Activity history</h3>
-        <div className="mb-4 max-h-56 overflow-y-auto rounded-lg border border-slate-200">
-          <table className="w-full text-xs">
+        <div className="mb-4 max-h-56 overflow-auto rounded-lg border border-slate-200">
+          <table className="w-full min-w-120 text-xs">
             <thead className="bg-slate-50 text-slate-500">
               <tr>
                 <th className="px-3 py-2 text-left font-medium">Date</th>
@@ -599,13 +599,16 @@ export default function AdminGiftCards() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-white text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full overflow-x-hidden">
+        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full">
           {/* Page Title & Action Buttons Header */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2.5 text-[20px] sm:text-[22px] font-bold text-charcoal-navy">
@@ -618,21 +621,21 @@ export default function AdminGiftCards() {
               <button
                 type="button"
                 onClick={() => navigate("/admin/online-store/products/new")}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-charcoal-navy hover:bg-slate-50 transition shadow-2xs cursor-pointer"
+                className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-charcoal-navy hover:bg-slate-50 transition shadow-2xs cursor-pointer"
               >
                 Add gift card product
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/admin/online-store/products")}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-charcoal-navy hover:bg-slate-50 transition shadow-2xs cursor-pointer"
+                className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-charcoal-navy hover:bg-slate-50 transition shadow-2xs cursor-pointer"
               >
                 View gift card products
               </button>
               <button
                 type="button"
                 onClick={exportCsv}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-charcoal-navy hover:bg-slate-50 transition shadow-2xs cursor-pointer"
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-charcoal-navy hover:bg-slate-50 transition shadow-2xs cursor-pointer"
               >
                 <Download className="h-4 w-4" strokeWidth={2} />
                 Export
@@ -641,7 +644,7 @@ export default function AdminGiftCards() {
                 <button
                   type="button"
                   onClick={() => setShowCreate(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-2xs hover:bg-orange-600/90 transition cursor-pointer"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-2xs hover:bg-orange-600/90 transition cursor-pointer"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2} />
                   Create gift card

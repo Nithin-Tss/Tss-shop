@@ -268,11 +268,14 @@ export default function AdminHelp({ view }) {
 
   // The admin sidebar stays beside every Help page
   return (
-    <div className="min-h-screen bg-slate-100 text-[#111827]">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-[#111827]"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
-        <div className="min-w-0 flex-1 bg-white">
+        <div className="min-w-0 max-w-full flex-1 bg-white">
           <TopBar />
           <main>{body}</main>
         </div>

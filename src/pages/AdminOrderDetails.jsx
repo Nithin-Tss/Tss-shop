@@ -551,11 +551,14 @@ export default function AdminOrderDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 text-charcoal-navy">
+      <div
+        className="min-h-screen overflow-x-clip bg-slate-100 text-charcoal-navy"
+        style={{ overflowX: "clip" }}
+      >
         <AdminHeader />
-        <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+        <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
-          <main className="flex-1 px-4 sm:px-8 py-6 max-w-full">
+          <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full">
             <div className="animate-pulse space-y-6">
               <div className="h-6 w-32 bg-slate-200 rounded" />
               <div className="h-10 w-64 bg-slate-200 rounded" />
@@ -578,11 +581,14 @@ export default function AdminOrderDetails() {
 
   if (error || !order) {
     return (
-      <div className="min-h-screen bg-slate-100 text-charcoal-navy">
+      <div
+        className="min-h-screen overflow-x-clip bg-slate-100 text-charcoal-navy"
+        style={{ overflowX: "clip" }}
+      >
         <AdminHeader />
-        <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+        <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
-          <main className="flex-1 px-4 sm:px-8 py-16 flex flex-col items-center justify-center">
+          <main className="min-w-0 flex-1 px-4 sm:px-8 py-16 flex flex-col items-center justify-center">
             <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center max-w-md shadow-sm">
               <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-xl mx-auto mb-4">
                 !
@@ -603,13 +609,16 @@ export default function AdminOrderDetails() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="flex-1 px-4 sm:px-8 py-6 max-w-full overflow-x-hidden">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full">
           {/* TOAST / ACTION ALERTS */}
           {actionMsg && (
             <div className="mb-4 p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 flex items-center justify-between shadow-xs">

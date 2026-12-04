@@ -604,10 +604,13 @@ export default function AdminCustomerDetails() {
     "RC";
 
   return (
-    <div className="min-h-screen bg-slate-100 text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
         <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-6xl mx-auto w-full">

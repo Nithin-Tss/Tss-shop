@@ -193,7 +193,7 @@ export default function CataloguesPage() {
   );
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div className="min-h-screen overflow-x-clip bg-white text-ink" style={{ overflowX: "clip" }}>
       <AdminHeader />
 
       {/* Toast Notification */}
@@ -207,14 +207,14 @@ export default function CataloguesPage() {
       )}
 
       {/* BODY */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="min-w-0 flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-5 overflow-hidden">
+        <main className="min-w-0 max-w-full flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-5">
           {/* HEADER ROW: Match reference design */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="flex items-center gap-2 text-[20px] font-bold text-ink tracking-tight">
               <CatalogHeaderIcon />
               Catalogs
@@ -224,7 +224,7 @@ export default function CataloguesPage() {
               <button
                 type="button"
                 onClick={handleExport}
-                className="rounded-lg bg-black px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
+                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-[13px] font-medium text-charcoal-navy shadow-xs hover:bg-slate-50 hover:border-slate-400 transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
               >
                 Export
               </button>
@@ -232,7 +232,7 @@ export default function CataloguesPage() {
               <button
                 type="button"
                 onClick={() => setIsImportModalOpen(true)}
-                className="rounded-lg bg-black px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
+                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-[13px] font-medium text-charcoal-navy shadow-xs hover:bg-slate-50 hover:border-slate-400 transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
               >
                 Import
               </button>
@@ -240,7 +240,7 @@ export default function CataloguesPage() {
               {canManage && (
                 <Link
                   to="/admin/online-store/catalogues/new"
-                  className="rounded-lg bg-orange-600 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-xs hover:bg-orange-600/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
+                  className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-3.5 py-1.5 text-[13px] font-medium text-white shadow-xs hover:bg-orange-600/90 transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
                 >
                   Create catalog
                 </Link>

@@ -485,13 +485,17 @@ export default function AdminCreateDiscount({ initialType }) {
   ]);
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-slate-100">
+    <div
+      ref={containerRef}
+      className="min-h-screen overflow-x-clip bg-slate-100"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 pb-16">
+        <main className="min-w-0 max-w-full flex-1 pb-16">
           {/* HEADER WITH BACK NAVIGATION & ACTIONS */}
           <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-slate-100/95 px-6 py-4 backdrop-blur-sm">
             <div className="flex items-center gap-3">

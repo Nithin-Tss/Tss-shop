@@ -103,9 +103,12 @@ export default function AdminDraftDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 text-ink">
+      <div
+        className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
+        style={{ overflowX: "clip" }}
+      >
         <AdminHeader />
-        <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+        <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
           <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full">
             <div className="animate-pulse space-y-4">
@@ -120,9 +123,12 @@ export default function AdminDraftDetails() {
 
   if (loadError || !draft) {
     return (
-      <div className="min-h-screen bg-slate-100 text-ink">
+      <div
+        className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
+        style={{ overflowX: "clip" }}
+      >
         <AdminHeader />
-        <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+        <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
           <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full">
             <Link
@@ -142,10 +148,13 @@ export default function AdminDraftDetails() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-ink">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
         <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full">
