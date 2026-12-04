@@ -956,20 +956,20 @@ export default function AdminSidebar() {
 
   return (
     <>
+      {/* Sticky and pinned to the viewport's own height, with `self-start` so the page layout's flex row
+          can never stretch it to match a taller main column (that stretching is what let it scroll away). */}
       <aside
-        className={`relative z-30 hidden shrink-0 bg-ink text-white select-none transition-[width] duration-200 ease-out lg:block ${
+        className={`sticky top-0 z-30 hidden h-screen shrink-0 self-start bg-ink text-white select-none transition-[width] duration-200 ease-out lg:block ${
           collapsed ? "w-[76px]" : "w-[264px]"
         }`}
+        style={{ position: "sticky", top: 0, height: "100vh", alignSelf: "flex-start" }}
       >
-        {/* Full height of the screen and pinned while long pages scroll */}
-        <div className="sticky top-0 h-screen">
-          {renderPanel(false)}
-          {/* Rounds the content's top-left corner, so the page looks like a sheet laid on the rail */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-4 top-0 h-4 w-4 [background:radial-gradient(circle_at_100%_100%,transparent_16px,#111827_16.5px)]"
-          />
-        </div>
+        {renderPanel(false)}
+        {/* Rounds the content's top-left corner, so the page looks like a sheet laid on the rail */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-4 top-0 h-4 w-4 [background:radial-gradient(circle_at_100%_100%,transparent_16px,#111827_16.5px)]"
+        />
       </aside>
 
       {mobileOpen && (

@@ -34,7 +34,7 @@ export default function AdminLiveView() {
     : "—";
 
   return (
-    <div className="min-h-screen overflow-y-auto bg-slate-100 text-charcoal-navy">
+    <div className="min-h-screen bg-slate-100 text-charcoal-navy">
       <AdminHeader />
       <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
         <AdminSidebar />

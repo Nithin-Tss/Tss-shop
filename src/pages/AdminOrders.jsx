@@ -355,7 +355,10 @@ export default function AdminOrders() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-100 text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-slate-100 text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* 2. BODY LAYOUT */}

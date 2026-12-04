@@ -882,7 +882,10 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white text-charcoal-navy">
+    <div
+      className="min-h-screen overflow-x-clip bg-white text-charcoal-navy"
+      style={{ overflowX: "clip" }}
+    >
       <AdminHeader />
 
       {/* BODY */}

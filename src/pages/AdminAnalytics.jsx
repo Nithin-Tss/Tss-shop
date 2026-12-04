@@ -133,7 +133,10 @@ export default function AnalyticsPage() {
   ];
 
   return (
-    <div ref={pageRef} className="min-h-screen overflow-y-auto bg-slate-100 text-charcoal-navy">
+    <div
+      ref={pageRef}
+      className={`min-h-screen bg-slate-100 text-charcoal-navy ${fullScreen ? "overflow-y-auto" : ""}`}
+    >
       {!fullScreen && <AdminHeader />}
 
       <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
