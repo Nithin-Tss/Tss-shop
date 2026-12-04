@@ -514,10 +514,10 @@ export function Widget({
         aria-label="Help"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`fixed bottom-5 right-5 z-40 flex h-12 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(17,24,39,0.12),0_2px_4px_rgba(17,24,39,0.04)] transition hover:-translate-y-0.5 hover:bg-black ${chatFocusRing}`}
+        className={`fixed bottom-4 right-4 z-40 flex h-11 w-11 items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(17,24,39,0.12),0_2px_4px_rgba(17,24,39,0.04)] transition hover:-translate-y-0.5 hover:bg-black lg:bottom-5 lg:right-5 lg:h-12 lg:w-auto lg:justify-start lg:px-5 ${chatFocusRing}`}
       >
         <Icon name="chat" className="h-5 w-5" />
-        Help
+        <span className="hidden lg:inline">Help</span>
       </button>
 
       {open && (

@@ -702,7 +702,7 @@ export default function AdminSidebar() {
   useEffect(() => {
     const onKey = (e) => {
       if (!((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) return;
-      if (!window.matchMedia("(min-width: 768px)").matches) return;
+      if (!window.matchMedia("(min-width: 1024px)").matches) return;
       e.preventDefault();
       if (collapsed) {
         setCollapsed(false);
@@ -957,7 +957,7 @@ export default function AdminSidebar() {
   return (
     <>
       <aside
-        className={`relative z-30 hidden shrink-0 bg-ink text-white select-none transition-[width] duration-200 ease-out md:block ${
+        className={`relative z-30 hidden shrink-0 bg-ink text-white select-none transition-[width] duration-200 ease-out lg:block ${
           collapsed ? "w-[76px]" : "w-[264px]"
         }`}
       >
@@ -973,7 +973,7 @@ export default function AdminSidebar() {
       </aside>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label="Close menu"
@@ -1485,7 +1485,7 @@ export function AdminHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-ink px-3 text-white md:hidden">
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-ink px-3 text-white lg:hidden">
       <button
         type="button"
         aria-label="Open menu"

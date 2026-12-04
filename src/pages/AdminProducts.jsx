@@ -882,16 +882,16 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-charcoal-navy">
+    <div className="min-h-screen overflow-x-hidden bg-white text-charcoal-navy">
       <AdminHeader />
 
       {/* BODY */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100 p-5 lg:p-6">
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100 p-5 pb-24 lg:p-6 lg:pb-28">
           {/* TITLE */}
           <h1 className="flex items-center gap-2.5 text-2xl font-bold text-charcoal-navy">
             <PageIcon name="products" />
@@ -962,7 +962,7 @@ export default function ProductsPage() {
               </div>
 
               {/* Sort By Dropdown (compact) */}
-              <div className="relative shrink-0">
+              <div className="relative shrink-0 self-start sm:self-auto">
                 <select
                   id="products-sort-by"
                   aria-label="Sort products"
@@ -988,17 +988,17 @@ export default function ProductsPage() {
 
             {totals.total > 0 && (
               <div>
-                <div className="flex items-center justify-between px-6 py-4">
+                <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-slate-600">
                     {selectedCount
                       ? `${selectedCount.toLocaleString()} selected`
                       : `${totals.count} product${totals.count === 1 ? "" : "s"}`}
                   </p>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={exportCsv}
-                      className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-charcoal-navy hover:border-orange-600 transition"
+                      className="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-charcoal-navy hover:border-orange-600 transition"
                     >
                       {selectedCount ? `Export ${selectedCount.toLocaleString()}` : "Export"}
                     </button>
@@ -1007,7 +1007,7 @@ export default function ProductsPage() {
                         type="button"
                         onClick={activateSelected}
                         disabled={activating}
-                        className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-charcoal-navy hover:border-orange-600 transition disabled:opacity-50"
+                        className="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-charcoal-navy hover:border-orange-600 transition disabled:opacity-50"
                       >
                         {activating
                           ? "Activating..."
@@ -1022,7 +1022,7 @@ export default function ProductsPage() {
                         value=""
                         disabled={activating}
                         onChange={(e) => setStatusOfSelected(e.target.value)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-charcoal-navy disabled:opacity-50"
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-charcoal-navy disabled:opacity-50"
                       >
                         <option value="">Set status...</option>
                         <option value="active">Active</option>
@@ -1035,7 +1035,7 @@ export default function ProductsPage() {
                         type="button"
                         onClick={deleteSelected}
                         disabled={deleting}
-                        className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 transition disabled:opacity-50"
+                        className="shrink-0 whitespace-nowrap rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 transition disabled:opacity-50"
                       >
                         {deleting ? "Deleting..." : `Delete ${selectedCount.toLocaleString()}`}
                       </button>
@@ -1045,7 +1045,7 @@ export default function ProductsPage() {
                         type="button"
                         onClick={deleteAll}
                         disabled={deleting}
-                        className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 transition disabled:opacity-50"
+                        className="shrink-0 whitespace-nowrap rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 transition disabled:opacity-50"
                       >
                         Delete all
                       </button>
@@ -1055,13 +1055,13 @@ export default function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => setIsImportOpen(true)}
-                          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-charcoal-navy hover:border-orange-600 transition"
+                          className="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-charcoal-navy hover:border-orange-600 transition"
                         >
                           Import
                         </button>
                         <Link
                           to="/admin/online-store/products/new"
-                          className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 transition"
+                          className="shrink-0 whitespace-nowrap rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 transition"
                         >
                           + Add product
                         </Link>

@@ -355,24 +355,24 @@ export default function AdminOrders() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-charcoal-navy">
+    <div className="min-h-screen overflow-x-hidden bg-slate-100 text-charcoal-navy">
       <AdminHeader />
 
       {/* 2. BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 pt-6 pb-24 max-w-full">
           {/* TITLE & ACTION BAR */}
-          <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div className="relative z-20 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
             <h1 className="flex items-center gap-2.5 text-[22px] font-bold text-charcoal-navy">
               <PageIcon name="orders" />
               Orders
             </h1>
 
-            <div className="flex items-center justify-end gap-2.5 flex-wrap sm:flex-nowrap shrink-0 ml-auto sm:ml-0">
+            <div className="flex items-center gap-2.5">
               <div className="relative" ref={moreMenuRef}>
                 <button
                   type="button"
@@ -449,7 +449,7 @@ export default function AdminOrders() {
 
               <div className="flex items-center gap-3 w-full sm:w-auto min-w-0">
                 {/* Search & Filter Input */}
-                <div className="flex items-center gap-2 w-full sm:w-64 md:w-80 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm min-w-0">
+                <div className="flex items-center gap-2 flex-1 min-w-0 sm:flex-none sm:w-64 md:w-80 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm">
                   <Search
                     className="h-4 w-4 shrink-0 text-slate-400"
                     strokeWidth={1.75}
