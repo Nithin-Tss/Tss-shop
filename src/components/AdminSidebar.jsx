@@ -58,6 +58,7 @@ import {
   storeCan,
   useSession,
 } from "@/lib/auth";
+import { useAppsCatalog } from "@/lib/featureFlags";
 
 const BASE = "/admin/online-store";
 
@@ -659,6 +660,8 @@ export default function AdminSidebar() {
   const onlineStoreActive = storeHomeActive || onlineStoreItems.some((item) => matches(path, item));
   const [onlineStoreOpen, setOnlineStoreOpen] = useState(true);
   const [appsOpen, setAppsOpen] = useState(false);
+  const appsCatalog = useAppsCatalog();
+  const installedApps = appsCatalog.filter((app) => app.installed);
   const settingsActive = isUnder(path, `${BASE}/settings`);
   const navRef = useRef(null);
   const searchRef = useRef(null);
@@ -888,9 +891,27 @@ export default function AdminSidebar() {
                 </button>
 
                 <Collapse open={appsOpen}>
-                  <p className="py-2 pl-[42px] pr-3 text-xs text-white/45">
-                    No apps installed yet.
-                  </p>
+                  <div className="space-y-0.5 pl-4">
+                    {installedApps.length === 0 ? (
+                      <p className="py-2 pl-[26px] pr-3 text-xs text-white/45">
+                        No apps installed yet.
+                      </p>
+                    ) : (
+                      installedApps.map((app) => (
+                        <Link
+                          key={app.key}
+                          to="/admin/apps"
+                          aria-current={path === "/admin/apps" ? "page" : undefined}
+                          className={rowClass(path === "/admin/apps")}
+                        >
+                          <Label>{app.name}</Label>
+                        </Link>
+                      ))
+                    )}
+                    <Link to="/admin/apps" className={`${rowClass(false)} text-white/60`}>
+                      <Label>Browse apps</Label>
+                    </Link>
+                  </div>
                 </Collapse>
               </div>
             </div>

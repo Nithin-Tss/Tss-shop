@@ -10,6 +10,11 @@ import {
   defaultsOf,
 } from "@/pages/AdminCustomizeShared";
 import { EyeIcon } from "./AdminCustomizeFieldsFieldWidgets";
+import { useInstalledApps } from "@/lib/featureFlags";
+
+// Block types that only work once their app is installed (see pages/AdminApps.jsx): offered in the
+// "Add block" picker only then. A block already added/saved stays - only adding a new one is blocked.
+const APP_BLOCK_TYPES = { wishlist: "wishlist", wishlist_heart: "wishlist" };
 
 export function blockTitle(block, blockSpec, i) {
   const s = block.settings || {};
@@ -177,9 +182,13 @@ export function SectionBlocks({
   // A section's Product card is built in (it can't be added twice, hidden or deleted) and holds the cart icon and
   // heart itself: none of those three is offered
   const hasCard = blocks.some((b) => b.type === "card_layout");
+  const isInstalled = useInstalledApps();
 
   const types = Object.entries(spec.blocks).filter(
-    ([type, blockSpec]) => !blockSpec.child_blocks && !(hasCard && CARD_EXTRA_BLOCKS.includes(type))
+    ([type, blockSpec]) =>
+      !blockSpec.child_blocks &&
+      !(hasCard && CARD_EXTRA_BLOCKS.includes(type)) &&
+      (!APP_BLOCK_TYPES[type] || isInstalled(APP_BLOCK_TYPES[type]))
   );
 
   const [menu, setMenu] = useState(false);
