@@ -1142,6 +1142,16 @@ label[class*="rounded-full"][class*="px-"] {
   scrollbar-width: thin;
   scrollbar-color: rgb(17 24 39 / 0.22) transparent;
 }
+
+/* Admin pages (components/AdminSidebar.jsx, HelpWidget.jsx): below 1024px the floating Help button sits over the
+   last row of content. Every admin page's <main> carries this class so the reserved space is part of the page's
+   own background instead of a separate element with its own colour. Desktop (1024px+) is unaffected: the Help
+   button there sits in page-specific bottom padding that already existed before this class. */
+@media (max-width: 1023px) {
+  .admin-help-pad {
+    padding-bottom: 6rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .help-rise {
     animation: none;

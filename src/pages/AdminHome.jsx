@@ -214,7 +214,7 @@ export default function AdminHomePage() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 max-w-full flex-1 overflow-hidden bg-slate-50">
+        <main className="min-w-0 max-w-full flex-1 overflow-hidden bg-slate-50 admin-help-pad">
           {/* METRICS STRIP */}
           {canSeeReports && (
             <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-slate-200 bg-white/70 px-4 py-3 sm:px-6 lg:px-9">

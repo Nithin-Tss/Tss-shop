@@ -263,7 +263,7 @@ export default function AdminAddCatalogue() {
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="min-w-0 max-w-full flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-6">
+        <main className="min-w-0 max-w-full flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-6 admin-help-pad">
           <div className="mx-auto w-full max-w-5xl">
             {/* TOP BAR / BREADCRUMB & SAVE ACTIONS */}
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

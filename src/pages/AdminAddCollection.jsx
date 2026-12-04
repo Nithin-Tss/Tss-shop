@@ -960,7 +960,7 @@ export default function AdminAddCollection() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 mx-auto w-full max-w-275 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <main className="min-w-0 mx-auto w-full max-w-275 flex-1 px-4 py-6 sm:px-8 sm:py-8 admin-help-pad">
           {/* Top bar */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">

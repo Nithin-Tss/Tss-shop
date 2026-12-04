@@ -1245,7 +1245,7 @@ export default function AdminPlatform() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 max-w-full flex-1">
+        <main className="min-w-0 max-w-full flex-1 admin-help-pad">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
             <div className="flex items-center gap-2.5">
               <PageIcon name="platform" />

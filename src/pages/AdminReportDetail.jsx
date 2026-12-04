@@ -168,7 +168,7 @@ export default function AdminReportDetail() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 max-w-full flex-1">
+        <main className="min-w-0 max-w-full flex-1 admin-help-pad">
           <header className="border-b border-slate-200 bg-white">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">

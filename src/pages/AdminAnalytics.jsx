@@ -143,7 +143,7 @@ export default function AnalyticsPage() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         {!fullScreen && <AdminSidebar />}
 
-        <main className="min-w-0 max-w-full flex-1 lg:pb-16">
+        <main className="min-w-0 max-w-full flex-1 lg:pb-16 admin-help-pad">
           <header className="border-b border-slate-200 bg-white">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
               <div className="min-w-0">

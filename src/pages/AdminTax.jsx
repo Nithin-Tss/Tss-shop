@@ -99,7 +99,7 @@ export default function AdminTax() {
       <AdminHeader />
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
-        <main className="min-w-0 max-w-full flex-1">
+        <main className="min-w-0 max-w-full flex-1 admin-help-pad">
           <header className="flex items-center gap-2.5 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
             <PageIcon name="settings" />
             <h1 className="text-xl font-semibold">Taxes</h1>

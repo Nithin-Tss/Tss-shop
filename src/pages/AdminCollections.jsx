@@ -264,7 +264,7 @@ export default function AdminCollections() {
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="min-w-0 max-w-full flex-1 bg-slate-100 px-4 py-6 sm:px-6">
+        <main className="min-w-0 max-w-full flex-1 bg-slate-100 px-4 py-6 sm:px-6 admin-help-pad">
           {/* Top Heading Row */}
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2">
@@ -327,449 +327,442 @@ export default function AdminCollections() {
             </div>
 
             {/* TABLE: scrolls sideways on small screens */}
-            <div className="min-h-90 overflow-x-auto">
-              <table className="w-full min-w-180 border-collapse text-left text-[14px]">
-                <thead>
-                  {selectedIds.length > 0 ? (
-                    /* BULK ACTIONS TOOLBAR ROW */
-                    <tr className="border-b border-slate-200 bg-white">
-                      {/* Checkbox column */}
-                      <th className="w-12 px-4 py-2.5 text-center align-middle">
-                        <div className="flex items-center justify-center">
-                          <button
-                            type="button"
-                            onClick={handleMasterCheckboxClick}
-                            className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
-                            aria-label="Deselect all collections"
-                          >
-                            {isIndeterminate ? (
-                              <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-xs">
-                                <span className="h-0.5 w-2 rounded-full bg-white" />
-                              </span>
-                            ) : isAllSelected ? (
-                              <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-xs">
-                                <Check className="h-3 w-3" strokeWidth={2.5} />
-                              </span>
-                            ) : (
-                              <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-400" />
-                            )}
-                          </button>
-                        </div>
-                      </th>
-
-                      {/* Bulk actions spanning the remaining columns */}
-                      <th colSpan={4} className="px-2 py-2 font-normal">
-                        <div className="flex items-center justify-between gap-3">
-                          {/* Left: action buttons */}
-                          <div className="flex flex-wrap items-center gap-2">
-                            {/* Count with dropdown */}
-                            <div className="relative inline-block" ref={selectDropdownRef}>
-                              <button
-                                type="button"
-                                onClick={() => setIsSelectDropdownOpen((prev) => !prev)}
-                                className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
-                                aria-expanded={isSelectDropdownOpen}
-                              >
-                                <span>{selectedIds.length} selected</span>
-                                <ChevronDown
-                                  className={`h-3.5 w-3.5 text-slate-600 transition-transform duration-150 ${
-                                    isSelectDropdownOpen ? "rotate-180" : ""
-                                  }`}
-                                />
-                              </button>
-
-                              {isSelectDropdownOpen && (
-                                <div className="absolute left-0 top-full z-50 mt-1 min-w-52.5 rounded-xl border border-slate-200 bg-white p-1 text-left shadow-[0_4px_20px_rgba(24,24,27,0.12)]">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const pageIds = paginatedCollections.map((c) => c.id);
-                                      setSelectedIds((prev) =>
-                                        Array.from(new Set([...prev, ...pageIds]))
-                                      );
-                                      setIsSelectDropdownOpen(false);
-                                    }}
-                                    className="flex w-full items-center rounded-lg px-3 py-2 text-[13px] text-ink transition-colors hover:bg-slate-100"
-                                  >
-                                    Select page ({paginatedCollections.length})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedIds(filteredCollections.map((c) => c.id));
-                                      setIsSelectDropdownOpen(false);
-                                    }}
-                                    className="flex w-full items-center rounded-lg px-3 py-2 text-[13px] text-ink transition-colors hover:bg-slate-100"
-                                  >
-                                    Select all ({filteredCollections.length})
-                                  </button>
-                                  <div className="my-1 border-t border-slate-100" />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedIds([]);
-                                      setShowOnlySelected(false);
-                                      setIsSelectDropdownOpen(false);
-                                    }}
-                                    className="flex w-full items-center rounded-lg px-3 py-2 text-[13px] font-medium text-orange-700 transition-colors hover:bg-orange-50"
-                                  >
-                                    Deselect all
-                                  </button>
-                                </div>
+            {!loading && displayedCollections.length === 0 ? (
+              <div className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[22px] text-slate-400">
+                  ⊞
+                </div>
+                <h3 className="mb-1 text-[16px] font-semibold text-charcoal-navy">
+                  {error
+                    ? "Couldn't load collections"
+                    : showOnlySelected
+                      ? "No selected collections"
+                      : searchQuery
+                        ? "No matching collections"
+                        : "Manage your collections"}
+                </h3>
+                <p className="mb-6 text-[14px] leading-relaxed text-slate-500">
+                  {error
+                    ? error
+                    : showOnlySelected
+                      ? "You currently have no collections selected."
+                      : searchQuery
+                        ? `No collections matched "${searchQuery}". Try changing your search query.`
+                        : "Group your products into categories to make it easier for customers to find what they're looking for."}
+                </p>
+                {showOnlySelected ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowOnlySelected(false)}
+                    className={darkButton}
+                  >
+                    Show all collections
+                  </button>
+                ) : searchQuery ? (
+                  <button type="button" onClick={() => setSearchQuery("")} className={darkButton}>
+                    Clear search
+                  </button>
+                ) : canManage ? (
+                  <Link to="/admin/online-store/collections/new" className={darkButton}>
+                    Create collection
+                  </Link>
+                ) : null}
+              </div>
+            ) : (
+              <div className="min-h-90 overflow-x-auto">
+                <table className="w-full min-w-180 border-collapse text-left text-[14px]">
+                  <thead>
+                    {selectedIds.length > 0 ? (
+                      /* BULK ACTIONS TOOLBAR ROW */
+                      <tr className="border-b border-slate-200 bg-white">
+                        {/* Checkbox column */}
+                        <th className="w-12 px-4 py-2.5 text-center align-middle">
+                          <div className="flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={handleMasterCheckboxClick}
+                              className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+                              aria-label="Deselect all collections"
+                            >
+                              {isIndeterminate ? (
+                                <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-xs">
+                                  <span className="h-0.5 w-2 rounded-full bg-white" />
+                                </span>
+                              ) : isAllSelected ? (
+                                <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-xs">
+                                  <Check className="h-3 w-3" strokeWidth={2.5} />
+                                </span>
+                              ) : (
+                                <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-400" />
                               )}
-                            </div>
-
-                            {/* Bulk edit button */}
-                            <button
-                              type="button"
-                              onClick={() => handleBulkAction("Bulk edit")}
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
-                            >
-                              Bulk edit
                             </button>
+                          </div>
+                        </th>
 
-                            {/* Include in sales channels button */}
-                            <button
-                              type="button"
-                              onClick={() => handleBulkAction("Include in sales channels")}
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
-                            >
-                              Include in sales channels
-                            </button>
-
-                            {/* Exclude from sales channels button */}
-                            <button
-                              type="button"
-                              onClick={() => handleBulkAction("Exclude from sales channels")}
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
-                            >
-                              Exclude from sales channels
-                            </button>
-
-                            {/* Three-dot menu button & popover */}
-                            <div className="relative inline-block" ref={moreMenuRef}>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setIsMoreMenuOpen((prev) => !prev);
-                                }}
-                                className={`inline-flex h-8 w-8.5 items-center justify-center rounded-lg border border-slate-300 bg-white text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
-                                  isMoreMenuOpen ? "bg-slate-100 border-slate-400" : ""
-                                }`}
-                                aria-label="More bulk actions"
-                                aria-expanded={isMoreMenuOpen}
-                              >
-                                <MoreHorizontal className="h-4 w-4 text-slate-600" />
-                              </button>
-
-                              {/* Popover Dropdown */}
-                              {isMoreMenuOpen && (
-                                <div
-                                  className="absolute left-1/2 top-full z-50 mt-1.5 -translate-x-1/2 min-w-42.5 rounded-xl border border-slate-200 bg-white p-1 text-left shadow-[0_4px_20px_rgba(24,24,27,0.12)] animate-in fade-in zoom-in-95 duration-100"
-                                  onClick={(e) => e.stopPropagation()}
+                        {/* Bulk actions spanning the remaining columns */}
+                        <th colSpan={4} className="px-2 py-2 font-normal">
+                          <div className="flex items-center justify-between gap-3">
+                            {/* Left: action buttons */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              {/* Count with dropdown */}
+                              <div className="relative inline-block" ref={selectDropdownRef}>
+                                <button
+                                  type="button"
+                                  onClick={() => setIsSelectDropdownOpen((prev) => !prev)}
+                                  className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+                                  aria-expanded={isSelectDropdownOpen}
                                 >
-                                  <button
-                                    type="button"
-                                    disabled={isDeleting || !canDelete}
-                                    onClick={() => {
-                                      setIsMoreMenuOpen(false);
-                                      handleDeleteSelected();
-                                    }}
-                                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-[13px] font-medium text-orange-700 transition-colors hover:bg-orange-50 disabled:opacity-50"
-                                  >
-                                    <span>{isDeleting ? "Deleting..." : "Delete collections"}</span>
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Right: Show all selected toggle switch */}
-                          <div className="flex items-center gap-2 pr-2">
-                            <button
-                              type="button"
-                              role="switch"
-                              aria-checked={showOnlySelected}
-                              onClick={() => setShowOnlySelected((prev) => !prev)}
-                              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
-                                showOnlySelected ? "bg-charcoal-navy" : "bg-slate-300"
-                              }`}
-                            >
-                              <span
-                                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                                  showOnlySelected ? "translate-x-4" : "translate-x-0"
-                                }`}
-                              />
-                            </button>
-                            <span
-                              onClick={() => setShowOnlySelected((prev) => !prev)}
-                              className="cursor-pointer select-none text-[13px] font-medium text-slate-700"
-                            >
-                              Show all selected
-                            </span>
-                          </div>
-                        </div>
-                      </th>
-                    </tr>
-                  ) : (
-                    /* REGULAR COLUMN HEADERS */
-                    <tr className="border-b border-slate-200 bg-slate-50">
-                      <th className="w-12 px-4 py-2.5 text-center align-middle">
-                        <div className="flex items-center justify-center">
-                          <button
-                            type="button"
-                            onClick={handleMasterCheckboxClick}
-                            disabled={loading || paginatedCollections.length === 0}
-                            className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 disabled:opacity-40"
-                            aria-label="Select all collections"
-                          >
-                            <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-400" />
-                          </button>
-                        </div>
-                      </th>
-                      <th className={headCell}>Title</th>
-                      <th className={headCell}>Products</th>
-                      <th className={headCell}>Conditions</th>
-                      <th className={`${headCell} text-right`}>Sales channels</th>
-                    </tr>
-                  )}
-                </thead>
-
-                <tbody className="divide-y divide-slate-100">
-                  {/* LOADING SKELETON */}
-                  {loading && (
-                    <>
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <tr key={i} className="h-14 animate-pulse">
-                          <td className={`${cell} text-center`}>
-                            <div className="mx-auto h-4 w-4 rounded bg-slate-100" />
-                          </td>
-                          <td className={cell}>
-                            <div className="flex items-center gap-3">
-                              <div className="h-9 w-9 rounded-lg bg-slate-100" />
-                              <div className="h-3.5 w-40 rounded bg-slate-100" />
-                            </div>
-                          </td>
-                          <td className={cell}>
-                            <div className="h-3.5 w-10 rounded bg-slate-100" />
-                          </td>
-                          <td className={cell}>
-                            <div className="h-3.5 w-48 rounded bg-slate-100" />
-                          </td>
-                          <td className={`${cell} text-right`}>
-                            <div className="ml-auto h-3.5 w-8 rounded bg-slate-100" />
-                          </td>
-                        </tr>
-                      ))}
-                    </>
-                  )}
-
-                  {/* EMPTY STATE */}
-                  {!loading && displayedCollections.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-16 text-center">
-                        <div className="mx-auto flex max-w-md flex-col items-center">
-                          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[22px] text-slate-400">
-                            ⊞
-                          </div>
-                          <h3 className="mb-1 text-[16px] font-semibold text-charcoal-navy">
-                            {error
-                              ? "Couldn't load collections"
-                              : showOnlySelected
-                                ? "No selected collections"
-                                : searchQuery
-                                  ? "No matching collections"
-                                  : "Manage your collections"}
-                          </h3>
-                          <p className="mb-6 text-[14px] leading-relaxed text-slate-500">
-                            {error
-                              ? error
-                              : showOnlySelected
-                                ? "You currently have no collections selected."
-                                : searchQuery
-                                  ? `No collections matched "${searchQuery}". Try changing your search query.`
-                                  : "Group your products into categories to make it easier for customers to find what they're looking for."}
-                          </p>
-                          {showOnlySelected ? (
-                            <button
-                              type="button"
-                              onClick={() => setShowOnlySelected(false)}
-                              className={darkButton}
-                            >
-                              Show all collections
-                            </button>
-                          ) : searchQuery ? (
-                            <button
-                              type="button"
-                              onClick={() => setSearchQuery("")}
-                              className={darkButton}
-                            >
-                              Clear search
-                            </button>
-                          ) : canManage ? (
-                            <Link to="/admin/online-store/collections/new" className={darkButton}>
-                              Create collection
-                            </Link>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-
-                  {/* DYNAMIC DATA ROWS */}
-                  {!loading &&
-                    paginatedCollections.map((col) => {
-                      const isSelected = selectedIds.includes(col.id);
-                      return (
-                        <tr
-                          key={col.id}
-                          onClick={(e) => openCollection(e, col.id)}
-                          className={`h-14 cursor-pointer transition-colors hover:bg-slate-50 ${
-                            isSelected ? "bg-slate-50" : ""
-                          }`}
-                        >
-                          {/* Checkbox */}
-                          <td className={`${cell} w-12 text-center`}>
-                            <div className="flex items-center justify-center">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleToggleRow(col.id);
-                                }}
-                                className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
-                                aria-label={`Select ${col.name}`}
-                              >
-                                {isSelected ? (
-                                  <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-xs">
-                                    <Check className="h-3 w-3" strokeWidth={2.5} />
-                                  </span>
-                                ) : (
-                                  <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-400" />
-                                )}
-                              </button>
-                            </div>
-                          </td>
-
-                          {/* Title with collection image */}
-                          <td className={cell}>
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
-                                {col.image_url ? (
-                                  <img
-                                    src={col.image_url}
-                                    alt=""
-                                    className="h-full w-full object-cover"
-                                    loading="lazy"
+                                  <span>{selectedIds.length} selected</span>
+                                  <ChevronDown
+                                    className={`h-3.5 w-3.5 text-slate-600 transition-transform duration-150 ${
+                                      isSelectDropdownOpen ? "rotate-180" : ""
+                                    }`}
                                   />
-                                ) : (
-                                  <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                                </button>
+
+                                {isSelectDropdownOpen && (
+                                  <div className="absolute left-0 top-full z-50 mt-1 min-w-52.5 rounded-xl border border-slate-200 bg-white p-1 text-left shadow-[0_4px_20px_rgba(24,24,27,0.12)]">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const pageIds = paginatedCollections.map((c) => c.id);
+                                        setSelectedIds((prev) =>
+                                          Array.from(new Set([...prev, ...pageIds]))
+                                        );
+                                        setIsSelectDropdownOpen(false);
+                                      }}
+                                      className="flex w-full items-center rounded-lg px-3 py-2 text-[13px] text-ink transition-colors hover:bg-slate-100"
+                                    >
+                                      Select page ({paginatedCollections.length})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedIds(filteredCollections.map((c) => c.id));
+                                        setIsSelectDropdownOpen(false);
+                                      }}
+                                      className="flex w-full items-center rounded-lg px-3 py-2 text-[13px] text-ink transition-colors hover:bg-slate-100"
+                                    >
+                                      Select all ({filteredCollections.length})
+                                    </button>
+                                    <div className="my-1 border-t border-slate-100" />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedIds([]);
+                                        setShowOnlySelected(false);
+                                        setIsSelectDropdownOpen(false);
+                                      }}
+                                      className="flex w-full items-center rounded-lg px-3 py-2 text-[13px] font-medium text-orange-700 transition-colors hover:bg-orange-50"
+                                    >
+                                      Deselect all
+                                    </button>
+                                  </div>
                                 )}
                               </div>
-                              <Link
-                                to={`/admin/online-store/collections/${col.id}`}
-                                className="truncate font-medium text-charcoal-navy hover:underline"
-                              >
-                                {col.name}
-                              </Link>
-                              {col.handle && (
-                                <span className="shrink-0 truncate text-[12px] text-slate-500">
-                                  /{col.handle}
-                                </span>
-                              )}
-                              {col.status === "draft" && (
-                                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] text-slate-600">
-                                  Draft
-                                </span>
-                              )}
-                            </div>
-                          </td>
 
-                          {/* Products count */}
-                          <td className={`${cell} tabular-nums text-slate-700`}>
-                            {typeof col.products_count === "number"
-                              ? col.products_count.toLocaleString()
-                              : 0}
-                          </td>
-
-                          {/* Conditions */}
-                          <td className={`${cell} max-w-xs truncate text-slate-500`}>
-                            {col.type === "automated" && col.rules?.length
-                              ? col.rules
-                                  .map(
-                                    (r) =>
-                                      `${r.field.replace(/_/g, " ")} ${r.operator.replace(/_/g, " ")} ${r.value}`
-                                  )
-                                  .join(col.match === "any" ? " or " : " and ")
-                              : "—"}
-                          </td>
-
-                          {/* Sales channels */}
-                          <td className={`${cell} relative text-right`} data-no-row-click>
-                            <div className="relative inline-block">
+                              {/* Bulk edit button */}
                               <button
                                 type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setOpenChannelDropdownId((prev) =>
-                                    prev === col.id ? null : col.id
-                                  );
-                                }}
-                                aria-expanded={openChannelDropdownId === col.id}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 tabular-nums text-slate-700 transition-colors hover:bg-slate-100 hover:text-orange-600"
-                                title="View sales channels"
+                                onClick={() => handleBulkAction("Bulk edit")}
+                                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
                               >
-                                <span>
-                                  {col.sales_channels_count ??
-                                    (col.sales_channels ? col.sales_channels.length : 0)}
-                                </span>
-                                <ChevronDown
-                                  className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 ${
-                                    openChannelDropdownId === col.id ? "rotate-180" : ""
-                                  }`}
-                                  aria-hidden="true"
-                                />
+                                Bulk edit
                               </button>
 
-                              {/* Dropdown Popover */}
-                              {openChannelDropdownId === col.id && (
-                                <div
-                                  ref={channelDropdownRef}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className={`absolute right-0 z-40 min-w-52.5 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-lg ${
-                                    paginatedCollections.indexOf(col) >=
-                                      paginatedCollections.length - 2 &&
-                                    paginatedCollections.length > 2
-                                      ? "bottom-full mb-2"
-                                      : "top-full mt-2"
+                              {/* Include in sales channels button */}
+                              <button
+                                type="button"
+                                onClick={() => handleBulkAction("Include in sales channels")}
+                                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+                              >
+                                Include in sales channels
+                              </button>
+
+                              {/* Exclude from sales channels button */}
+                              <button
+                                type="button"
+                                onClick={() => handleBulkAction("Exclude from sales channels")}
+                                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+                              >
+                                Exclude from sales channels
+                              </button>
+
+                              {/* Three-dot menu button & popover */}
+                              <div className="relative inline-block" ref={moreMenuRef}>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsMoreMenuOpen((prev) => !prev);
+                                  }}
+                                  className={`inline-flex h-8 w-8.5 items-center justify-center rounded-lg border border-slate-300 bg-white text-ink shadow-xs transition-colors hover:bg-slate-100 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
+                                    isMoreMenuOpen ? "bg-slate-100 border-slate-400" : ""
                                   }`}
+                                  aria-label="More bulk actions"
+                                  aria-expanded={isMoreMenuOpen}
                                 >
-                                  {col.sales_channels && col.sales_channels.length > 0 ? (
-                                    col.sales_channels.map((channel, idx) => (
-                                      <div
-                                        key={channel.id || idx}
-                                        className="flex items-center gap-2 rounded-md px-3 py-2 text-[14px] text-charcoal-navy hover:bg-slate-50"
-                                      >
-                                        {renderChannelIcon(channel)}
-                                        <span className="whitespace-nowrap">{channel.name}</span>
-                                      </div>
-                                    ))
+                                  <MoreHorizontal className="h-4 w-4 text-slate-600" />
+                                </button>
+
+                                {/* Popover Dropdown */}
+                                {isMoreMenuOpen && (
+                                  <div
+                                    className="absolute left-1/2 top-full z-50 mt-1.5 -translate-x-1/2 min-w-42.5 rounded-xl border border-slate-200 bg-white p-1 text-left shadow-[0_4px_20px_rgba(24,24,27,0.12)] animate-in fade-in zoom-in-95 duration-100"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <button
+                                      type="button"
+                                      disabled={isDeleting || !canDelete}
+                                      onClick={() => {
+                                        setIsMoreMenuOpen(false);
+                                        handleDeleteSelected();
+                                      }}
+                                      className="flex w-full items-center rounded-lg px-3 py-2 text-left text-[13px] font-medium text-orange-700 transition-colors hover:bg-orange-50 disabled:opacity-50"
+                                    >
+                                      <span>
+                                        {isDeleting ? "Deleting..." : "Delete collections"}
+                                      </span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Right: Show all selected toggle switch */}
+                            <div className="flex items-center gap-2 pr-2">
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={showOnlySelected}
+                                onClick={() => setShowOnlySelected((prev) => !prev)}
+                                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
+                                  showOnlySelected ? "bg-charcoal-navy" : "bg-slate-300"
+                                }`}
+                              >
+                                <span
+                                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                                    showOnlySelected ? "translate-x-4" : "translate-x-0"
+                                  }`}
+                                />
+                              </button>
+                              <span
+                                onClick={() => setShowOnlySelected((prev) => !prev)}
+                                className="cursor-pointer select-none text-[13px] font-medium text-slate-700"
+                              >
+                                Show all selected
+                              </span>
+                            </div>
+                          </div>
+                        </th>
+                      </tr>
+                    ) : (
+                      /* REGULAR COLUMN HEADERS */
+                      <tr className="border-b border-slate-200 bg-slate-50">
+                        <th className="w-12 px-4 py-2.5 text-center align-middle">
+                          <div className="flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={handleMasterCheckboxClick}
+                              disabled={loading || paginatedCollections.length === 0}
+                              className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 disabled:opacity-40"
+                              aria-label="Select all collections"
+                            >
+                              <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-400" />
+                            </button>
+                          </div>
+                        </th>
+                        <th className={headCell}>Title</th>
+                        <th className={headCell}>Products</th>
+                        <th className={headCell}>Conditions</th>
+                        <th className={`${headCell} text-right`}>Sales channels</th>
+                      </tr>
+                    )}
+                  </thead>
+
+                  <tbody className="divide-y divide-slate-100">
+                    {/* LOADING SKELETON */}
+                    {loading && (
+                      <>
+                        {[1, 2, 3, 4, 5].map((i) => (
+                          <tr key={i} className="h-14 animate-pulse">
+                            <td className={`${cell} text-center`}>
+                              <div className="mx-auto h-4 w-4 rounded bg-slate-100" />
+                            </td>
+                            <td className={cell}>
+                              <div className="flex items-center gap-3">
+                                <div className="h-9 w-9 rounded-lg bg-slate-100" />
+                                <div className="h-3.5 w-40 rounded bg-slate-100" />
+                              </div>
+                            </td>
+                            <td className={cell}>
+                              <div className="h-3.5 w-10 rounded bg-slate-100" />
+                            </td>
+                            <td className={cell}>
+                              <div className="h-3.5 w-48 rounded bg-slate-100" />
+                            </td>
+                            <td className={`${cell} text-right`}>
+                              <div className="ml-auto h-3.5 w-8 rounded bg-slate-100" />
+                            </td>
+                          </tr>
+                        ))}
+                      </>
+                    )}
+
+                    {/* DYNAMIC DATA ROWS */}
+                    {!loading &&
+                      paginatedCollections.map((col) => {
+                        const isSelected = selectedIds.includes(col.id);
+                        return (
+                          <tr
+                            key={col.id}
+                            onClick={(e) => openCollection(e, col.id)}
+                            className={`h-14 cursor-pointer transition-colors hover:bg-slate-50 ${
+                              isSelected ? "bg-slate-50" : ""
+                            }`}
+                          >
+                            {/* Checkbox */}
+                            <td className={`${cell} w-12 text-center`}>
+                              <div className="flex items-center justify-center">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleToggleRow(col.id);
+                                  }}
+                                  className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+                                  aria-label={`Select ${col.name}`}
+                                >
+                                  {isSelected ? (
+                                    <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-xs">
+                                      <Check className="h-3 w-3" strokeWidth={2.5} />
+                                    </span>
                                   ) : (
-                                    <div className="px-3 py-2 text-[12px] text-slate-500">
-                                      No sales channels assigned
-                                    </div>
+                                    <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-400" />
+                                  )}
+                                </button>
+                              </div>
+                            </td>
+
+                            {/* Title with collection image */}
+                            <td className={cell}>
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                                  {col.image_url ? (
+                                    <img
+                                      src={col.image_url}
+                                      alt=""
+                                      className="h-full w-full object-cover"
+                                      loading="lazy"
+                                    />
+                                  ) : (
+                                    <ImageIcon className="h-4 w-4" aria-hidden="true" />
                                   )}
                                 </div>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
+                                <Link
+                                  to={`/admin/online-store/collections/${col.id}`}
+                                  className="truncate font-medium text-charcoal-navy hover:underline"
+                                >
+                                  {col.name}
+                                </Link>
+                                {col.handle && (
+                                  <span className="shrink-0 truncate text-[12px] text-slate-500">
+                                    /{col.handle}
+                                  </span>
+                                )}
+                                {col.status === "draft" && (
+                                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] text-slate-600">
+                                    Draft
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Products count */}
+                            <td className={`${cell} tabular-nums text-slate-700`}>
+                              {typeof col.products_count === "number"
+                                ? col.products_count.toLocaleString()
+                                : 0}
+                            </td>
+
+                            {/* Conditions */}
+                            <td className={`${cell} max-w-xs truncate text-slate-500`}>
+                              {col.type === "automated" && col.rules?.length
+                                ? col.rules
+                                    .map(
+                                      (r) =>
+                                        `${r.field.replace(/_/g, " ")} ${r.operator.replace(/_/g, " ")} ${r.value}`
+                                    )
+                                    .join(col.match === "any" ? " or " : " and ")
+                                : "—"}
+                            </td>
+
+                            {/* Sales channels */}
+                            <td className={`${cell} relative text-right`} data-no-row-click>
+                              <div className="relative inline-block">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenChannelDropdownId((prev) =>
+                                      prev === col.id ? null : col.id
+                                    );
+                                  }}
+                                  aria-expanded={openChannelDropdownId === col.id}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 tabular-nums text-slate-700 transition-colors hover:bg-slate-100 hover:text-orange-600"
+                                  title="View sales channels"
+                                >
+                                  <span>
+                                    {col.sales_channels_count ??
+                                      (col.sales_channels ? col.sales_channels.length : 0)}
+                                  </span>
+                                  <ChevronDown
+                                    className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 ${
+                                      openChannelDropdownId === col.id ? "rotate-180" : ""
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                </button>
+
+                                {/* Dropdown Popover */}
+                                {openChannelDropdownId === col.id && (
+                                  <div
+                                    ref={channelDropdownRef}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className={`absolute right-0 z-40 min-w-52.5 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-lg ${
+                                      paginatedCollections.indexOf(col) >=
+                                        paginatedCollections.length - 2 &&
+                                      paginatedCollections.length > 2
+                                        ? "bottom-full mb-2"
+                                        : "top-full mt-2"
+                                    }`}
+                                  >
+                                    {col.sales_channels && col.sales_channels.length > 0 ? (
+                                      col.sales_channels.map((channel, idx) => (
+                                        <div
+                                          key={channel.id || idx}
+                                          className="flex items-center gap-2 rounded-md px-3 py-2 text-[14px] text-charcoal-navy hover:bg-slate-50"
+                                        >
+                                          {renderChannelIcon(channel)}
+                                          <span className="whitespace-nowrap">{channel.name}</span>
+                                        </div>
+                                      ))
+                                    ) : (
+                                      <div className="px-3 py-2 text-[12px] text-slate-500">
+                                        No sales channels assigned
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {/* TABLE PAGINATION FOOTER */}
             <div className="flex items-center justify-between gap-4 rounded-b-xl border-t border-slate-200 px-4 py-3 text-[12px] text-slate-500">

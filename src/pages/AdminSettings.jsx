@@ -1367,7 +1367,7 @@ export default function AdminSettings() {
             RIGHT CONTENT
             ================================================= */}
 
-            <main className="min-w-0 flex-1 min-h-0 lg:h-full lg:overflow-y-auto lg:pb-8">
+            <main className="min-w-0 flex-1 min-h-0 lg:h-full lg:overflow-y-auto lg:pb-8 admin-help-pad">
               {/* PAGE HEADER */}
 
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

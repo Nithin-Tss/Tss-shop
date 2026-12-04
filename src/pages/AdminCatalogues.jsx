@@ -212,7 +212,7 @@ export default function CataloguesPage() {
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="min-w-0 max-w-full flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-5">
+        <main className="min-w-0 max-w-full flex flex-1 flex-col bg-slate-100 px-4 sm:px-6 lg:px-8 py-5 admin-help-pad">
           {/* HEADER ROW: Match reference design */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="flex items-center gap-2 text-[20px] font-bold text-ink tracking-tight">

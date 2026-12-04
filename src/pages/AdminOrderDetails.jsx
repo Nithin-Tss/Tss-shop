@@ -558,7 +558,7 @@ export default function AdminOrderDetails() {
         <AdminHeader />
         <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
-          <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full">
+          <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full admin-help-pad">
             <div className="animate-pulse space-y-6">
               <div className="h-6 w-32 bg-slate-200 rounded" />
               <div className="h-10 w-64 bg-slate-200 rounded" />
@@ -588,7 +588,7 @@ export default function AdminOrderDetails() {
         <AdminHeader />
         <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
-          <main className="min-w-0 flex-1 px-4 sm:px-8 py-16 flex flex-col items-center justify-center">
+          <main className="min-w-0 flex-1 px-4 sm:px-8 py-16 flex flex-col items-center justify-center admin-help-pad">
             <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center max-w-md shadow-sm">
               <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-xl mx-auto mb-4">
                 !
@@ -618,7 +618,7 @@ export default function AdminOrderDetails() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full admin-help-pad">
           {/* TOAST / ACTION ALERTS */}
           {actionMsg && (
             <div className="mb-4 p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 flex items-center justify-between shadow-xs">

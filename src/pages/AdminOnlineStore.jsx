@@ -389,7 +389,7 @@ export default function OnlineStorePage() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="flex min-w-0 max-w-full flex-1 flex-col bg-brand-cream-100">
+        <main className="flex min-w-0 max-w-full flex-1 flex-col bg-brand-cream-100 admin-help-pad">
           <div className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col px-4 pb-16 pt-5">
             <div className="flex items-center justify-between gap-3">
               <button

@@ -41,7 +41,7 @@ export default function AdminLiveView() {
       <AdminHeader />
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
-        <main className="min-w-0 max-w-full flex-1">
+        <main className="min-w-0 max-w-full flex-1 admin-help-pad">
           <header className="border-b border-slate-200 bg-white">
             <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
               <h1 className="flex items-center gap-2.5 text-xl font-semibold text-charcoal-navy">

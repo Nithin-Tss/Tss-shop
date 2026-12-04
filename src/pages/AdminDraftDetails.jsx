@@ -110,7 +110,7 @@ export default function AdminDraftDetails() {
         <AdminHeader />
         <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
-          <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full">
+          <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full admin-help-pad">
             <div className="animate-pulse space-y-4">
               <div className="h-6 w-48 bg-slate-200 rounded" />
               <div className="h-40 bg-white border border-slate-200 rounded-2xl" />
@@ -130,7 +130,7 @@ export default function AdminDraftDetails() {
         <AdminHeader />
         <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
           <AdminSidebar />
-          <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full">
+          <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full admin-help-pad">
             <Link
               to="/admin/online-store/orders/drafts"
               className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-orange-600 mb-4"
@@ -157,7 +157,7 @@ export default function AdminDraftDetails() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-5xl mx-auto w-full admin-help-pad">
           {/* Breadcrumb / Title bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2 text-slate-700">

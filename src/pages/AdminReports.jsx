@@ -202,7 +202,7 @@ export default function AdminReports() {
         <AdminSidebar />
 
         {/* MAIN REPORTS CONTENT */}
-        <main className="min-w-0 max-w-full flex-1 px-4 py-6 sm:px-8 lg:pb-24">
+        <main className="min-w-0 max-w-full flex-1 px-4 py-6 sm:px-8 lg:pb-24 admin-help-pad">
           {/* TOP PAGE HEADING ROW */}
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
@@ -399,154 +399,147 @@ export default function AdminReports() {
             </div>
 
             {/* TABLE: RESPONSIVE */}
-            <div className="overflow-x-auto min-h-[300px]">
-              <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50">
-                    <th
-                      className={`${headCell} cursor-pointer hover:text-ink`}
-                      onClick={() => handleToggleSort("name")}
-                    >
-                      <span className="inline-flex items-center gap-1">
-                        Name
-                        {sortField === "name" &&
-                          (sortOrder === "asc" ? (
-                            <Icon name="arrow-up" className="h-3 w-3" />
-                          ) : (
-                            <Icon name="arrow-down" className="h-3 w-3" />
-                          ))}
-                      </span>
-                    </th>
-                    <th className={headCell}>Category</th>
-                    <th
-                      className={`${headCell} cursor-pointer hover:text-ink`}
-                      onClick={() => handleToggleSort("last_viewed")}
-                    >
-                      <span className="inline-flex items-center gap-1">
-                        Last viewed
-                        <ArrowUpDown className="h-3 w-3 text-slate-400" strokeWidth={1.8} />
-                      </span>
-                    </th>
-                    <th className={headCell}>Created by</th>
-                  </tr>
-                </thead>
+            {!loading && paginatedReports.length === 0 ? (
+              <div className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[22px] text-slate-400">
+                  <FileText className="h-7 w-7 text-slate-400" strokeWidth={1.5} />
+                </div>
+                <h3 className="mb-1 text-[16px] font-semibold text-ink">
+                  {searchQuery || selectedCategory !== "all" || selectedCreator !== "all"
+                    ? "No matching reports"
+                    : "No reports found"}
+                </h3>
+                <p className="mb-6 text-[14px] leading-relaxed text-slate-500">
+                  {searchQuery || selectedCategory !== "all" || selectedCreator !== "all"
+                    ? "No reports match your selected filters. Try clearing or modifying your search."
+                    : "Reports will appear here when data is available."}
+                </p>
+                {(searchQuery || selectedCategory !== "all" || selectedCreator !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory("all");
+                      setSelectedCreator("all");
+                    }}
+                    className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-4 py-2 text-[13px] font-medium text-white hover:bg-orange-600/90"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto min-h-[300px]">
+                <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50">
+                      <th
+                        className={`${headCell} cursor-pointer hover:text-ink`}
+                        onClick={() => handleToggleSort("name")}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          Name
+                          {sortField === "name" &&
+                            (sortOrder === "asc" ? (
+                              <Icon name="arrow-up" className="h-3 w-3" />
+                            ) : (
+                              <Icon name="arrow-down" className="h-3 w-3" />
+                            ))}
+                        </span>
+                      </th>
+                      <th className={headCell}>Category</th>
+                      <th
+                        className={`${headCell} cursor-pointer hover:text-ink`}
+                        onClick={() => handleToggleSort("last_viewed")}
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          Last viewed
+                          <ArrowUpDown className="h-3 w-3 text-slate-400" strokeWidth={1.8} />
+                        </span>
+                      </th>
+                      <th className={headCell}>Created by</th>
+                    </tr>
+                  </thead>
 
-                <tbody className="divide-y divide-slate-100">
-                  {/* LOADING SKELETON */}
-                  {loading && (
-                    <>
-                      {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <tr key={i} className="h-12 animate-pulse">
-                          <td className="px-4 py-3">
-                            <div className="h-4 w-48 rounded bg-slate-100" />
+                  <tbody className="divide-y divide-slate-100">
+                    {/* LOADING SKELETON */}
+                    {loading && (
+                      <>
+                        {[1, 2, 3, 4, 5, 6].map((i) => (
+                          <tr key={i} className="h-12 animate-pulse">
+                            <td className="px-4 py-3">
+                              <div className="h-4 w-48 rounded bg-slate-100" />
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="h-5 w-20 rounded-full bg-slate-100" />
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="h-4 w-24 rounded bg-slate-100" />
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <div className="h-4 w-4 rounded bg-slate-100" />
+                                <div className="h-4 w-16 rounded bg-slate-100" />
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </>
+                    )}
+
+                    {/* DYNAMIC REPORT ROWS */}
+                    {!loading &&
+                      paginatedReports.map((report, idx) => (
+                        <tr
+                          key={report.id || idx}
+                          onClick={() => navigate(`/admin/online-store/reports/${report.id}`)}
+                          className="h-12 transition-colors hover:bg-slate-50 cursor-pointer"
+                        >
+                          {/* Name */}
+                          <td className="px-4 py-3 font-medium text-ink hover:underline">
+                            <div className="flex items-center gap-1.5">
+                              <Link
+                                to={`/admin/online-store/reports/${report.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {report.name}
+                              </Link>
+                              {report.description && (
+                                <span
+                                  title={report.description}
+                                  className="text-[12px] text-slate-400 hover:text-slate-600"
+                                >
+                                  ⓘ
+                                </span>
+                              )}
+                            </div>
                           </td>
+
+                          {/* Category */}
                           <td className="px-4 py-3">
-                            <div className="h-5 w-20 rounded-full bg-slate-100" />
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[12px] font-medium text-slate-600">
+                              {report.category || "General"}
+                            </span>
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="h-4 w-24 rounded bg-slate-100" />
+
+                          {/* Last viewed */}
+                          <td className="px-4 py-3 text-[13px] text-slate-500">
+                            {report.last_viewed || "—"}
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <div className="h-4 w-4 rounded bg-slate-100" />
-                              <div className="h-4 w-16 rounded bg-slate-100" />
+
+                          {/* Created by */}
+                          <td className="px-4 py-3 text-[13px] text-ink">
+                            <div className="flex items-center gap-1.5">
+                              <ShopifyBagIcon />
+                              <span>{report.created_by || "System"}</span>
                             </div>
                           </td>
                         </tr>
                       ))}
-                    </>
-                  )}
-
-                  {/* EMPTY STATE */}
-                  {!loading && paginatedReports.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-16 text-center">
-                        <div className="mx-auto flex max-w-md flex-col items-center">
-                          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[22px] text-slate-400">
-                            <FileText className="h-7 w-7 text-slate-400" strokeWidth={1.5} />
-                          </div>
-                          <h3 className="mb-1 text-[16px] font-semibold text-ink">
-                            {searchQuery || selectedCategory !== "all" || selectedCreator !== "all"
-                              ? "No matching reports"
-                              : "No reports found"}
-                          </h3>
-                          <p className="mb-6 text-[14px] leading-relaxed text-slate-500">
-                            {searchQuery || selectedCategory !== "all" || selectedCreator !== "all"
-                              ? "No reports match your selected filters. Try clearing or modifying your search."
-                              : "Reports will appear here when data is available."}
-                          </p>
-                          {(searchQuery ||
-                            selectedCategory !== "all" ||
-                            selectedCreator !== "all") && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSearchQuery("");
-                                setSelectedCategory("all");
-                                setSelectedCreator("all");
-                              }}
-                              className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-4 py-2 text-[13px] font-medium text-white hover:bg-orange-600/90"
-                            >
-                              Clear filters
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-
-                  {/* DYNAMIC REPORT ROWS */}
-                  {!loading &&
-                    paginatedReports.map((report, idx) => (
-                      <tr
-                        key={report.id || idx}
-                        onClick={() => navigate(`/admin/online-store/reports/${report.id}`)}
-                        className="h-12 transition-colors hover:bg-slate-50 cursor-pointer"
-                      >
-                        {/* Name */}
-                        <td className="px-4 py-3 font-medium text-ink hover:underline">
-                          <div className="flex items-center gap-1.5">
-                            <Link
-                              to={`/admin/online-store/reports/${report.id}`}
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {report.name}
-                            </Link>
-                            {report.description && (
-                              <span
-                                title={report.description}
-                                className="text-[12px] text-slate-400 hover:text-slate-600"
-                              >
-                                ⓘ
-                              </span>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* Category */}
-                        <td className="px-4 py-3">
-                          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[12px] font-medium text-slate-600">
-                            {report.category || "General"}
-                          </span>
-                        </td>
-
-                        {/* Last viewed */}
-                        <td className="px-4 py-3 text-[13px] text-slate-500">
-                          {report.last_viewed || "—"}
-                        </td>
-
-                        {/* Created by */}
-                        <td className="px-4 py-3 text-[13px] text-ink">
-                          <div className="flex items-center gap-1.5">
-                            <ShopifyBagIcon />
-                            <span>{report.created_by || "System"}</span>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {/* TABLE PAGINATION FOOTER */}
             <div className="flex items-center justify-between gap-4 rounded-b-xl border-t border-slate-200 px-4 py-3 text-[12px] text-slate-500">

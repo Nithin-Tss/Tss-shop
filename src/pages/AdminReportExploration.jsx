@@ -774,7 +774,7 @@ export default function AdminReportExploration() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 max-w-full flex-1 p-4 sm:p-6 lg:p-7">
+        <main className="min-w-0 max-w-full flex-1 p-4 sm:p-6 lg:p-7 admin-help-pad">
           {/* TOP TOOLBAR */}
           <div className="mb-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

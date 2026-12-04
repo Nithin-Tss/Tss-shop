@@ -261,7 +261,7 @@ export default function InventoryPage() {
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full">
+        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full admin-help-pad">
           {/* TITLE & ACTIONS */}
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="flex items-center gap-2.5 text-[20px] sm:text-[22px] font-bold text-charcoal-navy">
@@ -399,94 +399,90 @@ export default function InventoryPage() {
             )}
 
             {/* INVENTORY TABLE STRUCTURE */}
-            <div className="overflow-x-auto min-h-75 pb-16">
-              <table className="w-full border-collapse text-left text-sm text-charcoal-navy">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-white text-xs font-medium text-ink whitespace-nowrap select-none">
-                    <th className="py-3 pl-4 pr-2 w-10">
-                      <input
-                        type="checkbox"
-                        checked={allOnPageSelected}
-                        onChange={toggleSelectAll}
-                        aria-label="Select all products on page"
-                        className="h-4 w-4 rounded border-slate-300 accent-orange-600 cursor-pointer"
-                      />
-                    </th>
-                    <th className="py-3 px-3 min-w-70">Product</th>
-                    <th className="py-3 px-3 min-w-50">SKU</th>
-                    <th className="py-3 px-3 text-right min-w-25">
-                      <span
-                        className="border-b border-dotted border-slate-400 cursor-help"
-                        title="Unavailable inventory"
-                      >
-                        Unavailable
-                      </span>
-                    </th>
-                    <th className="py-3 px-3 text-right min-w-25">
-                      <span
-                        className="border-b border-dotted border-slate-400 cursor-help"
-                        title="Committed to open orders"
-                      >
-                        Committed
-                      </span>
-                    </th>
-                    <th className="py-3 px-3 text-right min-w-25">
-                      <span
-                        className="border-b border-dotted border-slate-400 cursor-help"
-                        title="Available to sell"
-                      >
-                        Available
-                      </span>
-                    </th>
-                    <th className="py-3 px-3 text-right min-w-27.5">
-                      <span
-                        className="border-b border-dotted border-slate-400 cursor-help"
-                        title="Total on hand: Available + Committed + Unavailable"
-                      >
-                        On hand
-                      </span>
-                    </th>
-                    <th className="py-3 pl-3 pr-6 text-right min-w-22.5">
-                      <span
-                        className="border-b border-dotted border-slate-400 cursor-help"
-                        title="Inventory on the way to your location"
-                      >
-                        Incoming
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-200">
-                  {pageItems.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="py-16 text-center text-sm text-slate-600">
-                        <div className="mx-auto flex max-w-sm flex-col items-center justify-center">
-                          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-charcoal-navy">
-                            <PageIcon name="inventory" />
-                          </span>
-                          <p className="font-semibold text-base text-charcoal-navy">
-                            {searchQuery ? "No matching products found" : "No inventory items yet"}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-600">
-                            {searchQuery
-                              ? `No products match "${searchQuery}".`
-                              : "Click Import to upload your product inventory file (CSV or Excel)."}
-                          </p>
-                          {!searchQuery && (
-                            <button
-                              type="button"
-                              onClick={() => setIsImportModalOpen(true)}
-                              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 transition shadow-xs cursor-pointer"
-                            >
-                              Import products
-                            </button>
-                          )}
-                        </div>
-                      </td>
+            {pageItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-4 py-16 text-center text-sm text-slate-600">
+                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-charcoal-navy">
+                  <PageIcon name="inventory" />
+                </span>
+                <p className="font-semibold text-base text-charcoal-navy">
+                  {searchQuery ? "No matching products found" : "No inventory items yet"}
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {searchQuery
+                    ? `No products match "${searchQuery}".`
+                    : "Click Import to upload your product inventory file (CSV or Excel)."}
+                </p>
+                {!searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setIsImportModalOpen(true)}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600/90 transition shadow-xs cursor-pointer"
+                  >
+                    Import products
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto min-h-75 pb-16">
+                <table className="w-full border-collapse text-left text-sm text-charcoal-navy">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-white text-xs font-medium text-ink whitespace-nowrap select-none">
+                      <th className="py-3 pl-4 pr-2 w-10">
+                        <input
+                          type="checkbox"
+                          checked={allOnPageSelected}
+                          onChange={toggleSelectAll}
+                          aria-label="Select all products on page"
+                          className="h-4 w-4 rounded border-slate-300 accent-orange-600 cursor-pointer"
+                        />
+                      </th>
+                      <th className="py-3 px-3 min-w-70">Product</th>
+                      <th className="py-3 px-3 min-w-50">SKU</th>
+                      <th className="py-3 px-3 text-right min-w-25">
+                        <span
+                          className="border-b border-dotted border-slate-400 cursor-help"
+                          title="Unavailable inventory"
+                        >
+                          Unavailable
+                        </span>
+                      </th>
+                      <th className="py-3 px-3 text-right min-w-25">
+                        <span
+                          className="border-b border-dotted border-slate-400 cursor-help"
+                          title="Committed to open orders"
+                        >
+                          Committed
+                        </span>
+                      </th>
+                      <th className="py-3 px-3 text-right min-w-25">
+                        <span
+                          className="border-b border-dotted border-slate-400 cursor-help"
+                          title="Available to sell"
+                        >
+                          Available
+                        </span>
+                      </th>
+                      <th className="py-3 px-3 text-right min-w-27.5">
+                        <span
+                          className="border-b border-dotted border-slate-400 cursor-help"
+                          title="Total on hand: Available + Committed + Unavailable"
+                        >
+                          On hand
+                        </span>
+                      </th>
+                      <th className="py-3 pl-3 pr-6 text-right min-w-22.5">
+                        <span
+                          className="border-b border-dotted border-slate-400 cursor-help"
+                          title="Inventory on the way to your location"
+                        >
+                          Incoming
+                        </span>
+                      </th>
                     </tr>
-                  ) : (
-                    pageItems.map((item) => {
+                  </thead>
+
+                  <tbody className="divide-y divide-slate-200">
+                    {pageItems.map((item) => {
                       const onHand =
                         (item.available || 0) + (item.committed || 0) + (item.unavailable || 0);
                       const isSelected = selectedIds.has(item.id);
@@ -676,11 +672,11 @@ export default function InventoryPage() {
                           </td>
                         </tr>
                       );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {/* PAGINATION BAR */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-600">

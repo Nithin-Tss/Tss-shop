@@ -608,7 +608,7 @@ export default function AdminGiftCards() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full">
+        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full admin-help-pad">
           {/* Page Title & Action Buttons Header */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2.5 text-[20px] sm:text-[22px] font-bold text-charcoal-navy">
@@ -733,75 +733,71 @@ export default function AdminGiftCards() {
             </div>
 
             {/* Gift Cards Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                    <th className="px-4 py-3 font-semibold">Code ending</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold">Customer</th>
-                    <th className="px-4 py-3 font-semibold">Currency</th>
-                    <th className="px-4 py-3 font-semibold">Created</th>
-                    <th className="px-4 py-3 font-semibold text-right">
-                      Current / Initial Balance
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageRows.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="p-12 sm:p-16 text-center">
-                        <div className="mx-auto flex max-w-md flex-col items-center justify-center">
-                          <GiftCardsIllustration className="h-32 w-44 sm:h-36 sm:w-48 mb-4" />
-                          <h2 className="text-base sm:text-lg font-semibold text-charcoal-navy mb-1.5">
-                            No gift cards{" "}
-                            {search || status !== "all" ? "match these filters" : "issued yet"}
-                          </h2>
-                          <p className="text-xs sm:text-sm text-slate-500 max-w-sm leading-relaxed mb-5">
-                            Issue a gift card directly to a customer or start selling digital gift
-                            card products in your store.
-                          </p>
-                          {canManage && (
-                            <button
-                              type="button"
-                              onClick={() => setShowCreate(true)}
-                              className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-600/90 transition shadow-xs cursor-pointer"
-                            >
-                              Create gift card
-                            </button>
-                          )}
-                        </div>
-                      </td>
+            {pageRows.length === 0 ? (
+              <div className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-12 text-center sm:py-16">
+                <GiftCardsIllustration className="h-32 w-44 sm:h-36 sm:w-48 mb-4" />
+                <h2 className="text-base sm:text-lg font-semibold text-charcoal-navy mb-1.5">
+                  No gift cards {search || status !== "all" ? "match these filters" : "issued yet"}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-sm leading-relaxed mb-5">
+                  Issue a gift card directly to a customer or start selling digital gift card
+                  products in your store.
+                </p>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCreate(true)}
+                    className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-600/90 transition shadow-xs cursor-pointer"
+                  >
+                    Create gift card
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                      <th className="px-4 py-3 font-semibold">Code ending</th>
+                      <th className="px-4 py-3 font-semibold">Status</th>
+                      <th className="px-4 py-3 font-semibold">Customer</th>
+                      <th className="px-4 py-3 font-semibold">Currency</th>
+                      <th className="px-4 py-3 font-semibold">Created</th>
+                      <th className="px-4 py-3 font-semibold text-right">
+                        Current / Initial Balance
+                      </th>
                     </tr>
-                  )}
-                  {pageRows.map((card) => (
-                    <tr
-                      key={card.id}
-                      onClick={() => setSelected(card)}
-                      className="border-b border-slate-200 last:border-0 hover:bg-slate-50 cursor-pointer"
-                    >
-                      <td className="px-4 py-3 font-mono">
-                        &bull;&bull;&bull;&bull;{card.code_last4}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={card.status} />
-                      </td>
-                      <td className="px-4 py-3">
-                        {card.customer_email || (card.customer ? "Linked customer" : "—")}
-                      </td>
-                      <td className="px-4 py-3">{card.currency_code}</td>
-                      <td className="px-4 py-3">
-                        {new Date(card.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {money(card.current_balance, card.currency_code)} /{" "}
-                        {money(card.initial_balance, card.currency_code)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {pageRows.map((card) => (
+                      <tr
+                        key={card.id}
+                        onClick={() => setSelected(card)}
+                        className="border-b border-slate-200 last:border-0 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <td className="px-4 py-3 font-mono">
+                          &bull;&bull;&bull;&bull;{card.code_last4}
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={card.status} />
+                        </td>
+                        <td className="px-4 py-3">
+                          {card.customer_email || (card.customer ? "Linked customer" : "—")}
+                        </td>
+                        <td className="px-4 py-3">{card.currency_code}</td>
+                        <td className="px-4 py-3">
+                          {new Date(card.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {money(card.current_balance, card.currency_code)} /{" "}
+                          {money(card.initial_balance, card.currency_code)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {/* Pagination Controls */}
             <div className="flex flex-wrap items-center justify-between border-t border-slate-200 px-4 py-3 text-xs sm:text-sm text-slate-500 gap-3">

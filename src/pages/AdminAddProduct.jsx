@@ -914,7 +914,7 @@ export function ProductForm({ productId }) {
         <AdminHeader />
         <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
           <AdminSidebar />
-          <main className="flex-1 min-w-0 bg-white px-4 sm:px-6 py-10">
+          <main className="flex-1 min-w-0 bg-white px-4 sm:px-6 py-10 admin-help-pad">
             {loading ? (
               <p className="text-sm text-slate-500">Loading product...</p>
             ) : (
@@ -1289,7 +1289,7 @@ export function ProductForm({ productId }) {
       <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
         <AdminSidebar />
 
-        <main className="flex-1 min-w-0 overflow-x-clip bg-slate-50">
+        <main className="flex-1 min-w-0 overflow-x-clip bg-slate-50 admin-help-pad">
           {/* STICKY ACTION BAR */}
           <div className="sticky top-14 z-30 border-b border-slate-200 bg-slate-50 md:top-0">
             {customizerBackUrl && (
