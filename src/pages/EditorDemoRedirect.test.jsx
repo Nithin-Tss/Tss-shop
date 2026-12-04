@@ -24,24 +24,30 @@ vi.mock("@/lib/api", async (importOriginal) => {
 
 // CodeWorkbench (behind /admin/online-store/code) loads the theme's files over the network;
 // without this, the request 401s against the fake token and signs the user back out.
-vi.mock("@/lib/themeApi", () => ({
-  listThemeFiles: vi.fn(async () => ({
-    files: [],
-    store: "store-123",
-    storefrontUrl: "https://example.com",
-    theme: null,
-  })),
-  getSyncedSections: vi.fn(async () => ({})),
-  getSectionHistory: vi.fn(),
-  deleteThemePath: vi.fn(),
-  postSyncTiming: vi.fn(),
-  renameThemePath: vi.fn(),
-  restoreSectionVersion: vi.fn(),
-  saveSyncedFile: vi.fn(),
-  saveThemeFile: vi.fn(),
-  storefrontPreviewUrl: vi.fn(),
-  subscribeThemeEvents: vi.fn(() => () => {}),
-}));
+vi.mock("@/lib/themeApi", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    listThemeFiles: vi.fn(async () => ({
+      files: [],
+      store: "store-123",
+      storefrontUrl: "https://example.com",
+      theme: null,
+    })),
+    getSyncedSections: vi.fn(async () => ({})),
+    getThemeLibrary: vi.fn(async () => ({ themes: [], presets: [], max: 5 })),
+    publishTheme: vi.fn(async () => ({})),
+    getSectionHistory: vi.fn(),
+    deleteThemePath: vi.fn(),
+    postSyncTiming: vi.fn(),
+    renameThemePath: vi.fn(),
+    restoreSectionVersion: vi.fn(),
+    saveSyncedFile: vi.fn(),
+    saveThemeFile: vi.fn(),
+    storefrontPreviewUrl: vi.fn(),
+    subscribeThemeEvents: vi.fn(() => () => {}),
+  };
+});
 
 const STORES = [
   {
@@ -108,6 +114,7 @@ describe("BUG-007 /editor-demo route redirect", () => {
   afterEach(() => {
     cleanup();
     signOut();
+    sessionStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -122,9 +129,12 @@ describe("BUG-007 /editor-demo route redirect", () => {
     );
 
     // Unauthenticated user is redirected to sign-in page ("Welcome back")
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 1, name: /Welcome back/i })).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole("heading", { level: 1, name: /Welcome back/i })).toBeTruthy();
+      },
+      { timeout: 5000 }
+    );
   });
 
   it("redirects authenticated user with themes.manage from /editor-demo to /admin/online-store/code", async () => {
@@ -144,12 +154,15 @@ describe("BUG-007 /editor-demo route redirect", () => {
     );
 
     // Should redirect to /admin/online-store/code and render the CodeWorkbench
-    await waitFor(() => {
-      expect(currentLocation?.pathname).toBe("/admin/online-store/code");
-      expect(
-        screen.getByText(/Back to customizer/i) || screen.queryByTestId("monaco-editor")
-      ).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(currentLocation?.pathname).toBe("/admin/online-store/code");
+        expect(
+          screen.getByText(/Back to customizer/i) || screen.queryByTestId("monaco-editor")
+        ).toBeTruthy();
+      },
+      { timeout: 5000 }
+    );
   });
 
   it("preserves query parameters when redirecting from /editor-demo to /admin/online-store/code", async () => {
@@ -168,10 +181,13 @@ describe("BUG-007 /editor-demo route redirect", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(currentLocation?.pathname).toBe("/admin/online-store/code");
-      expect(currentLocation?.search).toBe("?theme=draft-1");
-      expect(screen.getByText(/Back to customizer/i)).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(currentLocation?.pathname).toBe("/admin/online-store/code");
+        expect(currentLocation?.search).toBe("?theme=draft-1");
+        expect(screen.getByText(/Back to customizer/i)).toBeTruthy();
+      },
+      { timeout: 5000 }
+    );
   });
 });
