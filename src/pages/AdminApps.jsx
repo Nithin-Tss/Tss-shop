@@ -81,101 +81,15 @@ function InstalledPill() {
   );
 }
 
-// The install animation has three timed phases (see AdminApps's runInstall): 0->50% over
-// INSTALL_PHASE1_MS, a pause at 50% for INSTALL_PAUSE_MS, then 50->100% over INSTALL_PHASE3_MS.
-// The real API call races this nominal animation - see INSTALL_HOLD_PERCENT below.
-const INSTALL_PHASE1_MS = 1500;
-const INSTALL_PAUSE_MS = 2000;
-const INSTALL_PHASE3_MS = 1500;
-
-function installNominalPercent(elapsedMs) {
-  if (elapsedMs < INSTALL_PHASE1_MS) return (elapsedMs / INSTALL_PHASE1_MS) * 50;
-  if (elapsedMs < INSTALL_PHASE1_MS + INSTALL_PAUSE_MS) return 50;
-  const phase3Elapsed = elapsedMs - INSTALL_PHASE1_MS - INSTALL_PAUSE_MS;
-  if (phase3Elapsed < INSTALL_PHASE3_MS) return 50 + (phase3Elapsed / INSTALL_PHASE3_MS) * 50;
-  return 100;
-}
-
-function installStepText(appName, elapsedMs) {
-  if (elapsedMs < INSTALL_PHASE1_MS) return `Setting up ${appName}...`;
-  if (elapsedMs < INSTALL_PHASE1_MS + INSTALL_PAUSE_MS) return "Adding hearts to product cards...";
-  return "Almost done...";
-}
-
-// A plain Tailwind transition (not the "animate-in" plugin utilities, which this project doesn't
-// install - see the green-pill fix above) triggered by a state flip right after mount, so the
-// install success check reliably pops in instead of silently not animating.
-function SuccessCheckBadge() {
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
+// A small inline spinner for a button mid-request (install/uninstall), matching
+// ConfirmationModal's loading spinner so both feel like one calm, ordinary UI.
+function ButtonSpinner({ className = "h-3.5 w-3.5", color = "currentColor" }) {
   return (
     <span
-      className={`flex h-12 w-12 items-center justify-center rounded-full transition-all duration-300 ${
-        shown ? "scale-100 opacity-100" : "scale-50 opacity-0"
-      }`}
-      style={{ backgroundColor: INSTALLED_PILL_BG }}
-    >
-      <Icon name="check" className="h-6 w-6" style={{ color: INSTALLED_PILL_DOT }} />
-    </span>
-  );
-}
-
-// The install progress panel on the app detail page (see AdminApps's installState/runInstall).
-// Uninstall has no equivalent - it keeps the plain confirm-dialog spinner.
-function InstallProgressPanel({ appName, state, onRetry }) {
-  if (state.phase === "error") {
-    return (
-      <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-        <p className="text-sm font-semibold" style={{ color: DANGER_TEXT }}>
-          Couldn't install {appName}
-        </p>
-        <p className="mt-1 text-sm" style={{ color: DANGER_TEXT }}>
-          {state.error}
-        </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-4 rounded-lg bg-[#B08D57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#97733E]"
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
-
-  if (state.phase === "success") {
-    return (
-      <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white p-8 text-center">
-        <SuccessCheckBadge />
-        <p className="text-sm font-semibold text-slate-900">{appName} installed</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
-      <p className="text-sm font-semibold text-slate-900">Installing {appName}...</p>
-      <div
-        className="mt-4 w-full overflow-hidden rounded-full"
-        style={{ height: 6, backgroundColor: "#EAECF0" }}
-      >
-        <div
-          style={{
-            width: `${state.percent}%`,
-            height: 6,
-            backgroundColor: "#12B76A",
-            borderRadius: 9999,
-            transition: "width 300ms linear",
-          }}
-        />
-      </div>
-      <p className="mt-2 text-xs text-slate-500">{state.text}</p>
-    </div>
+      className={`inline-block shrink-0 animate-spin rounded-full border-2 border-t-transparent ${className}`}
+      style={{ borderColor: color, borderTopColor: "transparent" }}
+      aria-hidden="true"
+    />
   );
 }
 
@@ -187,6 +101,7 @@ function AppRow({
   menuOpen,
   menuRef,
   installing,
+  installError,
   onToggleMenu,
   onOpenDetail,
   onInstall,
@@ -284,21 +199,29 @@ function AppRow({
             )}
           </>
         ) : canManage ? (
-          <button
-            type="button"
-            disabled={installing}
-            onClick={() => onInstall(app.key)}
-            onMouseEnter={(e) => {
-              if (!installing) e.currentTarget.style.backgroundColor = "#97733E";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "#B08D57";
-            }}
-            className="whitespace-nowrap text-xs font-bold text-white disabled:opacity-60"
-            style={{ backgroundColor: "#B08D57", borderRadius: 9999, padding: "10px 28px" }}
-          >
-            {installing ? "Installing…" : "Install"}
-          </button>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <button
+              type="button"
+              disabled={installing}
+              onClick={() => onInstall(app.key)}
+              onMouseEnter={(e) => {
+                if (!installing) e.currentTarget.style.backgroundColor = "#97733E";
+              }}
+              onMouseLeave={(e) => {
+                if (!installing) e.currentTarget.style.backgroundColor = "#B08D57";
+              }}
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-xs font-bold text-white disabled:opacity-60"
+              style={{ backgroundColor: "#B08D57", borderRadius: 9999, padding: "10px 28px" }}
+            >
+              {installing && <ButtonSpinner color="#ffffff" />}
+              {installing ? "Installing..." : "Install"}
+            </button>
+            {installError && !installing && (
+              <p className="text-xs font-medium" style={{ color: DANGER_TEXT }}>
+                {installError}
+              </p>
+            )}
+          </div>
         ) : (
           <span className="text-xs text-slate-400">Not installed</span>
         )}
@@ -315,6 +238,7 @@ function AppsPanel({
   openMenuKey,
   menuRef,
   installingKey,
+  installError,
   onToggleMenu,
   onOpenDetail,
   onInstall,
@@ -336,6 +260,7 @@ function AppsPanel({
             menuOpen={openMenuKey === app.key}
             menuRef={menuRef}
             installing={installingKey === app.key}
+            installError={installError?.key === app.key ? installError.message : undefined}
             onToggleMenu={onToggleMenu}
             onOpenDetail={onOpenDetail}
             onInstall={onInstall}
@@ -364,8 +289,8 @@ export default function AdminApps() {
   const menuRef = useRef(null);
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
-  const [installState, setInstallState] = useState(null); // { key, phase: "progress"|"success"|"error", percent, error }
-  const installTimerRef = useRef(null);
+  const [installingKey, setInstallingKey] = useState(null);
+  const [installError, setInstallError] = useState(null); // { key, message } | null
   const mountedRef = useRef(true);
   const [deleteDataOnUninstall, setDeleteDataOnUninstall] = useState(false);
 
@@ -380,7 +305,6 @@ export default function AdminApps() {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (installTimerRef.current) clearInterval(installTimerRef.current);
     };
   }, []);
 
@@ -432,69 +356,21 @@ export default function AdminApps() {
     setError("");
   }
 
-  // At least INSTALL_DURATION_MS of animation (see installNominalPercent's three phases above)
-  // AND a successful API response, whichever takes longer; holds at INSTALL_HOLD_PERCENT until
-  // the API returns if it's slower than the animation.
-  const INSTALL_DURATION_MS = INSTALL_PHASE1_MS + INSTALL_PAUSE_MS + INSTALL_PHASE3_MS;
-  const INSTALL_HOLD_PERCENT = 90;
+  async function runInstall(key, appName) {
+    setInstallError(null);
+    setInstallingKey(key);
 
-  function runInstall(key, appName) {
-    setInstallState({
-      key,
-      phase: "progress",
-      percent: 0,
-      text: installStepText(appName, 0),
-      error: "",
-    });
+    const res = await apiPost(`/api/v1/apps/${key}/install/`, {});
+    if (!mountedRef.current) return;
+    setInstallingKey(null);
 
-    if (installTimerRef.current) clearInterval(installTimerRef.current);
-    const startedAt = Date.now();
-    installTimerRef.current = setInterval(() => {
-      if (!mountedRef.current) return;
-      const elapsedMs = Date.now() - startedAt;
-      const nominalPercent = installNominalPercent(elapsedMs);
-      const text = installStepText(appName, elapsedMs);
-      setInstallState((s) => {
-        if (!s || s.key !== key || s.phase !== "progress") return s;
-        return {
-          ...s,
-          percent: Math.max(s.percent, Math.min(INSTALL_HOLD_PERCENT, nominalPercent)),
-          text,
-        };
-      });
-    }, 60);
+    if (!res.ok) {
+      setInstallError({ key, message: apiErrorMessage(res, `Couldn't install ${appName}.`) });
+      return;
+    }
 
-    const apiPromise = apiPost(`/api/v1/apps/${key}/install/`, {});
-    const timePromise = new Promise((resolve) => setTimeout(resolve, INSTALL_DURATION_MS));
-
-    Promise.all([apiPromise, timePromise]).then(([res]) => {
-      console.log(`Install ${key}: API response`, res);
-
-      if (installTimerRef.current) {
-        clearInterval(installTimerRef.current);
-        installTimerRef.current = null;
-      }
-      if (!mountedRef.current) return;
-
-      if (!res.ok) {
-        console.error(`Install ${key}: failed`, res);
-        setInstallState({
-          key,
-          phase: "error",
-          percent: 0,
-          error: apiErrorMessage(res, `Couldn't install ${appName}.`),
-        });
-        return;
-      }
-
-      setInstallState({ key, phase: "success", percent: 100, error: "" });
-      setTimeout(() => {
-        if (!mountedRef.current) return;
-        setAppInstalled(key, true, res.data);
-        setInstallState(null);
-        showToast(`${appName} installed`);
-      }, 700);
-    });
+    setAppInstalled(key, true, res.data);
+    showToast(`${appName} installed`);
   }
 
   async function confirm() {
@@ -625,13 +501,7 @@ export default function AdminApps() {
                   </>
                 )}
 
-                {installState && installState.key === selected.key ? (
-                  <InstallProgressPanel
-                    appName={selected.name}
-                    state={installState}
-                    onRetry={() => runInstall(selected.key, selected.name)}
-                  />
-                ) : selected.installed ? (
+                {selected.installed ? (
                   <>
                     <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <StatCard
@@ -717,26 +587,37 @@ export default function AdminApps() {
                     )}
                   </>
                 ) : (
-                  <div className="mt-6 flex items-center gap-3 border-t border-slate-100 pt-5">
+                  <div className="mt-6 border-t border-slate-100 pt-5">
                     {canManage ? (
-                      <button
-                        type="button"
-                        onClick={() => openConfirm("install")}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#97733E";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "#B08D57";
-                        }}
-                        className="whitespace-nowrap text-sm font-bold text-white"
-                        style={{
-                          backgroundColor: "#B08D57",
-                          borderRadius: 9999,
-                          padding: "10px 28px",
-                        }}
-                      >
-                        Install
-                      </button>
+                      <div className="flex flex-col items-start gap-2">
+                        <button
+                          type="button"
+                          disabled={installingKey === selected.key}
+                          onClick={() => openConfirm("install")}
+                          onMouseEnter={(e) => {
+                            if (installingKey !== selected.key)
+                              e.currentTarget.style.backgroundColor = "#97733E";
+                          }}
+                          onMouseLeave={(e) => {
+                            if (installingKey !== selected.key)
+                              e.currentTarget.style.backgroundColor = "#B08D57";
+                          }}
+                          className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-bold text-white disabled:opacity-60"
+                          style={{
+                            backgroundColor: "#B08D57",
+                            borderRadius: 9999,
+                            padding: "10px 28px",
+                          }}
+                        >
+                          {installingKey === selected.key && <ButtonSpinner color="#ffffff" />}
+                          {installingKey === selected.key ? "Installing..." : "Install"}
+                        </button>
+                        {installError?.key === selected.key && installingKey !== selected.key && (
+                          <p className="text-xs font-medium" style={{ color: DANGER_TEXT }}>
+                            {installError.message}
+                          </p>
+                        )}
+                      </div>
                     ) : (
                       <p className="text-xs text-slate-500">
                         Ask someone with store settings access to install this app.
@@ -754,7 +635,8 @@ export default function AdminApps() {
                   canManage={canManage}
                   openMenuKey={openMenuKey}
                   menuRef={menuRef}
-                  installingKey={installState?.key}
+                  installingKey={installingKey}
+                  installError={installError}
                   onToggleMenu={toggleMenu}
                   onOpenDetail={openDetail}
                   onInstall={startInstall}
@@ -767,7 +649,8 @@ export default function AdminApps() {
                   canManage={canManage}
                   openMenuKey={openMenuKey}
                   menuRef={menuRef}
-                  installingKey={installState?.key}
+                  installingKey={installingKey}
+                  installError={installError}
                   onToggleMenu={toggleMenu}
                   onOpenDetail={openDetail}
                   onInstall={startInstall}
