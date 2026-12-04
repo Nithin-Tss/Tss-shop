@@ -367,7 +367,7 @@ export default function AdminOrders() {
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 px-4 sm:px-8 pt-6 pb-24 max-w-full">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 pt-6 lg:pb-24 max-w-full">
           {/* TITLE & ACTION BAR */}
           <div className="relative z-20 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
             <h1 className="flex items-center gap-2.5 text-[22px] font-bold text-charcoal-navy">

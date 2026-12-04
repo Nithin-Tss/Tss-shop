@@ -295,6 +295,22 @@ export default function AdminSettings() {
 
   const [settingsSearch, setSettingsSearch] = useState("");
 
+  // The mobile (below lg) settings-section drawer: same menu as the desktop sidebar, opened from
+  // a single trigger button instead of taking up its own box on the page.
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => e.key === "Escape" && setMobileMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileMenuOpen]);
+
   /* =========================================================
      GENERAL SETTINGS STATE
      ========================================================= */
@@ -584,7 +600,7 @@ export default function AdminSettings() {
           <div className="space-y-4 p-5">
             {/* STORE NAME */}
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
               <div className="flex items-center gap-4">
                 <Icon name="store" className="h-5 w-5 text-slate-500" />
 
@@ -599,13 +615,13 @@ export default function AdminSettings() {
                 type="text"
                 value={storeName}
                 onChange={(e) => setStoreName(e.target.value)}
-                className="w-full max-w-[280px] rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
               />
             </div>
 
             {/* STORE EMAIL */}
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
               <div className="flex items-center gap-4">
                 <span className="text-xl text-slate-500">@</span>
 
@@ -621,13 +637,13 @@ export default function AdminSettings() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter email"
-                className="w-full max-w-[280px] rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
               />
             </div>
 
             {/* PHONE */}
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
               <div className="flex items-center gap-4">
                 <Icon name="phone" className="h-5 w-5" />
 
@@ -643,13 +659,13 @@ export default function AdminSettings() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Enter phone number"
-                className="w-full max-w-[280px] rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
               />
             </div>
 
             {/* ADDRESS */}
 
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
               <div className="flex items-center gap-4">
                 <Icon name="map-pin" className="h-5 w-5 text-slate-500" />
 
@@ -665,7 +681,7 @@ export default function AdminSettings() {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Enter store address"
-                className="w-full max-w-[280px] rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
               />
             </div>
           </div>
@@ -1175,14 +1191,14 @@ export default function AdminSettings() {
      ========================================================= */
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-slate-100 text-ink">
+    <div className="flex min-h-screen flex-col bg-slate-100 text-ink lg:h-screen lg:overflow-hidden">
       <AdminHeader />
 
       {/* =====================================================
           SETTINGS BODY
           ===================================================== */}
 
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-1 min-h-0 lg:overflow-hidden">
         <AdminSidebar />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1191,7 +1207,97 @@ export default function AdminSettings() {
             LEFT SETTINGS SIDEBAR
             ================================================= */}
 
-            <aside className="flex h-auto max-h-[40vh] min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:h-full lg:max-h-none lg:w-[300px]">
+            {/* MOBILE SECTION TRIGGER: below lg, a single button replaces the sidebar-style menu
+                box on the page and opens it as a slide-in drawer instead (same menu, icons and
+                search as the desktop aside below — one list, shown two ways). */}
+            <div className="shrink-0 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={mobileMenuOpen}
+                className="flex h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left shadow-sm"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center text-ink">
+                    <SettingsIcon label={selectedSection} />
+                  </span>
+                  <span className="truncate text-sm font-semibold text-ink">{selectedSection}</span>
+                </span>
+                <Icon name="more-horizontal" className="h-5 w-5 shrink-0 text-slate-500" />
+              </button>
+            </div>
+
+            {mobileMenuOpen && (
+              <div
+                className="fixed inset-0 z-50 lg:hidden"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Settings menu"
+              >
+                <button
+                  type="button"
+                  aria-label="Close settings menu"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="absolute inset-0 bg-black/60"
+                />
+                <aside className="absolute inset-y-0 left-0 flex w-[300px] max-w-[85vw] flex-col overflow-hidden rounded-r-2xl bg-white shadow-2xl">
+                  <div className="flex shrink-0 items-center justify-between border-b border-slate-200 p-4">
+                    <h2 className="text-base font-semibold text-ink">Settings</h2>
+                    <button
+                      type="button"
+                      aria-label="Close settings menu"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
+                    >
+                      <Icon name="x" className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="shrink-0 p-4">
+                    <div className="flex h-10 items-center rounded-lg border border-slate-300 px-3">
+                      <Search
+                        className="mr-2 h-4 w-4 shrink-0 text-slate-500"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="text"
+                        value={settingsSearch}
+                        onChange={(e) => setSettingsSearch(e.target.value)}
+                        placeholder="Search"
+                        className="w-full bg-transparent text-sm outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-5" aria-label="Settings sections">
+                    {filteredSettings.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => {
+                          handleMenuClick(item.label);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`mb-1 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
+                          selectedSection === item.label
+                            ? "bg-[rgba(24,24,27,0.06)] font-semibold text-ink"
+                            : "text-slate-700 hover:bg-slate-50"
+                        } ${item.nested ? "pl-10" : ""}`}
+                      >
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                          <SettingsIcon label={item.label} />
+                        </span>
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </nav>
+                </aside>
+              </div>
+            )}
+
+            <aside className="hidden min-h-0 w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:flex lg:h-full">
               {/* STORE HEADER */}
 
               <div className="shrink-0 border-b border-slate-200 p-5">
@@ -1258,10 +1364,10 @@ export default function AdminSettings() {
             RIGHT CONTENT
             ================================================= */}
 
-            <main className="min-w-0 flex-1 h-full min-h-0 overflow-y-auto pb-8">
+            <main className="min-w-0 flex-1 min-h-0 lg:h-full lg:overflow-y-auto lg:pb-8">
               {/* PAGE HEADER */}
 
-              <div className="mb-5 flex items-center justify-between">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <SettingsIcon label={selectedSection} size={22} />
 

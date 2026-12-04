@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import AssistantMarkdown from "@/components/AssistantMarkdown";
 import { BrandMark } from "@/components/Brand";
@@ -519,6 +520,13 @@ export function Widget({
         <Icon name="chat" className="h-5 w-5" />
         <span className="hidden lg:inline">Help</span>
       </button>
+
+      {/* Below lg, the button floats over whatever is last on the page. Reserving real space
+          at the very end of the document (every admin page mounts this widget once, via
+          AdminSidebar) keeps that last row clear without every page having to remember to
+          pad for it itself. Desktop is untouched (lg:hidden). */}
+      {typeof document !== "undefined" &&
+        createPortal(<div aria-hidden="true" className="h-24 w-full lg:hidden" />, document.body)}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 sm:items-center sm:p-6">

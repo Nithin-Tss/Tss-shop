@@ -894,7 +894,7 @@ export default function ProductsPage() {
         <AdminSidebar />
 
         {/* MAIN CONTENT */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100 p-5 pb-24 lg:p-6 lg:pb-28">
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100 p-5 lg:p-6 lg:pb-28">
           {/* TITLE */}
           <h1 className="flex items-center gap-2.5 text-2xl font-bold text-charcoal-navy">
             <PageIcon name="products" />
