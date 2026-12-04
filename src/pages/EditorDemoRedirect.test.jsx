@@ -24,7 +24,6 @@ vi.mock("@/lib/api", async (importOriginal) => {
 
 // CodeWorkbench (behind /admin/online-store/code) loads the theme's files over the network;
 // without this, the request 401s against the fake token and signs the user back out.
-<<<<<<< HEAD
 vi.mock("@/lib/themeApi", async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -49,27 +48,6 @@ vi.mock("@/lib/themeApi", async (importOriginal) => {
     subscribeThemeEvents: vi.fn(() => () => {}),
   };
 });
-=======
-vi.mock("@/lib/themeApi", () => ({
-  listThemeFiles: vi.fn(async () => ({
-    files: [],
-    store: "store-123",
-    storefrontUrl: "https://example.com",
-    theme: null,
-  })),
-  getSyncedSections: vi.fn(async () => ({})),
-  getSectionHistory: vi.fn(),
-  getThemeLibrary: vi.fn(async () => ({ themes: [], presets: [], max: 5 })),
-  deleteThemePath: vi.fn(),
-  postSyncTiming: vi.fn(),
-  renameThemePath: vi.fn(),
-  restoreSectionVersion: vi.fn(),
-  saveSyncedFile: vi.fn(),
-  saveThemeFile: vi.fn(),
-  storefrontPreviewUrl: vi.fn(),
-  subscribeThemeEvents: vi.fn(() => () => {}),
-}));
->>>>>>> f76e400cb9a298c732698cc78f567368f4bca77e
 
 const STORES = [
   {
