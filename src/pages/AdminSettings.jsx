@@ -1271,7 +1271,10 @@ export default function AdminSettings() {
                     </div>
                   </div>
 
-                  <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-5" aria-label="Settings sections">
+                  <nav
+                    className="min-h-0 flex-1 overflow-y-auto px-3 pb-5"
+                    aria-label="Settings sections"
+                  >
                     {filteredSettings.map((item) => (
                       <button
                         key={item.label}
