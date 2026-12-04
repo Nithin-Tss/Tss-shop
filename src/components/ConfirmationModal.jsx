@@ -18,6 +18,8 @@ export default function ConfirmationModal({
   cancelText = "Cancel",
   isDestructive = true,
   isLoading = false,
+  loadingText = "Deleting...",
+  confirmStyle,
 }) {
   const modalRef = useRef(null);
   const previousActiveElement = useRef(null);
@@ -116,7 +118,7 @@ export default function ConfirmationModal({
             >
               {title}
             </h3>
-            <p
+            <div
               id="confirm-modal-description"
               className="mt-1 text-xs text-slate-500 leading-relaxed"
             >
@@ -131,7 +133,7 @@ export default function ConfirmationModal({
                   ? This action cannot be undone.
                 </>
               )}
-            </p>
+            </div>
           </div>
         </div>
 
@@ -160,6 +162,7 @@ export default function ConfirmationModal({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
+            style={confirmStyle}
             className={`flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-xs transition disabled:opacity-50 focus:outline-none focus:ring-2 ${
               isDestructive
                 ? "bg-[#DC2626] hover:bg-[#B91C1C] focus:ring-[#DC2626]/30"
@@ -169,7 +172,7 @@ export default function ConfirmationModal({
             {isLoading ? (
               <>
                 <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                <span>Deleting...</span>
+                <span>{loadingText}</span>
               </>
             ) : (
               <span>{confirmText}</span>

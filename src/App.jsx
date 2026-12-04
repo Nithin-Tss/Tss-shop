@@ -53,6 +53,7 @@ const AdminCreateDiscount = lazy(() => import("@/pages/AdminCreateDiscount"));
 const AdminPlatform = lazy(() => import("@/pages/AdminPlatform"));
 const AdminWebhooks = lazy(() => import("@/pages/AdminWebhooks"));
 const AdminAuditLog = lazy(() => import("@/pages/AdminAuditLog"));
+const AdminApps = lazy(() => import("@/pages/AdminApps"));
 const Terms = lazy(() => import("@/pages/Terms"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Contact = lazy(() => import("@/pages/Contact"));
@@ -61,7 +62,7 @@ const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const VerifyEmail = lazy(() => import("@/pages/VerifyEmail"));
 import { can, useSession } from "@/lib/auth";
-import { clearFlags, loadFlags, useFlags } from "@/lib/featureFlags";
+import { clearApps, clearFlags, loadApps, loadFlags, useFlags } from "@/lib/featureFlags";
 
 export default function App() {
   // Switching store remounts every page, so each one re-fetches the new store's data
@@ -70,10 +71,16 @@ export default function App() {
   const signedIn = Boolean(session?.token);
   const flagsOn = useFlags();
 
-  // Flags are per store: fetch them again when the store changes, drop them on sign-out
+  // Flags (and the installed apps they back) are per store: fetch again when the store changes,
+  // drop them on sign-out
   useEffect(() => {
-    if (signedIn && storeId !== "none") loadFlags();
-    else clearFlags();
+    if (signedIn && storeId !== "none") {
+      loadFlags();
+      loadApps();
+    } else {
+      clearFlags();
+      clearApps();
+    }
   }, [signedIn, storeId]);
 
   return (
@@ -92,6 +99,7 @@ export default function App() {
           <Route path="/orders" element={<OrderHistory />} />
           <Route path="/admin" element={<Navigate to="/admin/online-store/home" replace />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
+          <Route path="/admin/apps" element={<AdminApps />} />
           <Route path="/admin/help" element={<AdminHelp />} />
           <Route path="/admin/help/articles/:articleSlug" element={<AdminHelp />} />
           <Route path="/admin/help/tickets" element={<AdminHelp view="tickets" />} />

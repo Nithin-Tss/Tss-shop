@@ -70,3 +70,61 @@ export async function loadFlags() {
 export function clearFlags() {
   if (Object.keys(fromServer).length) publish({});
 }
+
+/*
+ * INSTALLED APPS
+ *
+ * The "Apps" catalog (apps/platform_admin/app_catalog.py): a store installs/uninstalls a free app
+ * for itself from Admin > Apps (see pages/AdminApps.jsx). Installing sets that store's own feature
+ * flag override; uninstalling clears it. The backend still enforces this; this only hides what it
+ * would refuse (the "Add block" picker, the sidebar's Apps list, ...).
+ *
+ *   const installed = useInstalledApps();       // in a component: re-renders when it changes
+ *   {installed("wishlist") && <WishlistBlockOption />}
+ */
+
+let apps = [];
+const appsListeners = new Set();
+
+function publishApps(next) {
+  apps = next;
+  appsListeners.forEach((listener) => listener());
+}
+
+function subscribeApps(listener) {
+  appsListeners.add(listener);
+  return () => appsListeners.delete(listener);
+}
+
+const getAppsSnapshot = () => apps;
+
+export function isAppInstalled(key) {
+  return apps.some((a) => a.key === key && a.installed);
+}
+
+// Re-renders the component whenever the catalog changes; returns isAppInstalled
+export function useInstalledApps() {
+  useSyncExternalStore(subscribeApps, getAppsSnapshot, getAppsSnapshot);
+  return isAppInstalled;
+}
+
+export function useAppsCatalog() {
+  return useSyncExternalStore(subscribeApps, getAppsSnapshot, getAppsSnapshot);
+}
+
+// GET /api/v1/apps/ for the active store: [{ key, name, installed, ... }]
+export async function loadApps() {
+  const res = await apiGet("/api/v1/apps/");
+  if (res.ok && Array.isArray(res.data)) publishApps(res.data);
+}
+
+// Set after install/uninstall, so every reader (picker, sidebar) updates without a re-fetch.
+// `patch` merges in any other fields the install/uninstall response returned (e.g. installedAt).
+export function setAppInstalled(key, installed, patch = {}) {
+  publishApps(apps.map((a) => (a.key === key ? { ...a, ...patch, installed } : a)));
+}
+
+// Signed out or no store: back to empty
+export function clearApps() {
+  if (apps.length) publishApps([]);
+}

@@ -8,6 +8,11 @@ import {
   defaultsOf,
 } from "@/pages/AdminCustomizeShared";
 import { EyeIcon } from "./AdminCustomizeFieldsFieldWidgets";
+import { useInstalledApps } from "@/lib/featureFlags";
+
+// "card_wishlist" only works once the Wishlist app is installed (see pages/AdminApps.jsx): offered
+// in "Add block" only then. A card that already has it keeps it until the owner removes it.
+const APP_CHILD_TYPES = { card_wishlist: "wishlist" };
 
 export function CardChildren({
   blockSpec,
@@ -19,6 +24,10 @@ export function CardChildren({
   onOpen,
 }) {
   const parts = blockSpec.child_blocks;
+  const isInstalled = useInstalledApps();
+  const addableParts = Object.entries(parts).filter(
+    ([type]) => !APP_CHILD_TYPES[type] || isInstalled(APP_CHILD_TYPES[type])
+  );
 
   const [menu, setMenu] = useState(false);
 
@@ -101,7 +110,7 @@ export function CardChildren({
           className="mb-3 grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-2"
           role="menu"
         >
-          {Object.entries(parts).map(([type, partSpec]) => (
+          {addableParts.map(([type, partSpec]) => (
             <button
               key={type}
               type="button"
