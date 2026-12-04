@@ -81,9 +81,24 @@ function InstalledPill() {
   );
 }
 
-function installStepText(appName, percent) {
-  if (percent < 35) return `Setting up ${appName}...`;
-  if (percent < 70) return "Adding the heart to your store...";
+// The install animation has three timed phases (see AdminApps's runInstall): 0->50% over
+// INSTALL_PHASE1_MS, a pause at 50% for INSTALL_PAUSE_MS, then 50->100% over INSTALL_PHASE3_MS.
+// The real API call races this nominal animation - see INSTALL_HOLD_PERCENT below.
+const INSTALL_PHASE1_MS = 1500;
+const INSTALL_PAUSE_MS = 2000;
+const INSTALL_PHASE3_MS = 1500;
+
+function installNominalPercent(elapsedMs) {
+  if (elapsedMs < INSTALL_PHASE1_MS) return (elapsedMs / INSTALL_PHASE1_MS) * 50;
+  if (elapsedMs < INSTALL_PHASE1_MS + INSTALL_PAUSE_MS) return 50;
+  const phase3Elapsed = elapsedMs - INSTALL_PHASE1_MS - INSTALL_PAUSE_MS;
+  if (phase3Elapsed < INSTALL_PHASE3_MS) return 50 + (phase3Elapsed / INSTALL_PHASE3_MS) * 50;
+  return 100;
+}
+
+function installStepText(appName, elapsedMs) {
+  if (elapsedMs < INSTALL_PHASE1_MS) return `Setting up ${appName}...`;
+  if (elapsedMs < INSTALL_PHASE1_MS + INSTALL_PAUSE_MS) return "Adding hearts to product cards...";
   return "Almost done...";
 }
 
@@ -159,12 +174,12 @@ function InstallProgressPanel({ appName, state, onRetry }) {
           }}
         />
       </div>
-      <p className="mt-2 text-xs text-slate-500">{installStepText(appName, state.percent)}</p>
+      <p className="mt-2 text-xs text-slate-500">{state.text}</p>
     </div>
   );
 }
 
-// One row of the "Installed apps" / "Recommended apps" panels. Only one row's "..." menu is ever
+// One card of the "Installed apps" / "Recommended apps" panels. Only one card's "..." menu is ever
 // open at a time (see AdminApps's openMenuKey state), so menuRef only needs to attach there.
 function AppRow({
   app,
@@ -179,7 +194,7 @@ function AppRow({
 }) {
   const AppIcon = APP_ICONS[app.key];
   return (
-    <li
+    <div
       role="button"
       tabIndex={0}
       onClick={() => onOpenDetail(app.key)}
@@ -188,26 +203,45 @@ function AppRow({
         e.preventDefault();
         onOpenDetail(app.key);
       }}
-      className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50"
+      className="cursor-pointer rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md sm:p-6"
     >
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#B08D57]/20 bg-[#B08D57]/10 text-[#8F6B32]">
-        {AppIcon && <AppIcon className="h-6 w-6" />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-slate-900">{app.name}</h3>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
-            {app.price}
-          </span>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#B08D57]/20 bg-[#B08D57]/10 text-[#8F6B32]">
+          {AppIcon && <AppIcon className="h-6 w-6" />}
         </div>
-        <p className="mt-0.5 text-[13px] text-slate-500">{app.tagline}</p>
-        {app.installed && (
-          <div className="mt-1.5">
-            <InstalledPill />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-bold text-slate-900">{app.name}</h3>
+            <span
+              className="whitespace-nowrap text-xs font-medium"
+              style={{
+                backgroundColor: "#FBF4E8",
+                color: "#8F6B32",
+                border: "1px solid rgba(176,141,87,0.35)",
+                borderRadius: 9999,
+                padding: "2px 10px",
+              }}
+            >
+              {app.price}
+            </span>
           </div>
-        )}
+          <p className="mt-0.5 text-sm text-slate-500">{app.tagline}</p>
+          {app.installed && (
+            <div className="mt-1.5">
+              <InstalledPill />
+            </div>
+          )}
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+
+      <div className="mt-4" style={{ borderTop: "1px solid rgba(17,24,39,0.08)" }} />
+
+      <p className="mt-4 text-sm leading-relaxed text-slate-500">{app.description}</p>
+
+      <div
+        className="mt-4 flex shrink-0 flex-wrap items-center gap-2"
+        onClick={(e) => e.stopPropagation()}
+      >
         {app.installed ? (
           <>
             <button
@@ -254,7 +288,14 @@ function AppRow({
             type="button"
             disabled={installing}
             onClick={() => onInstall(app.key)}
-            className="rounded-lg bg-[#B08D57] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#97733E] disabled:opacity-60"
+            onMouseEnter={(e) => {
+              if (!installing) e.currentTarget.style.backgroundColor = "#97733E";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "#B08D57";
+            }}
+            className="whitespace-nowrap text-xs font-bold text-white disabled:opacity-60"
+            style={{ backgroundColor: "#B08D57", borderRadius: 9999, padding: "10px 28px" }}
           >
             {installing ? "Installing…" : "Install"}
           </button>
@@ -262,7 +303,7 @@ function AppRow({
           <span className="text-xs text-slate-400">Not installed</span>
         )}
       </div>
-    </li>
+    </div>
   );
 }
 
@@ -281,12 +322,12 @@ function AppsPanel({
 }) {
   if (apps.length === 0) return null;
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-200 px-5 py-5">
+    <section>
+      <div className="px-1">
         <h2 className="text-base font-semibold text-ink">{title}</h2>
         <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
       </div>
-      <ul className="divide-y divide-slate-100">
+      <div className="mt-3 flex flex-col gap-4">
         {apps.map((app) => (
           <AppRow
             key={app.key}
@@ -301,7 +342,7 @@ function AppsPanel({
             onUninstall={onUninstall}
           />
         ))}
-      </ul>
+      </div>
     </section>
   );
 }
@@ -391,22 +432,35 @@ export default function AdminApps() {
     setError("");
   }
 
-  // At least 5s of animation AND a successful API response, whichever takes longer; holds at
-  // INSTALL_HOLD_PERCENT until the API returns if it's slower than the animation.
-  const INSTALL_DURATION_MS = 5000;
+  // At least INSTALL_DURATION_MS of animation (see installNominalPercent's three phases above)
+  // AND a successful API response, whichever takes longer; holds at INSTALL_HOLD_PERCENT until
+  // the API returns if it's slower than the animation.
+  const INSTALL_DURATION_MS = INSTALL_PHASE1_MS + INSTALL_PAUSE_MS + INSTALL_PHASE3_MS;
   const INSTALL_HOLD_PERCENT = 90;
 
   function runInstall(key, appName) {
-    setInstallState({ key, phase: "progress", percent: 0, error: "" });
+    setInstallState({
+      key,
+      phase: "progress",
+      percent: 0,
+      text: installStepText(appName, 0),
+      error: "",
+    });
 
     if (installTimerRef.current) clearInterval(installTimerRef.current);
     const startedAt = Date.now();
     installTimerRef.current = setInterval(() => {
       if (!mountedRef.current) return;
-      const timePercent = Math.min(100, ((Date.now() - startedAt) / INSTALL_DURATION_MS) * 100);
+      const elapsedMs = Date.now() - startedAt;
+      const nominalPercent = installNominalPercent(elapsedMs);
+      const text = installStepText(appName, elapsedMs);
       setInstallState((s) => {
         if (!s || s.key !== key || s.phase !== "progress") return s;
-        return { ...s, percent: Math.max(s.percent, Math.min(INSTALL_HOLD_PERCENT, timePercent)) };
+        return {
+          ...s,
+          percent: Math.max(s.percent, Math.min(INSTALL_HOLD_PERCENT, nominalPercent)),
+          text,
+        };
       });
     }, 60);
 
@@ -525,12 +579,13 @@ export default function AdminApps() {
             </div>
           </header>
 
-          <div className="mx-auto max-w-3xl p-5">
+          <div className="max-w-3xl px-4 py-5 sm:px-6">
             {loading ? (
               <p className="px-1 py-8 text-sm text-slate-500">Loading…</p>
             ) : selected ? (
               <section
-                className={`rounded-2xl border border-slate-200 bg-white p-6 ${selected.installed ? "" : "max-w-xl"}`}
+                className="w-full rounded-2xl border border-slate-200 bg-white p-6"
+                style={{ maxWidth: selected.installed ? undefined : 520 }}
               >
                 <div className="flex items-start gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#B08D57]/20 bg-[#B08D57]/10 text-[#8F6B32]">
@@ -539,7 +594,16 @@ export default function AdminApps() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-semibold text-slate-900">{selected.name}</h2>
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                      <span
+                        className="whitespace-nowrap text-xs font-medium"
+                        style={{
+                          backgroundColor: "#FBF4E8",
+                          color: "#8F6B32",
+                          border: "1px solid rgba(176,141,87,0.35)",
+                          borderRadius: 9999,
+                          padding: "2px 10px",
+                        }}
+                      >
                         {selected.price}
                       </span>
                       {selected.installed && <InstalledPill />}
@@ -553,9 +617,12 @@ export default function AdminApps() {
                 </div>
 
                 {!selected.installed && (
-                  <p className="mt-5 text-sm leading-relaxed text-slate-700">
-                    {selected.description}
-                  </p>
+                  <>
+                    <div className="mt-5" style={{ borderTop: "1px solid rgba(17,24,39,0.08)" }} />
+                    <p className="mt-5 text-sm leading-relaxed text-slate-700">
+                      {selected.description}
+                    </p>
+                  </>
                 )}
 
                 {installState && installState.key === selected.key ? (
@@ -655,7 +722,18 @@ export default function AdminApps() {
                       <button
                         type="button"
                         onClick={() => openConfirm("install")}
-                        className="rounded-lg bg-[#B08D57] px-4 py-2 text-sm font-semibold text-white hover:bg-[#97733E]"
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = "#97733E";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = "#B08D57";
+                        }}
+                        className="whitespace-nowrap text-sm font-bold text-white"
+                        style={{
+                          backgroundColor: "#B08D57",
+                          borderRadius: 9999,
+                          padding: "10px 28px",
+                        }}
                       >
                         Install
                       </button>
@@ -713,6 +791,14 @@ export default function AdminApps() {
             ? { backgroundColor: DANGER_TEXT }
             : undefined
         }
+        pillButtons={confirmAction === "install"}
+        icon={
+          confirmAction === "install" && DetailIcon ? (
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#B08D57]/20 bg-[#B08D57]/10 text-[#8F6B32]">
+              <DetailIcon className="h-5 w-5" />
+            </div>
+          ) : undefined
+        }
         title={
           confirmAction === "install"
             ? `Install ${selected?.name}?`
@@ -728,7 +814,7 @@ export default function AdminApps() {
         message={
           <>
             {confirmAction === "install"
-              ? `Install ${selected?.name} on ${store?.storeName || "your store"}?`
+              ? `This adds a heart to product cards and the product page, a wishlist icon in the header, and a wishlist page on ${store?.storeName || "your store"}.`
               : deleteDataOnUninstall
                 ? `Uninstall ${selected?.name}?`
                 : `Uninstall ${selected?.name}? Shoppers' saved wishlists are kept.`}

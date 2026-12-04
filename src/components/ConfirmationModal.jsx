@@ -20,6 +20,8 @@ export default function ConfirmationModal({
   isLoading = false,
   loadingText = "Deleting...",
   confirmStyle,
+  icon,
+  pillButtons = false,
 }) {
   const modalRef = useRef(null);
   const previousActiveElement = useRef(null);
@@ -95,7 +97,9 @@ export default function ConfirmationModal({
       >
         {/* Header: Icon + Title + Description */}
         <div className="flex items-start gap-3.5">
-          {isDestructive ? (
+          {icon ? (
+            icon
+          ) : isDestructive ? (
             <div
               aria-hidden="true"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 border border-red-100"
@@ -154,7 +158,9 @@ export default function ConfirmationModal({
             data-cancel="true"
             onClick={onClose}
             disabled={isLoading}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#B08D57]/20"
+            className={`border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#B08D57]/20 ${
+              pillButtons ? "rounded-full" : "rounded-xl"
+            }`}
           >
             {cancelText}
           </button>
@@ -163,7 +169,9 @@ export default function ConfirmationModal({
             onClick={onConfirm}
             disabled={isLoading}
             style={confirmStyle}
-            className={`flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-xs transition disabled:opacity-50 focus:outline-none focus:ring-2 ${
+            className={`flex items-center justify-center gap-1.5 px-4 py-2 text-xs text-white shadow-xs transition disabled:opacity-50 focus:outline-none focus:ring-2 ${
+              pillButtons ? "rounded-full font-bold px-5" : "rounded-xl font-semibold"
+            } ${
               isDestructive
                 ? "bg-[#DC2626] hover:bg-[#B91C1C] focus:ring-[#DC2626]/30"
                 : "bg-[#B08D57] hover:bg-[#97733E] focus:ring-[#B08D57]/30"
