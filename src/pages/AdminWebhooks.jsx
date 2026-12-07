@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
@@ -22,6 +24,7 @@ const TONE = {
 const when = (value) => (value ? new Date(value).toLocaleString() : "—");
 
 export default function WebhooksPage() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [endpoints, setEndpoints] = useState([]);
@@ -141,6 +144,11 @@ export default function WebhooksPage() {
     if (res.ok) loadDeliveries(endpoint);
   };
 
+  const goBack = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate("/admin/online-store/settings");
+  };
+
   return (
     <div
       className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
@@ -150,9 +158,20 @@ export default function WebhooksPage() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
         <main className="min-w-0 max-w-full flex-1 admin-help-pad">
-          <header className="flex items-center gap-2.5 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
-            <PageIcon name="apps" />
-            <h1 className="text-xl font-semibold">Webhooks</h1>
+          <header className="flex items-center gap-3 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Back"
+              title="Back"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-orange-600"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+            <div className="flex items-center gap-2.5">
+              <PageIcon name="apps" />
+              <h1 className="text-xl font-semibold">Webhooks</h1>
+            </div>
           </header>
 
           <div className="p-5">
