@@ -49,6 +49,7 @@ import CurrencySettings from "@/components/CurrencySettings";
 import PlanSettings from "@/components/PlanSettings";
 import BillingSettings from "@/components/BillingSettings";
 import MarketsSettings from "@/components/MarketsSettings";
+import AppsSettings from "@/components/AppsSettings";
 import Icon from "@/components/Icons";
 
 // [IANA name, label]; the backend validates the name
@@ -1440,6 +1441,8 @@ export default function AdminSettings() {
                 <LocationsSettings />
               ) : selectedSection === "Markets" ? (
                 <MarketsSettings onOpenSection={handleMenuClick} />
+              ) : selectedSection === "Apps" ? (
+                <AppsSettings onOpenSection={handleMenuClick} />
               ) : (
                 renderOtherSection()
               )}
