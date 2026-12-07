@@ -1197,7 +1197,7 @@ export default function AdminSettings() {
      ========================================================= */
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100 text-ink lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-dvh flex-col bg-slate-100 text-ink lg:h-dvh lg:overflow-hidden">
       <AdminHeader />
 
       {/* =====================================================
@@ -1207,7 +1207,7 @@ export default function AdminSettings() {
       <div className="flex flex-1 min-h-0 lg:overflow-hidden">
         <AdminSidebar />
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:overflow-hidden">
           <div className="mx-auto flex w-full max-w-[1500px] flex-1 min-h-0 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:flex-row lg:gap-7">
             {/* =================================================
             LEFT SETTINGS SIDEBAR

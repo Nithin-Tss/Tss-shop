@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { apiGet, apiPatch } from "@/lib/api";
 import { getActiveStore, getSession } from "@/lib/auth";
 import { RichTextEditor } from "@/pages/AdminAddCollection";
@@ -80,7 +80,7 @@ function Toggle({ checked, onChange, label }) {
 
 function Card({ title, hint, enabled, onToggle, children, note }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-5">
         <div>
           <h2 className="text-base font-semibold text-ink">{title}</h2>
@@ -191,7 +191,7 @@ export default function PoliciesSettings() {
       ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-5">
       {message && (
         <div
           role="status"
@@ -309,7 +309,7 @@ export default function PoliciesSettings() {
         </label>
       </Card>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 p-5">
           <h2 className="text-base font-semibold text-ink">Store policies</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -365,12 +365,10 @@ export default function PoliciesSettings() {
                   id={`policy-${key}-panel`}
                   role="region"
                   aria-labelledby={`policy-${key}-trigger`}
-                  className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                  hidden={!isOpen}
                 >
-                  <div
-                    className={`min-h-0 overflow-hidden transition-[visibility] duration-200 ${isOpen ? "visible" : "invisible"}`}
-                  >
-                    <div className="px-5 pb-5 pt-1">
+                  {isOpen && (
+                    <div className="min-w-0 px-5 pb-5 pt-1">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <label htmlFor={`policy-${key}`} className="text-sm font-medium text-ink">
                           {title}
@@ -380,9 +378,9 @@ export default function PoliciesSettings() {
                             href={info.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-slate-500 underline hover:text-orange-600"
+                            className="text-xs text-slate-500 underline hover:text-orange-600"
                           >
-                            View page <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                            View page ↗
                           </a>
                         ) : (
                           <span className="text-xs text-slate-400">
@@ -390,7 +388,7 @@ export default function PoliciesSettings() {
                           </span>
                         )}
                       </div>
-                      <div className="[&_[role=textbox]]:max-h-72 [&_[role=textbox]]:overflow-y-auto">
+                      <div className="min-w-0 [&_[role=textbox]]:min-h-[180px] [&_[role=textbox]]:max-h-none [&_[role=textbox]]:overflow-y-visible [&_textarea]:min-h-[200px] [&_textarea]:max-h-none">
                         <RichTextEditor
                           id={`policy-${key}`}
                           value={body}
@@ -399,7 +397,7 @@ export default function PoliciesSettings() {
                         />
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </li>
             );
@@ -407,7 +405,7 @@ export default function PoliciesSettings() {
         </ul>
       </section>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2 lg:pb-4">
         <button
           type="button"
           onClick={save}
