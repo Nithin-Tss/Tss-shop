@@ -50,6 +50,7 @@ import PlanSettings from "@/components/PlanSettings";
 import BillingSettings from "@/components/BillingSettings";
 import MarketsSettings from "@/components/MarketsSettings";
 import AppsSettings from "@/components/AppsSettings";
+import CustomerEventsSettings from "@/components/CustomerEventsSettings";
 import SalesChannelsSettings from "@/components/SalesChannelsSettings";
 import Icon from "@/components/Icons";
 
@@ -1446,6 +1447,8 @@ export default function AdminSettings() {
                 <AppsSettings onOpenSection={handleMenuClick} />
               ) : selectedSection === "Sales channels" ? (
                 <SalesChannelsSettings onOpenSection={handleMenuClick} />
+              ) : selectedSection === "Customer events" ? (
+                <CustomerEventsSettings onOpenSection={handleMenuClick} />
               ) : (
                 renderOtherSection()
               )}
