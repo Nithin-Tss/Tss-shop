@@ -448,7 +448,8 @@ export default function PlanSettings() {
                     : currentPlan.limits[item.key];
                 const isLiveLimit = item.key === "themes" && themeBackendMax !== null;
                 const permitted = storeCan(activeStore, item.permission);
-                const hasNumeric = typeof used === "number" && typeof limit === "number" && limit > 0;
+                const hasNumeric =
+                  typeof used === "number" && typeof limit === "number" && limit > 0;
                 const pct = hasNumeric ? Math.min(100, Math.round((used / limit) * 100)) : 0;
                 const nearLimit = hasNumeric && pct >= 85;
                 const overLimit = hasNumeric && used > limit;
@@ -498,11 +499,7 @@ export default function PlanSettings() {
                     >
                       <div
                         className={`h-full rounded-full transition-all ${
-                          overLimit
-                            ? "bg-red-600"
-                            : nearLimit
-                              ? "bg-amber-500"
-                              : "bg-orange-600"
+                          overLimit ? "bg-red-600" : nearLimit ? "bg-amber-500" : "bg-orange-600"
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -578,9 +575,7 @@ export default function PlanSettings() {
             const priceText =
               billingCycle === "yearly" ? plan.yearlyPlaceholder : plan.monthlyPlaceholder;
             const frequencyText =
-              billingCycle === "yearly"
-                ? "Billed yearly (annual rate TBD)"
-                : "Billed monthly";
+              billingCycle === "yearly" ? "Billed yearly (annual rate TBD)" : "Billed monthly";
 
             return (
               <article
@@ -625,9 +620,7 @@ export default function PlanSettings() {
                     </div>
                     <div className="flex justify-between gap-2">
                       <span>Staff accounts</span>
-                      <span className="font-medium text-ink">
-                        {formatLimit(plan.limits.staff)}
-                      </span>
+                      <span className="font-medium text-ink">{formatLimit(plan.limits.staff)}</span>
                     </div>
                     <div className="flex justify-between gap-2">
                       <span>Locations</span>
@@ -712,9 +705,7 @@ export default function PlanSettings() {
         onConfirm={handleConfirmPreviewChange}
         isDestructive={false}
         title={
-          pendingChange
-            ? `${pendingChange.action} to ${pendingChange.plan.name}?`
-            : "Change plan?"
+          pendingChange ? `${pendingChange.action} to ${pendingChange.plan.name}?` : "Change plan?"
         }
         message={
           pendingChange

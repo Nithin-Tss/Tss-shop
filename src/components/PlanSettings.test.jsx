@@ -72,7 +72,13 @@ function mockUsageEndpoints() {
       return { ok: true, data: [{ membershipId: 1 }, { membershipId: 2 }, { membershipId: 3 }] };
     }
     if (path === "/api/v1/inventory/locations/") {
-      return { ok: true, data: [{ id: 1, name: "HQ" }, { id: 2, name: "Warehouse" }] };
+      return {
+        ok: true,
+        data: [
+          { id: 1, name: "HQ" },
+          { id: 2, name: "Warehouse" },
+        ],
+      };
     }
     if (path === "/api/v1/themes/library/") {
       return { ok: true, data: { themes: [{ id: "t1" }], max: 20 } };
@@ -106,7 +112,9 @@ describe("PlanSettings UI & interactions", () => {
     mockUsageEndpoints();
     render(<PlanSettings />);
 
-    expect(screen.getByText(/Subscription & billing endpoints are not connected yet/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Subscription & billing endpoints are not connected yet/i)
+    ).toBeTruthy();
     expect(screen.getByTestId("current-plan-name").textContent).toContain("Starter");
     expect(screen.getByTestId("current-plan-name").textContent).toContain("Demo");
 
@@ -131,7 +139,9 @@ describe("PlanSettings UI & interactions", () => {
     // Switch to Store 2 where only themes.view is permitted
     setActiveStore(STORE_2.storeId);
     await waitFor(() => {
-      expect(screen.getByTestId("usage-card-products").textContent).toContain("No permission / 500");
+      expect(screen.getByTestId("usage-card-products").textContent).toContain(
+        "No permission / 500"
+      );
       expect(screen.getByTestId("usage-card-themes").textContent).toContain("1 / 20");
     });
 
@@ -180,9 +190,7 @@ describe("PlanSettings UI & interactions", () => {
       expect(screen.getByTestId(`plan-card-${key}`)).toBeTruthy();
     }
 
-    const currentBtn = screen
-      .getByTestId("plan-card-starter")
-      .querySelector("button:disabled");
+    const currentBtn = screen.getByTestId("plan-card-starter").querySelector("button:disabled");
     expect(currentBtn.textContent).toBe("Current plan");
 
     // Click Upgrade on Professional
