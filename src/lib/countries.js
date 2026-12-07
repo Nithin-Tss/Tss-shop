@@ -1,7 +1,6 @@
 import {
   getCountries,
   getCountryCallingCode,
-  isPossiblePhoneNumber,
   isValidPhoneNumber,
   parsePhoneNumberFromString,
 } from "libphonenumber-js";
@@ -61,6 +60,9 @@ export function findCountry(query) {
   if (q === "uk" || q === "great britain" || q === "united kingdom" || q === "gb") {
     return ALL_COUNTRIES.find((c) => c.code === "GB") || DEFAULT_COUNTRY;
   }
+  if (q === "uae" || q === "united arab emirates") {
+    return ALL_COUNTRIES.find((c) => c.code === "AE") || DEFAULT_COUNTRY;
+  }
 
   // Exact code match
   const byCode = ALL_COUNTRIES.find((c) => c.code.toLowerCase() === q);
@@ -98,24 +100,35 @@ export function validatePhone(phone, countryCode) {
   const clean = phone.trim();
   const country = ALL_COUNTRIES.find((c) => c.code === countryCode) || DEFAULT_COUNTRY;
   const callingCode = country.callingCode;
+  const expectedCallingDigits = callingCode.replace(/^\+/, "");
+  const errorMessage = `Please enter a valid phone number for ${country.name} (${callingCode}).`;
+
+  // Allow only digits (0-9), an optional leading '+', spaces, hyphens, and parentheses.
+  if (!/^\+?[0-9\s\-()]+$/.test(clean) || !/\d/.test(clean)) {
+    return {
+      isValid: false,
+      error: errorMessage,
+    };
+  }
 
   try {
-    // 1. Try direct check with country
-    if (isValidPhoneNumber(clean, countryCode)) {
-      return { isValid: true };
+    if (clean.startsWith("+")) {
+      const parsed = parsePhoneNumberFromString(clean);
+      if (
+        parsed &&
+        parsed.isValid() &&
+        (!expectedCallingDigits || parsed.countryCallingCode === expectedCallingDigits)
+      ) {
+        return { isValid: true };
+      }
+      return {
+        isValid: false,
+        error: errorMessage,
+      };
     }
 
-    // 2. Try with country code prefix
-    const withPrefix = clean.startsWith("+") ? clean : `${callingCode}${clean}`;
-    if (isValidPhoneNumber(withPrefix, countryCode) || isValidPhoneNumber(withPrefix)) {
-      return { isValid: true };
-    }
-
-    // 3. Fallback to isPossiblePhoneNumber
-    if (
-      isPossiblePhoneNumber(clean, countryCode) ||
-      isPossiblePhoneNumber(withPrefix, countryCode)
-    ) {
+    const parsed = parsePhoneNumberFromString(clean, country.code);
+    if ((parsed && parsed.isValid()) || isValidPhoneNumber(clean, country.code)) {
       return { isValid: true };
     }
   } catch {
@@ -124,8 +137,37 @@ export function validatePhone(phone, countryCode) {
 
   return {
     isValid: false,
-    error: `Please enter a valid phone number for ${country.name} (${callingCode}).`,
+    error: errorMessage,
   };
+}
+
+/**
+ * Format phone for saving in E.164 format (e.g. +919876543210).
+ */
+export function formatPhoneE164(phone, countryCode) {
+  if (!phone || !phone.trim()) return "";
+  const clean = phone.trim();
+  const country = ALL_COUNTRIES.find((c) => c.code === countryCode) || DEFAULT_COUNTRY;
+
+  try {
+    const parsed = clean.startsWith("+")
+      ? parsePhoneNumberFromString(clean)
+      : parsePhoneNumberFromString(clean, country.code);
+    if (parsed && parsed.isValid()) {
+      return parsed.number;
+    }
+    if (!clean.startsWith("+")) {
+      const digits = clean.replace(/\D/g, "");
+      const parsedPrefix = parsePhoneNumberFromString(`${country.callingCode}${digits}`);
+      if (parsedPrefix && parsedPrefix.isValid()) {
+        return parsedPrefix.number;
+      }
+    }
+  } catch {}
+
+  const digits = clean.replace(/\D/g, "");
+  if (!digits) return "";
+  return clean.startsWith("+") ? `+${digits}` : `${country.callingCode}${digits}`;
 }
 
 /**
@@ -169,7 +211,12 @@ export function parseStoredPhone(storedPhone, savedCountryName = "Australia") {
     if (clean.startsWith("+")) {
       const parsed = parsePhoneNumberFromString(clean);
       if (parsed) {
-        const matchedCountry = ALL_COUNTRIES.find((c) => c.code === parsed.country) || defaultC;
+        const byCode = ALL_COUNTRIES.find((c) => c.code === parsed.country);
+        const byCalling =
+          defaultC.callingCode === `+${parsed.countryCallingCode}`
+            ? defaultC
+            : ALL_COUNTRIES.find((c) => c.callingCode === `+${parsed.countryCallingCode}`);
+        const matchedCountry = byCode || byCalling || defaultC;
         return {
           nationalNumber: parsed.nationalNumber || clean,
           country: matchedCountry,

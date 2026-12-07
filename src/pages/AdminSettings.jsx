@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Settings,
   Search,
@@ -25,7 +25,17 @@ import {
   Languages,
   Lock,
   FileText,
+  Check,
+  ChevronDown,
 } from "lucide-react";
+import {
+  ALL_COUNTRIES,
+  DEFAULT_COUNTRY,
+  findCountry,
+  formatPhoneE164,
+  parseStoredPhone,
+  validatePhone,
+} from "@/lib/countries";
 import { currencyOptions } from "@/lib/formatPrice";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiDelete, apiGet, apiPatch, apiPost, syncAccess } from "@/lib/api";
@@ -326,6 +336,12 @@ export default function AdminSettings() {
   const [email, setEmail] = useState("");
 
   const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
+  const [phoneError, setPhoneError] = useState("");
+  const [isPhoneCountryOpen, setIsPhoneCountryOpen] = useState(false);
+  const [phoneCountrySearch, setPhoneCountrySearch] = useState("");
+  const phoneCountryRef = useRef(null);
+  const phoneCountrySearchRef = useRef(null);
 
   const [address, setAddress] = useState("");
 
@@ -372,9 +388,13 @@ export default function AdminSettings() {
       if (cancelled) return;
       if (res.ok) {
         const s = res.data;
+        const countryHint = s.country || s.billingCountry || s.backupRegion || "";
+        const parsedPhone = parseStoredPhone(s.phone ?? "", countryHint || DEFAULT_COUNTRY.name);
         setStoreName(s.storeName ?? "");
         setEmail(s.contactEmail ?? "");
-        setPhone(s.phone ?? "");
+        setPhone(parsedPhone.nationalNumber);
+        setPhoneCountry(parsedPhone.country || findCountry(countryHint));
+        setPhoneError("");
         setAddress(s.address ?? "");
         setCurrency(s.currency ?? "INR");
         setBackupRegion(s.backupRegion ?? "");
@@ -395,6 +415,90 @@ export default function AdminSettings() {
       cancelled = true;
     };
   }, [storeId]);
+
+  useEffect(() => {
+    if (!isPhoneCountryOpen) return undefined;
+    const handleOutside = (e) => {
+      if (phoneCountryRef.current && !phoneCountryRef.current.contains(e.target)) {
+        setIsPhoneCountryOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [isPhoneCountryOpen]);
+
+  useEffect(() => {
+    if (isPhoneCountryOpen && phoneCountrySearchRef.current) {
+      phoneCountrySearchRef.current.focus();
+    }
+  }, [isPhoneCountryOpen]);
+
+  const filteredPhoneCountries = useMemo(() => {
+    if (!phoneCountrySearch.trim()) return ALL_COUNTRIES;
+    const q = phoneCountrySearch.trim().toLowerCase();
+    const cleanQ = q.startsWith("+") ? q : `+${q}`;
+    return ALL_COUNTRIES.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.code.toLowerCase() === q ||
+        c.callingCode === cleanQ ||
+        c.callingCode.includes(q) ||
+        (q === "usa" && c.code === "US") ||
+        (q === "uk" && c.code === "GB") ||
+        (q === "uae" && c.code === "AE")
+    ).sort((a, b) => {
+      const isAlias = (c) =>
+        (q === "usa" && c.code === "US") ||
+        (q === "uk" && c.code === "GB") ||
+        (q === "uae" && c.code === "AE");
+      if (isAlias(a) && !isAlias(b)) return -1;
+      if (!isAlias(a) && isAlias(b)) return 1;
+      if (a.code.toLowerCase() === q && b.code.toLowerCase() !== q) return -1;
+      if (b.code.toLowerCase() === q && a.code.toLowerCase() !== q) return 1;
+      if (a.callingCode === cleanQ && b.callingCode !== cleanQ) return -1;
+      if (b.callingCode === cleanQ && a.callingCode !== cleanQ) return 1;
+      return a.name.localeCompare(b.name);
+    });
+  }, [phoneCountrySearch]);
+
+  const handleSelectPhoneCountry = (country) => {
+    setPhoneCountry(country);
+    setIsPhoneCountryOpen(false);
+    setPhoneCountrySearch("");
+    if (phone.trim()) {
+      const check = validatePhone(phone, country.code);
+      setPhoneError(check.isValid ? "" : check.error);
+    } else {
+      setPhoneError("");
+    }
+  };
+
+  const handlePhoneChange = (e) => {
+    const raw = e.target.value;
+    const hasLeadingPlus = raw.startsWith("+");
+    const cleanedBody = raw.replace(/[^0-9\s\-()]/g, "");
+    const sanitized = (hasLeadingPlus ? "+" : "") + cleanedBody;
+    const hadDisallowed = sanitized !== raw;
+
+    setPhone(sanitized);
+
+    if (hadDisallowed) {
+      setPhoneError(
+        `Only digits (0-9), +, spaces, hyphens, and parentheses are allowed for ${phoneCountry.name} (${phoneCountry.callingCode}).`
+      );
+    } else if (phoneError || errors.phone) {
+      const check = validatePhone(sanitized, phoneCountry.code);
+      setPhoneError(check.isValid || !sanitized.trim() ? "" : check.error);
+    }
+
+    if (errors.phone) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.phone;
+        return next;
+      });
+    }
+  };
 
   /* =========================================================
      SEARCH SETTINGS
@@ -434,14 +538,25 @@ export default function AdminSettings() {
   const handleSave = async () => {
     if (!storeId || saving || !isOwner) return;
 
+    const phoneCheck = validatePhone(phone, phoneCountry.code);
+    if (!phoneCheck.isValid) {
+      setPhoneError(phoneCheck.error);
+      setErrors({});
+      setMessage({ type: "error", text: phoneCheck.error });
+      return;
+    }
+
     setSaving(true);
     setMessage(null);
     setErrors({});
+    setPhoneError("");
+
+    const normalizedPhone = phone.trim() ? formatPhoneE164(phone, phoneCountry.code) : "";
 
     const res = await apiPatch(`/api/v1/stores/${storeId}/`, {
       storeName,
       contactEmail: email,
-      phone,
+      phone: normalizedPhone,
       address,
       currency,
       backupRegion,
@@ -457,11 +572,20 @@ export default function AdminSettings() {
     setSaving(false);
 
     if (res.ok) {
+      if (normalizedPhone) {
+        const parsedSaved = parseStoredPhone(normalizedPhone, phoneCountry.name);
+        setPhone(parsedSaved.nationalNumber);
+      } else {
+        setPhone("");
+      }
       syncAccess({ force: true }); // the sidebar shows the store name
       setMessage({ type: "ok", text: "General settings saved." });
       return;
     }
 
+    if (res.fieldErrors?.phone) {
+      setPhoneError(res.fieldErrors.phone);
+    }
     setErrors(res.fieldErrors);
     setMessage({
       type: "error",
@@ -654,19 +778,146 @@ export default function AdminSettings() {
                 <Icon name="phone" className="h-5 w-5" />
 
                 <div>
-                  <p className="text-sm font-medium text-slate-800">Phone number</p>
+                  <label
+                    htmlFor="store-contact-phone"
+                    className="text-sm font-medium text-slate-800"
+                  >
+                    Phone number
+                  </label>
 
                   <p className="mt-1 text-sm text-slate-500">Store contact phone number.</p>
                 </div>
               </div>
 
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Enter phone number"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
-              />
+              <div className="w-full min-w-0 lg:max-w-[340px]">
+                <div className="flex items-stretch gap-2">
+                  <div className="relative shrink-0" ref={phoneCountryRef}>
+                    <button
+                      type="button"
+                      aria-label="Phone country code"
+                      aria-haspopup="listbox"
+                      aria-expanded={isPhoneCountryOpen}
+                      onClick={() => setIsPhoneCountryOpen((prev) => !prev)}
+                      className="flex h-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-2.5 text-sm text-slate-800 transition outline-none hover:bg-slate-50 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                    >
+                      <span className="text-base leading-none">{phoneCountry.flag}</span>
+                      <span className="font-mono text-xs font-medium text-slate-700">
+                        {phoneCountry.callingCode}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5 text-slate-400" strokeWidth={2} />
+                    </button>
+
+                    {isPhoneCountryOpen && (
+                      <div
+                        role="listbox"
+                        aria-label="Select country dialing code"
+                        className="absolute left-0 top-full z-50 mt-1.5 flex max-h-80 w-72 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-xs shadow-xl"
+                      >
+                        <div className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50 p-2">
+                          <div className="relative flex items-center">
+                            <Search
+                              className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
+                              strokeWidth={2}
+                            />
+                            <input
+                              ref={phoneCountrySearchRef}
+                              type="text"
+                              value={phoneCountrySearch}
+                              onChange={(e) => setPhoneCountrySearch(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  if (filteredPhoneCountries.length > 0) {
+                                    handleSelectPhoneCountry(filteredPhoneCountries[0]);
+                                  }
+                                } else if (e.key === "Escape") {
+                                  setIsPhoneCountryOpen(false);
+                                }
+                              }}
+                              placeholder="Search country or code..."
+                              className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 outline-none focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="max-h-64 divide-y divide-slate-50 overflow-y-auto py-1">
+                          {filteredPhoneCountries.length === 0 ? (
+                            <div className="py-4 text-center text-slate-400">
+                              No countries found
+                            </div>
+                          ) : (
+                            filteredPhoneCountries.map((c) => {
+                              const isSelected = c.code === phoneCountry.code;
+                              return (
+                                <button
+                                  key={c.code}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  onClick={() => handleSelectPhoneCountry(c)}
+                                  className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left transition hover:bg-slate-50 ${
+                                    isSelected
+                                      ? "bg-[#FBF4E8] font-semibold text-[#8F6B32]"
+                                      : "text-slate-700"
+                                  }`}
+                                >
+                                  <div className="flex min-w-0 items-center gap-2 pr-2">
+                                    <span className="shrink-0 text-base leading-none">
+                                      {c.flag}
+                                    </span>
+                                    <span className="truncate">{c.name}</span>
+                                    <span className="shrink-0 text-[10px] uppercase text-slate-400">
+                                      ({c.code})
+                                    </span>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+                                      {c.callingCode}
+                                    </span>
+                                    {isSelected && (
+                                      <Check
+                                        className="h-3.5 w-3.5 text-[#8F6B32]"
+                                        strokeWidth={2.25}
+                                      />
+                                    )}
+                                  </div>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <input
+                    id="store-contact-phone"
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={handlePhoneChange}
+                    onBlur={() => {
+                      if (phone.trim()) {
+                        const check = validatePhone(phone, phoneCountry.code);
+                        setPhoneError(check.isValid ? "" : check.error);
+                      } else {
+                        setPhoneError("");
+                      }
+                    }}
+                    aria-invalid={Boolean(phoneError || errors.phone)}
+                    placeholder="Enter phone number"
+                    className={`min-w-0 flex-1 rounded-lg border px-3 py-2.5 text-sm outline-none transition disabled:bg-slate-50 disabled:text-slate-400 ${
+                      phoneError || errors.phone
+                        ? "border-red-400 bg-red-50/30 text-slate-900 focus:border-red-500 focus:ring-1 focus:ring-red-300"
+                        : "border-slate-300 bg-white text-slate-900 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30"
+                    }`}
+                  />
+                </div>
+
+                {(phoneError || errors.phone) && (
+                  <p className="mt-1.5 text-xs text-red-600">{phoneError || errors.phone}</p>
+                )}
+              </div>
             </div>
 
             {/* ADDRESS */}
