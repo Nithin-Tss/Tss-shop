@@ -211,8 +211,11 @@ export default function MarketsSettings({ onOpenSection }) {
 
   const loading = Boolean(storeId) && state.storeId !== storeId;
   const storeData = state.storeId === storeId ? state.storeData : null;
-  const catalogs = state.storeId === storeId ? state.catalogs : [];
-  const zones = state.storeId === storeId ? state.zones : [];
+  const catalogs = useMemo(
+    () => (state.storeId === storeId ? state.catalogs : []),
+    [state, storeId]
+  );
+  const zones = useMemo(() => (state.storeId === storeId ? state.zones : []), [state, storeId]);
   const error = state.storeId === storeId ? state.error : "";
 
   const configuredMarkets = useMemo(() => {
