@@ -317,7 +317,23 @@ export default function AdminCustomizePage() {
   );
 
   // Preview size: "desktop" (full width) or "mobile" (phone width)
+  // This is the user's last explicit choice; below 1024px it's forced to "mobile" (see effectiveDevice)
   const [device, setDevice] = useState("desktop");
+
+  // Below 1024px there's no room for a desktop preview, so only Mobile is offered there
+  const [isDesktopViewport, setIsDesktopViewport] = useState(
+    () => window.matchMedia("(min-width: 1024px)").matches
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = (e) => setIsDesktopViewport(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // What the preview actually renders at: the user's choice on desktop-width screens, else always mobile
+  const effectiveDevice = isDesktopViewport ? device : "mobile";
 
   // Edit mode (Home preview): Off = the preview behaves like the real store; On = clicks select sections.
   // Kept while the customizer stays open.
@@ -4000,38 +4016,42 @@ export default function AdminCustomizePage() {
                           <span className="sr-only">{editMode ? "On" : "Off"}</span>
                         </button>
 
-                        <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
+                        {isDesktopViewport && (
+                          <>
+                            <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
 
-                        <div
-                          className="flex h-9 items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
-                          role="radiogroup"
-                          aria-label="Preview size"
-                        >
-                          {[
-                            ["desktop", "Desktop", Monitor],
-                            ["mobile", "Mobile", Smartphone],
-                          ].map(([id, name, DeviceIcon]) => (
-                            <button
-                              key={id}
-                              type="button"
-                              role="radio"
-                              aria-checked={device === id}
-                              onClick={() => setDevice(id)}
-                              className={`flex h-full items-center gap-2 rounded-md px-3 text-[13px] font-semibold transition-colors ${
-                                device === id
-                                  ? "bg-[var(--color-charcoal-navy)] text-white"
-                                  : "text-slate-500 hover:bg-white hover:text-ink"
-                              }`}
+                            <div
+                              className="flex h-9 items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
+                              role="radiogroup"
+                              aria-label="Preview size"
                             >
-                              <DeviceIcon
-                                className="h-4 w-4"
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                              {name}
-                            </button>
-                          ))}
-                        </div>
+                              {[
+                                ["desktop", "Desktop", Monitor],
+                                ["mobile", "Mobile", Smartphone],
+                              ].map(([id, name, DeviceIcon]) => (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={device === id}
+                                  onClick={() => setDevice(id)}
+                                  className={`flex h-full items-center gap-2 rounded-md px-3 text-[13px] font-semibold transition-colors ${
+                                    device === id
+                                      ? "bg-[var(--color-charcoal-navy)] text-white"
+                                      : "text-slate-500 hover:bg-white hover:text-ink"
+                                  }`}
+                                >
+                                  <DeviceIcon
+                                    className="h-4 w-4"
+                                    strokeWidth={1.75}
+                                    aria-hidden="true"
+                                  />
+                                  {name}
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
 
                         <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
 
@@ -4057,7 +4077,7 @@ export default function AdminCustomizePage() {
                         // Popups escape it so the real store (account actions) opens as a normal tab, like the store's own sandbox
                         sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
                         className={`mx-auto min-h-0 flex-1 rounded-xl bg-white shadow-lg ring-1 ring-ink/5 transition-[width] duration-200 ${
-                          device === "mobile" ? "w-97.5 max-w-full" : "w-full"
+                          effectiveDevice === "mobile" ? "w-97.5 max-w-full" : "w-full"
                         } ${drag ? "pointer-events-none" : ""}`}
                       />
                     ) : (
