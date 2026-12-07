@@ -48,6 +48,7 @@ import CustomerAccountsSettings from "@/components/CustomerAccountsSettings";
 import CurrencySettings from "@/components/CurrencySettings";
 import PlanSettings from "@/components/PlanSettings";
 import BillingSettings from "@/components/BillingSettings";
+import MarketsSettings from "@/components/MarketsSettings";
 import Icon from "@/components/Icons";
 
 // [IANA name, label]; the backend validates the name
@@ -1437,6 +1438,8 @@ export default function AdminSettings() {
                 <ApiKeysSettings />
               ) : selectedSection === "Locations" ? (
                 <LocationsSettings />
+              ) : selectedSection === "Markets" ? (
+                <MarketsSettings onOpenSection={handleMenuClick} />
               ) : (
                 renderOtherSection()
               )}
