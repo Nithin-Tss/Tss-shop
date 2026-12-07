@@ -209,47 +209,114 @@ function DnsInstructions({ host, target }) {
 export default function DomainsSettings() {
   const session = useSession();
   const store = getActiveStore(session);
-  const base = `/api/v1/stores/${store?.storeId}/domains/`;
+  const storeId = store?.storeId;
+  const base = storeId ? `/api/v1/stores/${storeId}/domains/` : "";
 
-  const [data, setData] = useState({ target: "", domains: [] });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [state, setState] = useState({
+    storeId: "",
+    target: "",
+    domains: [],
+    error: "",
+  });
+  const [actionError, setActionError] = useState("");
   const [modal, setModal] = useState(null); // "connect" | "transfer" | "buy"
   const [host, setHost] = useState("");
   const [kind, setKind] = useState("storefront");
   const [busy, setBusy] = useState(false);
   const [dnsFor, setDnsFor] = useState(null);
 
-  const storeId = store?.storeId;
-
   useEffect(() => {
     if (!storeId) return undefined;
     let cancelled = false;
     apiGet(base)
-      .then((d) => {
+      .then((res) => {
         if (cancelled) return;
-        setData(d);
-        setError("");
+        if (res?.ok) {
+          const payload = res.data && typeof res.data === "object" ? res.data : {};
+          setState({
+            storeId,
+            target: payload.target || "",
+            domains: Array.isArray(payload.domains) ? payload.domains : [],
+            error: "",
+          });
+        } else {
+          setState({
+            storeId,
+            target: "",
+            domains: [],
+            error: res?.error || "Could not load domains.",
+          });
+        }
       })
       .catch((e) => {
-        if (!cancelled) setError(e.message || "Could not load domains.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setState({
+            storeId,
+            target: "",
+            domains: [],
+            error: e?.message || "Could not load domains.",
+          });
+        }
       });
     return () => {
       cancelled = true;
     };
   }, [base, storeId]);
 
+  const loading = Boolean(storeId) && state.storeId !== storeId;
+  const data =
+    state.storeId === storeId
+      ? { target: state.target || "", domains: Array.isArray(state.domains) ? state.domains : [] }
+      : { target: "", domains: [] };
+  const error = actionError || (state.storeId === storeId ? state.error : "");
+
+  const extractError = (res, fallback) =>
+    res?.formError || Object.values(res?.fieldErrors || {})[0] || res?.error || fallback;
+
   const run = async (fn) => {
+    if (!storeId) return false;
     setBusy(true);
-    setError("");
+    setActionError("");
     try {
-      setData(await fn());
+      const res = await fn();
+      if (res && typeof res === "object" && "ok" in res) {
+        if (!res.ok) {
+          setActionError(extractError(res, "Something went wrong."));
+          return false;
+        }
+        if (res.data && typeof res.data === "object") {
+          setState({
+            storeId,
+            target: res.data.target || "",
+            domains: Array.isArray(res.data.domains) ? res.data.domains : [],
+            error: "",
+          });
+          return true;
+        }
+        const refreshed = await apiGet(base);
+        if (refreshed?.ok) {
+          const payload =
+            refreshed.data && typeof refreshed.data === "object" ? refreshed.data : {};
+          setState({
+            storeId,
+            target: payload.target || "",
+            domains: Array.isArray(payload.domains) ? payload.domains : [],
+            error: "",
+          });
+        }
+        return true;
+      }
+      if (res && typeof res === "object") {
+        setState({
+          storeId,
+          target: res.target || "",
+          domains: Array.isArray(res.domains) ? res.domains : [],
+          error: "",
+        });
+      }
       return true;
     } catch (e) {
-      setError(e.message || "Something went wrong.");
+      setActionError(e?.message || "Something went wrong.");
       return false;
     } finally {
       setBusy(false);
@@ -258,6 +325,7 @@ export default function DomainsSettings() {
 
   const connect = async (e) => {
     e.preventDefault();
+    if (!base) return;
     if (await run(() => apiPost(base, { host, kind }))) {
       setModal(null);
       setHost("");
@@ -265,6 +333,7 @@ export default function DomainsSettings() {
   };
 
   const remove = (d) => {
+    if (!base) return;
     if (window.confirm(`Remove ${d.host} from this store?`))
       run(() => apiDelete(`${base}${d.id}/`));
   };
@@ -305,7 +374,9 @@ export default function DomainsSettings() {
         </div>
         {loading && <p className="px-3 py-4 text-sm text-slate-500">Loading…</p>}
         {KIND_GROUPS.map(([k, label]) => {
-          const rows = data.domains.filter((d) => d.kind === k);
+          const rows = (Array.isArray(data?.domains) ? data.domains : []).filter(
+            (d) => d?.kind === k
+          );
           if (!rows.length && k === "account") return null;
           return (
             <div key={k}>
