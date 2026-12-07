@@ -46,6 +46,7 @@ import CustomerPrivacySettings from "@/components/CustomerPrivacySettings";
 import CheckoutSettings from "@/components/CheckoutSettings";
 import CustomerAccountsSettings from "@/components/CustomerAccountsSettings";
 import CurrencySettings from "@/components/CurrencySettings";
+import PlanSettings from "@/components/PlanSettings";
 import Icon from "@/components/Icons";
 
 // [IANA name, label]; the backend validates the name
@@ -1405,6 +1406,8 @@ export default function AdminSettings() {
                 </section>
               ) : selectedSection === "General" ? (
                 renderGeneral()
+              ) : selectedSection === "Plan" ? (
+                <PlanSettings />
               ) : selectedSection === "Payments" && isOwner ? (
                 <PaymentsSettings />
               ) : selectedSection === "Shipping and delivery" ? (
