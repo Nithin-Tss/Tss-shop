@@ -391,27 +391,24 @@ export default function AdminCustomers() {
     } else {
       setError(
         res.formError ||
-          res.fieldErrors?.email ||
-          res.fieldErrors?.first_name ||
-          "Failed to create customer."
+        res.fieldErrors?.email ||
+        res.fieldErrors?.first_name ||
+        "Failed to create customer."
       );
     }
   };
 
   return (
-    <div
-      className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
-      style={{ overflowX: "clip" }}
-    >
+    <div className="min-h-screen bg-slate-100 text-ink">
       <AdminHeader />
 
       {/* 2. BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full admin-help-pad">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full overflow-x-hidden">
           {/* TITLE & TOP ACTION BAR */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <h1 className="flex items-center gap-2.5 text-[22px] font-bold text-ink">
@@ -498,391 +495,389 @@ export default function AdminCustomers() {
             </div>
 
             {/* RESPONSIVE TABLE */}
-            {!loading && displayedCustomers.length === 0 ? (
-              <div className="flex flex-col items-center justify-center space-y-2 px-4 py-16 text-center text-slate-500">
-                <NavIcon name="customers" className="h-8 w-8 text-slate-300" />
-                <p className="text-sm font-medium text-slate-700">No customers found</p>
-                <p className="text-xs text-slate-400 max-w-sm">
-                  {showOnlySelected && selectedIds.size > 0
-                    ? "No selected customers to display."
-                    : searchQuery
-                      ? `No customers matching "${searchQuery}".`
-                      : "Customers who place orders or are added will appear here."}
-                </p>
-                {canManage && (
-                  <Link
-                    to="/admin/online-store/customers/new"
-                    className="mt-3 px-4 py-2 rounded-lg bg-orange-600 text-white text-xs font-semibold hover:bg-orange-600/90 transition"
-                  >
-                    Add customer
-                  </Link>
-                )}
-              </div>
-            ) : (
-              <div className="overflow-x-auto overflow-y-visible min-h-[360px]">
-                <table className="w-full border-collapse text-left text-sm text-ink">
-                  <thead>
-                    {selectedIds.size > 0 ? (
-                      /* BULK ACTIONS TOOLBAR ROW */
-                      <tr className="border-b border-slate-200 bg-white">
-                        {/* Master Checkbox */}
-                        <th className="py-2.5 pl-5 pr-3 w-10 align-middle">
-                          <button
-                            type="button"
-                            onClick={handleMasterCheckboxClick}
-                            className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus:outline-none"
-                            aria-label="Toggle selection"
-                          >
-                            {isIndeterminate ? (
-                              <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-2xs">
-                                <span className="h-0.5 w-2 rounded-full bg-white" />
-                              </span>
-                            ) : allSelected ? (
-                              <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-2xs">
-                                <Check className="h-3 w-3" strokeWidth={2.5} />
-                              </span>
-                            ) : (
-                              <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-500" />
-                            )}
-                          </button>
-                        </th>
+            <div className="overflow-x-auto overflow-y-visible min-h-[360px]">
+              <table className="w-full border-collapse text-left text-sm text-ink">
+                <thead>
+                  {selectedIds.size > 0 ? (
+                    /* BULK ACTIONS TOOLBAR ROW */
+                    <tr className="border-b border-slate-200 bg-white">
+                      {/* Master Checkbox */}
+                      <th className="py-2.5 pl-5 pr-3 w-10 align-middle">
+                        <button
+                          type="button"
+                          onClick={handleMasterCheckboxClick}
+                          className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus:outline-none"
+                          aria-label="Toggle selection"
+                        >
+                          {isIndeterminate ? (
+                            <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-2xs">
+                              <span className="h-0.5 w-2 rounded-full bg-white" />
+                            </span>
+                          ) : allSelected ? (
+                            <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-2xs">
+                              <Check className="h-3 w-3" strokeWidth={2.5} />
+                            </span>
+                          ) : (
+                            <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-500" />
+                          )}
+                        </button>
+                      </th>
 
-                        {/* Bulk actions and toggle spanning remaining columns */}
-                        <th colSpan={6} className="py-2 pr-6 font-normal">
-                          <div className="flex items-center justify-between gap-3">
-                            {/* Left Action Buttons */}
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {/* Selected Count with Dropdown */}
-                              <div className="relative inline-block" ref={selectDropdownRef}>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsSelectDropdownOpen((prev) => !prev);
-                                  }}
-                                  className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs sm:text-[13px] font-semibold text-slate-800 hover:bg-slate-100 transition-colors"
-                                  aria-expanded={isSelectDropdownOpen}
-                                >
-                                  <span>{selectedIds.size} selected</span>
-                                  <ChevronDown
-                                    className={`h-3 w-3 text-slate-500 transition-transform duration-150 ${
-                                      isSelectDropdownOpen ? "rotate-180" : ""
+                      {/* Bulk actions and toggle spanning remaining columns */}
+                      <th colSpan={6} className="py-2 pr-6 font-normal">
+                        <div className="flex items-center justify-between gap-3">
+                          {/* Left Action Buttons */}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {/* Selected Count with Dropdown */}
+                            <div className="relative inline-block" ref={selectDropdownRef}>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setIsSelectDropdownOpen((prev) => !prev);
+                                }}
+                                className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs sm:text-[13px] font-semibold text-slate-800 hover:bg-slate-100 transition-colors"
+                                aria-expanded={isSelectDropdownOpen}
+                              >
+                                <span>{selectedIds.size} selected</span>
+                                <ChevronDown
+                                  className={`h-3 w-3 text-slate-500 transition-transform duration-150 ${isSelectDropdownOpen ? "rotate-180" : ""
                                     }`}
-                                  />
-                                </button>
-
-                                {isSelectDropdownOpen && (
-                                  <div
-                                    className="absolute left-0 top-full mt-1.5 z-50 min-w-[200px] rounded-xl border border-slate-200 bg-white p-1 text-left shadow-lg animate-in fade-in"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedIds(new Set(customers.map((c) => c.id)));
-                                        setIsSelectDropdownOpen(false);
-                                      }}
-                                      className="flex w-full items-center rounded-lg px-3 py-2 text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
-                                    >
-                                      Select all ({customers.length})
-                                    </button>
-                                    <div className="my-1 border-t border-slate-100" />
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedIds(new Set());
-                                        setShowOnlySelected(false);
-                                        setIsSelectDropdownOpen(false);
-                                      }}
-                                      className="flex w-full items-center rounded-lg px-3 py-2 text-xs sm:text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50"
-                                    >
-                                      Deselect all
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Bulk edit button */}
-                              <button
-                                type="button"
-                                onClick={() => handleBulkAction("Bulk edit")}
-                                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors"
-                              >
-                                Bulk edit
-                              </button>
-
-                              {/* Merge customer button */}
-                              <button
-                                type="button"
-                                onClick={() => handleBulkAction("Merge customer")}
-                                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors"
-                              >
-                                Merge customer
-                              </button>
-
-                              {/* Add tags button */}
-                              <button
-                                type="button"
-                                onClick={() => handleBulkAction("Add tags")}
-                                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors"
-                              >
-                                Add tags
-                              </button>
-
-                              {/* Three-dot menu button & popover */}
-                              <div className="relative inline-block" ref={moreMenuRef}>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsMoreMenuOpen((prev) => !prev);
-                                  }}
-                                  className={`inline-flex h-[28px] w-[32px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors ${
-                                    isMoreMenuOpen ? "bg-slate-100 border-slate-400" : ""
-                                  }`}
-                                  aria-label="More bulk actions"
-                                  aria-expanded={isMoreMenuOpen}
-                                >
-                                  <span className="tracking-tight text-base leading-none">⋯</span>
-                                </button>
-
-                                {/* Popover Dropdown */}
-                                {isMoreMenuOpen && (
-                                  <div
-                                    className="absolute left-0 top-full mt-1.5 z-50 min-w-[185px] rounded-xl border border-slate-200 bg-white p-1 text-left shadow-[0_4px_20px_rgba(24,24,27,0.12)] animate-in fade-in zoom-in-95 duration-100"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setIsMoreMenuOpen(false);
-                                        handleBulkAction("Remove tags");
-                                      }}
-                                      className="flex w-full items-center rounded-lg px-3.5 py-2 text-left text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
-                                    >
-                                      Remove tags
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setIsMoreMenuOpen(false);
-                                        handleBulkAction("Add to company");
-                                      }}
-                                      className="flex w-full items-center rounded-lg px-3.5 py-2 text-left text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
-                                    >
-                                      Add to company
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      disabled={!canDelete}
-                                      onClick={() => {
-                                        setIsMoreMenuOpen(false);
-                                        setDeleteError("");
-                                        setIsDeleteDialogOpen(true);
-                                      }}
-                                      className="flex w-full items-center gap-2 rounded-lg px-3.5 py-2 text-left text-xs sm:text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
-                                    >
-                                      <Trash2 className="h-4 w-4 shrink-0 text-red-500" />
-                                      <span>Delete customer</span>
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Right: Show all selected switch */}
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={showOnlySelected}
-                                onClick={() => setShowOnlySelected((prev) => !prev)}
-                                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                  showOnlySelected ? "bg-ink" : "bg-slate-300"
-                                }`}
-                              >
-                                <span
-                                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
-                                    showOnlySelected ? "translate-x-4" : "translate-x-0"
-                                  }`}
                                 />
                               </button>
-                              <span
-                                onClick={() => setShowOnlySelected((prev) => !prev)}
-                                className="cursor-pointer select-none text-xs sm:text-[13px] font-medium text-slate-700"
+
+                              {isSelectDropdownOpen && (
+                                <div
+                                  className="absolute left-0 top-full mt-1.5 z-50 min-w-[200px] rounded-xl border border-slate-200 bg-white p-1 text-left shadow-lg animate-in fade-in"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedIds(new Set(customers.map((c) => c.id)));
+                                      setIsSelectDropdownOpen(false);
+                                    }}
+                                    className="flex w-full items-center rounded-lg px-3 py-2 text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
+                                  >
+                                    Select all ({customers.length})
+                                  </button>
+                                  <div className="my-1 border-t border-slate-100" />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedIds(new Set());
+                                      setShowOnlySelected(false);
+                                      setIsSelectDropdownOpen(false);
+                                    }}
+                                    className="flex w-full items-center rounded-lg px-3 py-2 text-xs sm:text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50"
+                                  >
+                                    Deselect all
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Bulk edit button */}
+                            <button
+                              type="button"
+                              onClick={() => handleBulkAction("Bulk edit")}
+                              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors"
+                            >
+                              Bulk edit
+                            </button>
+
+                            {/* Merge customer button */}
+                            <button
+                              type="button"
+                              onClick={() => handleBulkAction("Merge customer")}
+                              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors"
+                            >
+                              Merge customer
+                            </button>
+
+                            {/* Add tags button */}
+                            <button
+                              type="button"
+                              onClick={() => handleBulkAction("Add tags")}
+                              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs sm:text-[13px] font-medium text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors"
+                            >
+                              Add tags
+                            </button>
+
+                            {/* Three-dot menu button & popover */}
+                            <div className="relative inline-block" ref={moreMenuRef}>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setIsMoreMenuOpen((prev) => !prev);
+                                }}
+                                className={`inline-flex h-[28px] w-[32px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors ${isMoreMenuOpen ? "bg-slate-100 border-slate-400" : ""
+                                  }`}
+                                aria-label="More bulk actions"
+                                aria-expanded={isMoreMenuOpen}
                               >
-                                Show all selected
-                              </span>
+                                <span className="tracking-tight text-base leading-none">⋯</span>
+                              </button>
+
+                              {/* Popover Dropdown */}
+                              {isMoreMenuOpen && (
+                                <div
+                                  className="absolute left-0 top-full mt-1.5 z-50 min-w-[185px] rounded-xl border border-slate-200 bg-white p-1 text-left shadow-[0_4px_20px_rgba(24,24,27,0.12)] animate-in fade-in zoom-in-95 duration-100"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setIsMoreMenuOpen(false);
+                                      handleBulkAction("Remove tags");
+                                    }}
+                                    className="flex w-full items-center rounded-lg px-3.5 py-2 text-left text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
+                                  >
+                                    Remove tags
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setIsMoreMenuOpen(false);
+                                      handleBulkAction("Add to company");
+                                    }}
+                                    className="flex w-full items-center rounded-lg px-3.5 py-2 text-left text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
+                                  >
+                                    Add to company
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    disabled={!canDelete}
+                                    onClick={() => {
+                                      setIsMoreMenuOpen(false);
+                                      setDeleteError("");
+                                      setIsDeleteDialogOpen(true);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-lg px-3.5 py-2 text-left text-xs sm:text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+                                  >
+                                    <Trash2 className="h-4 w-4 shrink-0 text-red-500" />
+                                    <span>Delete customer</span>
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </div>
-                        </th>
-                      </tr>
-                    ) : (
-                      /* REGULAR COLUMN HEADERS */
-                      <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap select-none">
-                        <th className="py-3.5 pl-5 pr-3 w-10">
-                          <button
-                            type="button"
-                            onClick={handleMasterCheckboxClick}
-                            className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus:outline-none"
-                            aria-label="Select all"
-                          >
-                            <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-500" />
-                          </button>
-                        </th>
-                        <th className="py-3.5 px-3">Customer name</th>
-                        <th className="py-3.5 px-3">Email subscription</th>
-                        <th className="py-3.5 px-3">Location</th>
-                        <th className="py-3.5 px-3">
-                          <span className="inline-flex items-center gap-1 cursor-pointer">
-                            Orders <Icon name="arrow-up" className="h-3 w-3" />
-                          </span>
-                        </th>
-                        <th className="py-3.5 px-3">Amount spent</th>
-                        <th className="py-3.5 pl-3 pr-6 text-right">Addresses</th>
-                      </tr>
-                    )}
-                  </thead>
 
-                  <tbody className="divide-y divide-slate-200">
-                    {loading
-                      ? // SKELETON LOADING
-                        [...Array(6)].map((_, i) => (
-                          <tr key={i} className="animate-pulse">
-                            <td className="py-4 pl-5 pr-3">
-                              <div className="h-4 w-4 bg-slate-200 rounded" />
-                            </td>
-                            <td className="py-4 px-3">
-                              <div className="h-4 w-32 bg-slate-200 rounded" />
-                            </td>
-                            <td className="py-4 px-3">
-                              <div className="h-5 w-24 bg-slate-200 rounded-full" />
-                            </td>
-                            <td className="py-4 px-3">
-                              <div className="h-4 w-40 bg-slate-100 rounded" />
-                            </td>
-                            <td className="py-4 px-3">
-                              <div className="h-4 w-6 bg-slate-200 rounded" />
-                            </td>
-                            <td className="py-4 pl-3 pr-6 text-right">
-                              <div className="h-4 w-12 bg-slate-200 rounded ml-auto" />
-                            </td>
-                          </tr>
-                        ))
-                      : // DYNAMIC DATA
-                        displayedCustomers.map((c) => {
-                          const isSelected = selectedIds.has(c.id);
-                          const fullName =
-                            [c.first_name, c.last_name].filter(Boolean).join(" ") ||
-                            c.name ||
-                            c.email;
-
-                          const isSubscribed = c.email_subscription_status === "subscribed";
-                          const isUnsubscribed = c.email_subscription_status === "unsubscribed";
-
-                          return (
-                            <tr
-                              key={c.id}
-                              className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${
-                                isSelected ? "bg-slate-100" : ""
-                              }`}
+                          {/* Right: Show all selected switch */}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={showOnlySelected}
+                              onClick={() => setShowOnlySelected((prev) => !prev)}
+                              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${showOnlySelected ? "bg-ink" : "bg-slate-300"
+                                }`}
                             >
-                              {/* Checkbox */}
-                              <td className="py-3.5 pl-5 pr-3">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleToggleSelect(c.id);
-                                  }}
-                                  className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus:outline-none"
-                                  aria-label={isSelected ? "Deselect customer" : "Select customer"}
-                                >
-                                  {isSelected ? (
-                                    <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-2xs">
-                                      <Check className="h-3 w-3" strokeWidth={2.5} />
-                                    </span>
-                                  ) : (
-                                    <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-500" />
-                                  )}
-                                </button>
-                              </td>
+                              <span
+                                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${showOnlySelected ? "translate-x-4" : "translate-x-0"
+                                  }`}
+                              />
+                            </button>
+                            <span
+                              onClick={() => setShowOnlySelected((prev) => !prev)}
+                              className="cursor-pointer select-none text-xs sm:text-[13px] font-medium text-slate-700"
+                            >
+                              Show all selected
+                            </span>
+                          </div>
+                        </div>
+                      </th>
+                    </tr>
+                  ) : (
+                    /* REGULAR COLUMN HEADERS */
+                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap select-none">
+                      <th className="py-3.5 pl-5 pr-3 w-10">
+                        <button
+                          type="button"
+                          onClick={handleMasterCheckboxClick}
+                          className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus:outline-none"
+                          aria-label="Select all"
+                        >
+                          <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-500" />
+                        </button>
+                      </th>
+                      <th className="py-3.5 px-3">Customer name</th>
+                      <th className="py-3.5 px-3">Email subscription</th>
+                      <th className="py-3.5 px-3">Location</th>
+                      <th className="py-3.5 px-3">
+                        <span className="inline-flex items-center gap-1 cursor-pointer">
+                          Orders <span className="text-[10px]">↑</span>
+                        </span>
+                      </th>
+                      <th className="py-3.5 px-3">Amount spent</th>
+                      <th className="py-3.5 pl-3 pr-6 text-right">Addresses</th>
+                    </tr>
+                  )}
+                </thead>
 
-                              {/* Customer Name */}
-                              <td className="py-3.5 px-3">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    navigate(`/admin/online-store/customers/${c.id}`, {
-                                      state: { customer: c, allCustomers: displayedCustomers },
-                                    })
-                                  }
-                                  className="font-semibold text-slate-900 hover:text-violet-600 hover:underline cursor-pointer text-left"
-                                >
-                                  {fullName}
-                                </button>
-                                {c.email && c.email !== fullName && (
-                                  <div className="text-[11px] text-slate-400">{c.email}</div>
-                                )}
-                              </td>
+                <tbody className="divide-y divide-slate-200">
+                  {loading ? (
+                    // SKELETON LOADING
+                    [...Array(6)].map((_, i) => (
+                      <tr key={i} className="animate-pulse">
+                        <td className="py-4 pl-5 pr-3">
+                          <div className="h-4 w-4 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-32 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-5 w-24 bg-slate-200 rounded-full" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-40 bg-slate-100 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-6 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 pl-3 pr-6 text-right">
+                          <div className="h-4 w-12 bg-slate-200 rounded ml-auto" />
+                        </td>
+                      </tr>
+                    ))
+                  ) : displayedCustomers.length > 0 ? (
+                    // DYNAMIC DATA
+                    displayedCustomers.map((c) => {
+                      const isSelected = selectedIds.has(c.id);
+                      const fullName =
+                        [c.first_name, c.last_name].filter(Boolean).join(" ") || c.name || c.email;
 
-                              {/* Email subscription */}
-                              <td className="py-3.5 px-3">
-                                {isSubscribed ? (
-                                  <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[rgba(24,24,27,0.22)] text-[#111827]">
-                                    Subscribed
-                                  </span>
-                                ) : isUnsubscribed ? (
-                                  <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(234,88,12,0.25)] text-[#B08D57]">
-                                    Unsubscribed
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(24,24,27,0.06)] text-[rgba(24,24,27,0.78)]">
-                                    Not subscribed
-                                  </span>
-                                )}
-                              </td>
+                      const isSubscribed = c.email_subscription_status === "subscribed";
+                      const isUnsubscribed = c.email_subscription_status === "unsubscribed";
 
-                              {/* Location */}
-                              <td className="py-3.5 px-3 text-slate-700 text-xs sm:text-sm">
-                                {c.location ||
-                                  [c.city, c.state, c.country].filter(Boolean).join(", ") ||
-                                  "—"}
-                              </td>
+                      return (
+                        <tr
+                          key={c.id}
+                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${isSelected ? "bg-slate-100" : ""
+                            }`}
+                        >
+                          {/* Checkbox */}
+                          <td className="py-3.5 pl-5 pr-3">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleSelect(c.id);
+                              }}
+                              className="group flex h-4 w-4 items-center justify-center rounded transition-colors focus:outline-none"
+                              aria-label={isSelected ? "Deselect customer" : "Select customer"}
+                            >
+                              {isSelected ? (
+                                <span className="flex h-4 w-4 items-center justify-center rounded bg-orange-600 text-white shadow-2xs">
+                                  <Check className="h-3 w-3" strokeWidth={2.5} />
+                                </span>
+                              ) : (
+                                <span className="h-4 w-4 rounded border border-slate-300 bg-white transition-colors group-hover:border-slate-500" />
+                              )}
+                            </button>
+                          </td>
 
-                              {/* Orders count */}
-                              <td className="py-3.5 px-3 text-slate-800">{c.orders_count ?? 0}</td>
+                          {/* Customer Name */}
+                          <td className="py-3.5 px-3">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate(`/admin/online-store/customers/${c.id}`, {
+                                  state: { customer: c, allCustomers: displayedCustomers },
+                                })
+                              }
+                              className="font-semibold text-slate-900 hover:text-violet-600 hover:underline cursor-pointer text-left"
+                            >
+                              {fullName}
+                            </button>
+                            {c.email && c.email !== fullName && (
+                              <div className="text-[11px] text-slate-400">{c.email}</div>
+                            )}
+                          </td>
 
-                              {/* Amount spent */}
-                              <td className="py-3.5 px-3 font-medium text-slate-900">
-                                {formatAmount(c.amount_spent || 0, storeCurrency)}
-                              </td>
+                          {/* Email subscription */}
+                          <td className="py-3.5 px-3">
+                            {isSubscribed ? (
+                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[rgba(24,24,27,0.22)] text-[#111827]">
+                                Subscribed
+                              </span>
+                            ) : isUnsubscribed ? (
+                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(234,88,12,0.25)] text-[#B08D57]">
+                                Unsubscribed
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(24,24,27,0.06)] text-[rgba(24,24,27,0.78)]">
+                                Not subscribed
+                              </span>
+                            )}
+                          </td>
 
-                              {/* Addresses Action */}
-                              <td className="py-3.5 pl-3 pr-6 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => handleSelectCustomer(c)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-                                >
-                                  <NavIcon name="location" className="h-4 w-4" />
-                                  <span>Manage addresses</span>
-                                  {Array.isArray(c.addresses) && c.addresses.length > 0 && (
-                                    <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white text-slate-800 font-bold border border-slate-200">
-                                      {c.addresses.length}
-                                    </span>
-                                  )}
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                          {/* Location */}
+                          <td className="py-3.5 px-3 text-slate-700 text-xs sm:text-sm">
+                            {c.location ||
+                              [c.city, c.state, c.country].filter(Boolean).join(", ") ||
+                              "—"}
+                          </td>
+
+                          {/* Orders count */}
+                          <td className="py-3.5 px-3 text-slate-800">{c.orders_count ?? 0}</td>
+
+                          {/* Amount spent */}
+                          <td className="py-3.5 px-3 font-medium text-slate-900">
+                            {formatAmount(c.amount_spent || 0, storeCurrency)}
+                          </td>
+
+                          {/* Addresses Action */}
+                          <td className="py-3.5 pl-3 pr-6 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectCustomer(c)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                            >
+                              <NavIcon name="location" className="h-4 w-4" />
+                              <span>Manage addresses</span>
+                              {Array.isArray(c.addresses) && c.addresses.length > 0 && (
+                                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white text-slate-800 font-bold border border-slate-200">
+                                  {c.addresses.length}
+                                </span>
+                              )}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    // EMPTY STATE
+                    <tr>
+                      <td colSpan={7} className="py-16 text-center text-slate-500">
+                        <div className="flex flex-col items-center justify-center space-y-2">
+                          <NavIcon name="customers" className="h-8 w-8 text-slate-300" />
+                          <p className="text-sm font-medium text-slate-700">No customers found</p>
+                          <p className="text-xs text-slate-400 max-w-sm">
+                            {showOnlySelected && selectedIds.size > 0
+                              ? "No selected customers to display."
+                              : searchQuery
+                                ? `No customers matching "${searchQuery}".`
+                                : "Customers who place orders or are added will appear here."}
+                          </p>
+                          {canManage && (
+                            <Link
+                              to="/admin/online-store/customers/new"
+                              className="mt-3 px-4 py-2 rounded-lg bg-orange-600 text-white text-xs font-semibold hover:bg-orange-600/90 transition"
+                            >
+                              Add customer
+                            </Link>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </section>
         </main>
       </div>
@@ -1127,7 +1122,7 @@ export default function AdminCustomers() {
                     onClick={handleOpenAddAddress}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-600/90 text-white text-xs font-semibold transition shadow-xs"
                   >
-                    <Icon name="plus" className="h-3.5 w-3.5" />
+                    <span>⊕</span>
                     <span>Add address</span>
                   </button>
                 ) : (
@@ -1160,11 +1155,10 @@ export default function AdminCustomers() {
                     return (
                       <div
                         key={addr.id}
-                        className={`rounded-xl border p-4.5 bg-white transition shadow-2xs ${
-                          addr.is_default
-                            ? "border-slate-400/80 ring-1 ring-slate-400/20"
-                            : "border-slate-200 hover:border-slate-300"
-                        }`}
+                        className={`rounded-xl border p-4.5 bg-white transition shadow-2xs ${addr.is_default
+                          ? "border-slate-400/80 ring-1 ring-slate-400/20"
+                          : "border-slate-200 hover:border-slate-300"
+                          }`}
                       >
                         {/* Header Badges */}
                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -1261,7 +1255,7 @@ export default function AdminCustomers() {
                       onClick={handleOpenAddAddress}
                       className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-600 text-white text-xs font-semibold hover:bg-orange-600/90 transition"
                     >
-                      <Icon name="plus" className="h-3.5 w-3.5" />
+                      <span>⊕</span>
                       <span>Add address</span>
                     </button>
                   )}
@@ -1353,8 +1347,8 @@ export default function AdminCustomers() {
                       const target = customers.find((c) => selectedIds.has(c.id));
                       return target
                         ? [target.first_name, target.last_name].filter(Boolean).join(" ") ||
-                            target.name ||
-                            target.email
+                        target.name ||
+                        target.email
                         : "this customer";
                     })()}
                   </span>

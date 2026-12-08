@@ -3,13 +3,6 @@ import { ArrowLeftRight, AlertCircle, Search, Columns3 } from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
 import Icon from "@/components/Icons";
-import { Link } from "react-router-dom";
-
-// apiPost/apiPut/apiPatch return { formError, fieldErrors } on failure, never `.error` — read the
-// real server message from there instead of falling straight to a generic fallback string.
-function apiErrorMessage(res, fallback) {
-  return res.formError || Object.values(res.fieldErrors || {})[0] || fallback;
-}
 
 // Resolution-independent SVG illustration representing inventory transfer between locations
 function TransfersIllustration({ className = "h-40 w-48" }) {
@@ -224,7 +217,7 @@ function CreateTransferModal({ locations, products, onClose, onCreated }) {
         onCreated(res.data);
         onClose();
       } else {
-        setError(apiErrorMessage(res, "Failed to create transfer. Please check input values."));
+        setError(res.error || "Failed to create transfer. Please check input values.");
       }
     } catch (err) {
       setError(err?.message || "An unexpected error occurred while communicating with the server.");
@@ -289,12 +282,8 @@ function CreateTransferModal({ locations, products, onClose, onCreated }) {
 
             {locations.length < 2 && (
               <p className="text-xs text-orange-700 bg-orange-50 p-2.5 rounded-lg border border-[rgba(234,88,12,0.08)]">
-                Transferring inventory requires at least two registered locations. Please add a
-                location in{" "}
-                <Link to="/admin/settings?section=Locations" className="font-semibold underline">
-                  Settings → Locations
-                </Link>{" "}
-                first.
+                Transferring inventory requires at least two registered locations. Please create an
+                additional location in Settings → Locations first.
               </p>
             )}
 
@@ -474,321 +463,6 @@ function CreateTransferModal({ locations, products, onClose, onCreated }) {
   );
 }
 
-// Confirm shipping a pending transfer: takes stock from the origin now, tracks it as incoming
-// at the destination until it's received. Errors shown inline (modal sits above the page toast).
-function ShipTransferModal({ transfer, products, onClose, onShipped }) {
-  const items = transfer.items || [];
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const variantInfo = useMemo(() => {
-    const map = new Map();
-    products.forEach((p) => {
-      (p.variants || []).forEach((v) => {
-        map.set(String(v.id), { title: p.title, option: v.title || v.option1 || "Default" });
-      });
-    });
-    return map;
-  }, [products]);
-
-  const handleConfirm = async () => {
-    setSaving(true);
-    setError("");
-    const res = await apiPost(`/api/v1/inventory/transfers/${transfer.id}/ship/`);
-    if (res.ok) {
-      onShipped("Transfer marked as in transit.");
-    } else {
-      setError(apiErrorMessage(res, "Could not mark this transfer as in transit."));
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ship-transfer-title"
-        className="w-full max-w-lg rounded-xl bg-white shadow-xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-charcoal-navy">
-              <ArrowLeftRight className="h-4 w-4" strokeWidth={2} />
-            </div>
-            <div>
-              <h2 id="ship-transfer-title" className="text-base font-semibold text-charcoal-navy">
-                Mark as in transit
-              </h2>
-              <p className="text-xs text-slate-600">
-                {transfer.transfer_number || `#T-${transfer.id}`} — stock leaves the origin now
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-orange-600 transition cursor-pointer"
-          >
-            <Icon name="x" className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg bg-orange-50 px-4 py-2.5 text-xs text-orange-700 border border-[rgba(234,88,12,0.08)]"
-            >
-              {error}
-            </div>
-          )}
-
-          <p className="text-xs text-slate-600">
-            These items will be taken out of the origin's available stock and tracked as incoming at
-            the destination until they're received.
-          </p>
-
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
-                <tr>
-                  <th className="py-2.5 px-3">Product</th>
-                  <th className="py-2.5 px-3">SKU</th>
-                  <th className="py-2.5 px-3 text-center w-24">Quantity</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {items.map((it) => {
-                  const info = variantInfo.get(String(it.variant));
-                  return (
-                    <tr key={it.id}>
-                      <td className="py-2.5 px-3 font-medium text-charcoal-navy">
-                        {info?.title || "—"}
-                        {info?.option && info.option !== "Default" ? ` (${info.option})` : ""}
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-600">{it.sku || "—"}</td>
-                      <td className="py-2.5 px-3 text-center text-slate-600">{it.quantity}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-medium text-charcoal-navy hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={saving || items.length === 0}
-            className="rounded-lg bg-orange-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-600/90 transition shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {saving ? "Marking…" : "Mark as in transit"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Receive some or all of a pending/partially-received transfer's items
-function ReceiveTransferModal({ transfer, products, onClose, onReceived }) {
-  const items = transfer.items || [];
-  const [quantities, setQuantities] = useState({});
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  // Resolve a variant id to its product title/option, the same way CreateTransferModal does
-  const variantInfo = useMemo(() => {
-    const map = new Map();
-    products.forEach((p) => {
-      (p.variants || []).forEach((v) => {
-        map.set(String(v.id), { title: p.title, option: v.title || v.option1 || "Default" });
-      });
-    });
-    return map;
-  }, [products]);
-
-  const handleQtyChange = (itemId, outstanding, value) => {
-    const raw = parseInt(value, 10);
-    const qty = Number.isNaN(raw) ? "" : Math.max(0, Math.min(outstanding, raw));
-    setQuantities((prev) => ({ ...prev, [itemId]: qty }));
-  };
-
-  const lines = items
-    .map((it) => ({ item: it.id, quantity: quantities[it.id] }))
-    .filter((line) => Number(line.quantity) > 0);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (lines.length === 0) return;
-
-    setSaving(true);
-    setError("");
-
-    const res = await apiPost(`/api/v1/inventory/transfers/${transfer.id}/receive/`, {
-      items: lines,
-    });
-    if (res.ok) {
-      const updated = res.data;
-      const message =
-        updated?.status === "completed"
-          ? "Transfer received, inventory updated."
-          : `Partially received, ${(updated?.items || []).reduce(
-              (sum, it) => sum + (it.outstanding_quantity ?? 0),
-              0
-            )} outstanding.`;
-      onReceived(message);
-    } else {
-      setError(apiErrorMessage(res, "Could not receive this transfer."));
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="receive-transfer-title"
-        className="w-full max-w-2xl rounded-xl bg-white shadow-xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-charcoal-navy">
-              <Icon name="package" className="h-4 w-4" />
-            </div>
-            <div>
-              <h2
-                id="receive-transfer-title"
-                className="text-base font-semibold text-charcoal-navy"
-              >
-                Receive transfer
-              </h2>
-              <p className="text-xs text-slate-600">
-                {transfer.transfer_number || `#T-${transfer.id}`} — enter how many of each item
-                arrived
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-orange-600 transition cursor-pointer"
-          >
-            <Icon name="x" className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[72vh] overflow-y-auto">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg bg-orange-50 px-4 py-2.5 text-xs text-orange-700 border border-[rgba(234,88,12,0.08)]"
-            >
-              {error}
-            </div>
-          )}
-
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
-                <tr>
-                  <th className="py-2.5 px-3">Product</th>
-                  <th className="py-2.5 px-3">SKU</th>
-                  <th className="py-2.5 px-3 text-center">Ordered</th>
-                  <th className="py-2.5 px-3 text-center">Received</th>
-                  <th className="py-2.5 px-3 text-center w-28">Receive now</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {items.map((it) => {
-                  const outstanding =
-                    it.outstanding_quantity ?? it.quantity - (it.received_quantity || 0);
-                  const info = variantInfo.get(String(it.variant));
-                  return (
-                    <tr key={it.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 font-medium text-charcoal-navy">
-                        {info?.title || "—"}
-                        {info?.option && info.option !== "Default" ? ` (${info.option})` : ""}
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-600">{it.sku || "—"}</td>
-                      <td className="py-2.5 px-3 text-center text-slate-600">{it.quantity}</td>
-                      <td className="py-2.5 px-3 text-center text-slate-600">
-                        {it.received_quantity || 0}
-                      </td>
-                      <td className="py-2.5 px-3 text-center">
-                        {outstanding === 0 ? (
-                          <span className="text-xs font-medium text-emerald-700">
-                            Fully received
-                          </span>
-                        ) : (
-                          <input
-                            type="number"
-                            min="1"
-                            max={outstanding}
-                            value={quantities[it.id] ?? ""}
-                            onChange={(e) => handleQtyChange(it.id, outstanding, e.target.value)}
-                            placeholder="0"
-                            className="h-7 w-20 rounded border border-slate-200 bg-white px-1.5 text-center text-xs text-charcoal-navy outline-none"
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-medium text-charcoal-navy hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={lines.length === 0 || saving}
-              className="rounded-lg bg-orange-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-600/90 transition shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {saving ? "Receiving…" : "Receive"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 export default function AdminTransfers() {
   const [transfers, setTransfers] = useState([]);
   const [locations, setLocations] = useState([]);
@@ -797,8 +471,6 @@ export default function AdminTransfers() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [receivingTransfer, setReceivingTransfer] = useState(null);
-  const [shippingTransfer, setShippingTransfer] = useState(null);
   const [notice, setNotice] = useState("");
 
   const flash = (message) => {
@@ -856,7 +528,7 @@ export default function AdminTransfers() {
       flash("Transfer completed and inventory updated.");
       loadData();
     } else {
-      flash(apiErrorMessage(res, "Could not complete transfer."));
+      flash(res.error || "Could not complete transfer.");
     }
   };
 
@@ -867,7 +539,7 @@ export default function AdminTransfers() {
       flash("Transfer cancelled.");
       loadData();
     } else {
-      flash(apiErrorMessage(res, "Could not cancel transfer."));
+      flash(res.error || "Could not cancel transfer.");
     }
   };
 
@@ -898,19 +570,16 @@ export default function AdminTransfers() {
   }, [transfers, searchQuery, filterStatus, locationMap]);
 
   return (
-    <div
-      className="min-h-screen overflow-x-clip bg-white text-charcoal-navy"
-      style={{ overflowX: "clip" }}
-    >
+    <div className="min-h-screen bg-white text-charcoal-navy">
       <AdminHeader />
 
       {/* BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full admin-help-pad">
+        <main className="min-w-0 flex-1 bg-slate-100 px-4 sm:px-8 py-6 max-w-full overflow-x-hidden">
           {/* TITLE & HEADER ACTIONS */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 className="flex items-center gap-2.5 text-[20px] sm:text-[22px] font-bold text-charcoal-navy">
@@ -922,7 +591,7 @@ export default function AdminTransfers() {
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(true)}
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-2xs hover:bg-orange-600/90 transition cursor-pointer"
+                className="flex items-center gap-1.5 rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-2xs hover:bg-orange-600/90 transition cursor-pointer"
               >
                 Create transfer
               </button>
@@ -962,15 +631,12 @@ export default function AdminTransfers() {
                   >
                     <option value="all">All</option>
                     <option value="pending">Pending</option>
-                    <option value="in_transit">In transit</option>
-                    <option value="partially_received">Partially received</option>
-                    <option value="completed">Received</option>
+                    <option value="completed">Completed</option>
                     <option value="cancelled">Cancelled</option>
                   </select>
-                  <Icon
-                    name="chevrons-up-down"
-                    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
-                  />
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 flex flex-col text-[7px] text-slate-600 leading-1.5">
+                    ▲▼
+                  </span>
                 </div>
 
                 {/* Search input with magnifying glass */}
@@ -1106,15 +772,7 @@ export default function AdminTransfers() {
                         (sum, it) => sum + (it.quantity || 1),
                         0
                       );
-                      const receivedCount = (t.items || []).reduce(
-                        (sum, it) => sum + (it.received_quantity || 0),
-                        0
-                      );
-                      const statusLower = (t.status || "").toLowerCase();
-                      const isPending = statusLower === "pending";
-                      const isPartiallyReceived = statusLower === "partially_received";
-                      const isInTransit = statusLower === "in_transit";
-                      const isReceivable = isPending || isPartiallyReceived || isInTransit;
+                      const isPending = (t.status || "").toLowerCase() === "pending";
 
                       return (
                         <tr key={t.id} className="hover:bg-slate-50 transition-colors">
@@ -1125,65 +783,34 @@ export default function AdminTransfers() {
                           <td className="py-3 px-4 text-slate-600">{destName}</td>
                           <td className="py-3 px-4">
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                t.status === "completed"
-                                  ? "bg-[rgba(24,24,27,0.06)] text-[#111827]"
-                                  : t.status === "cancelled"
-                                    ? "bg-orange-50 text-orange-700"
-                                    : isPartiallyReceived
-                                      ? "bg-amber-50 text-amber-700"
-                                      : isInTransit
-                                        ? "bg-sky-50 text-sky-700"
-                                        : "bg-slate-100 text-ink"
-                              }`}
+                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${t.status === "completed"
+                                ? "bg-[rgba(24,24,27,0.06)] text-[#111827]"
+                                : t.status === "cancelled"
+                                  ? "bg-orange-50 text-orange-700"
+                                  : "bg-slate-100 text-ink"
+                                }`}
                             >
-                              {t.status === "completed"
-                                ? "Received"
-                                : isPartiallyReceived
-                                  ? "Partially received"
-                                  : isInTransit
-                                    ? "In transit"
-                                    : t.status
-                                      ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
-                                      : "Pending"}
+                              {t.status
+                                ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
+                                : "Pending"}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-center text-slate-600 font-medium">
-                            {isPartiallyReceived ? `${receivedCount} / ${itemsCount}` : itemsCount}
+                            {itemsCount}
                           </td>
                           <td className="py-3 px-4 text-right text-xs text-slate-500">
                             {t.created_at ? new Date(t.created_at).toLocaleDateString() : "—"}
                           </td>
                           <td className="py-3 px-4 text-right">
-                            {isReceivable && (
+                            {isPending && (
                               <div className="inline-flex items-center gap-1.5">
-                                {isPending && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setShippingTransfer(t)}
-                                    className="rounded px-2 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50 transition cursor-pointer"
-                                    title="Take stock from the origin now and track it as incoming at the destination"
-                                  >
-                                    Mark as in transit
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => setReceivingTransfer(t)}
-                                  className="rounded px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 transition cursor-pointer"
-                                  title="Receive some or all of this transfer's items"
-                                >
-                                  Receive
-                                </button>
                                 <button
                                   type="button"
                                   onClick={() => handleComplete(t.id)}
                                   className="rounded px-2 py-1 text-xs font-medium text-[#111827] hover:bg-[rgba(24,24,27,0.06)] transition cursor-pointer"
                                   title="Mark as received and update stock"
                                 >
-                                  {isPartiallyReceived || isInTransit
-                                    ? "Receive all remaining"
-                                    : "Complete"}
+                                  Complete
                                 </button>
                                 <button
                                   type="button"
@@ -1227,34 +854,6 @@ export default function AdminTransfers() {
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => {
             flash("Transfer created successfully.");
-            loadData();
-          }}
-        />
-      )}
-
-      {/* RECEIVE TRANSFER MODAL */}
-      {receivingTransfer && (
-        <ReceiveTransferModal
-          transfer={receivingTransfer}
-          products={products}
-          onClose={() => setReceivingTransfer(null)}
-          onReceived={(message) => {
-            flash(message);
-            setReceivingTransfer(null);
-            loadData();
-          }}
-        />
-      )}
-
-      {/* SHIP (MARK AS IN TRANSIT) MODAL */}
-      {shippingTransfer && (
-        <ShipTransferModal
-          transfer={shippingTransfer}
-          products={products}
-          onClose={() => setShippingTransfer(null)}
-          onShipped={(message) => {
-            flash(message);
-            setShippingTransfer(null);
             loadData();
           }}
         />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import AdminSidebar, { AdminHeader, NavIcon, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
 import { useSession } from "@/lib/auth";
@@ -355,44 +355,39 @@ export default function AdminOrders() {
   };
 
   return (
-    <div
-      className="min-h-screen overflow-x-clip bg-slate-100 text-charcoal-navy"
-      style={{ overflowX: "clip" }}
-    >
+    <div className="min-h-screen bg-slate-100 text-charcoal-navy">
       <AdminHeader />
 
       {/* 2. BODY LAYOUT */}
-      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
+      <div className="flex min-h-[calc(100vh-56px)] md:min-h-screen">
         {/* SIDEBAR */}
         <AdminSidebar />
 
         {/* MAIN CONTENT AREA */}
-        <main className="min-w-0 flex-1 px-4 sm:px-8 pt-6 lg:pb-24 max-w-full admin-help-pad">
+        <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full">
           {/* TITLE & ACTION BAR */}
-          <div className="relative z-20 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+          <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 mb-6">
             <h1 className="flex items-center gap-2.5 text-[22px] font-bold text-charcoal-navy">
               <PageIcon name="orders" />
               Orders
             </h1>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-end gap-2.5 flex-wrap sm:flex-nowrap shrink-0 ml-auto sm:ml-0">
               <div className="relative" ref={moreMenuRef}>
                 <button
                   type="button"
                   onClick={() => setIsMoreMenuOpen((prev) => !prev)}
-                  className={`inline-flex items-center gap-2 rounded-lg border bg-white px-3.5 py-2 text-sm font-medium transition cursor-pointer shrink-0 whitespace-nowrap shadow-2xs ${
-                    isMoreMenuOpen
-                      ? "border-slate-300 bg-slate-50 text-slate-900"
-                      : "border-slate-300 text-charcoal-navy hover:bg-slate-50 hover:border-slate-400"
-                  }`}
+                  className={`inline-flex items-center gap-2 rounded-lg border bg-white px-3.5 py-2 text-sm font-medium transition cursor-pointer shrink-0 whitespace-nowrap shadow-2xs ${isMoreMenuOpen
+                    ? "border-slate-300 bg-slate-50 text-slate-900"
+                    : "border-slate-300 text-charcoal-navy hover:bg-slate-50 hover:border-slate-400"
+                    }`}
                   aria-expanded={isMoreMenuOpen}
                   aria-haspopup="true"
                 >
                   <span>More actions</span>
                   <ChevronDown
-                    className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${
-                      isMoreMenuOpen ? "rotate-180 text-slate-700" : ""
-                    }`}
+                    className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${isMoreMenuOpen ? "rotate-180 text-slate-700" : ""
+                      }`}
                     strokeWidth={2}
                     aria-hidden="true"
                   />
@@ -452,12 +447,8 @@ export default function AdminOrders() {
 
               <div className="flex items-center gap-3 w-full sm:w-auto min-w-0">
                 {/* Search & Filter Input */}
-                <div className="flex items-center gap-2 flex-1 min-w-0 sm:flex-none sm:w-64 md:w-80 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm">
-                  <Search
-                    className="h-4 w-4 shrink-0 text-slate-400"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
+                <div className="flex items-center gap-2 w-full sm:w-64 md:w-80 h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm min-w-0">
+                  <span className="text-slate-400">⌕</span>
                   <input
                     type="text"
                     value={searchQuery}
@@ -482,261 +473,258 @@ export default function AdminOrders() {
                   title="Table columns"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition"
                 >
-                  <Icon name="columns" className="h-4 w-4" />
+                  ▥
                 </button>
               </div>
             </div>
 
             {/* RESPONSIVE TABLE WITH HORIZONTAL SCROLL */}
-            {!loading && !error && filteredOrders.length === 0 ? (
-              <div className="flex flex-col items-center justify-center space-y-2 px-4 py-16 text-center text-slate-500">
-                <NavIcon name="orders" className="h-8 w-8 text-slate-300" />
-                <p className="text-sm font-medium text-slate-700">No orders found</p>
-                <p className="text-xs text-slate-400 max-w-sm">
-                  {searchQuery
-                    ? `No orders matching "${searchQuery}".`
-                    : "Orders placed by customers or created manually will appear here."}
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm text-charcoal-navy">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 whitespace-nowrap select-none">
-                      <th className="py-3.5 pl-5 pr-3 w-10">
-                        <input
-                          type="checkbox"
-                          checked={allSelected}
-                          onChange={handleSelectAll}
-                          className="h-4 w-4 rounded border-slate-300 accent-orange-600 cursor-pointer"
-                        />
-                      </th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">Order</th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSortDirection((prev) => (prev === "desc" ? "asc" : "desc"))
-                          }
-                          className="inline-flex items-center gap-1 cursor-pointer hover:text-orange-600 font-semibold"
-                          title={`Sort by date (${sortDirection === "desc" ? "oldest first" : "newest first"})`}
-                        >
-                          Date{" "}
-                          {sortDirection === "desc" ? (
-                            <Icon name="arrow-down" className="h-3 w-3" />
-                          ) : (
-                            <Icon name="arrow-up" className="h-3 w-3" />
-                          )}
-                        </button>
-                      </th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">Customer</th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">Fulfill by</th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">Channel</th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700 text-right">Total</th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700 text-center">
-                        Payment status
-                      </th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700 text-center">
-                        Fulfillment status
-                      </th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">Items</th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">Delivery status</th>
-                      <th className="py-3.5 px-3 font-semibold text-slate-700">Delivery method</th>
-                      <th className="py-3.5 pl-3 pr-6 font-semibold text-slate-700">Tags</th>
-                    </tr>
-                  </thead>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm text-charcoal-navy">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 whitespace-nowrap select-none">
+                    <th className="py-3.5 pl-5 pr-3 w-10">
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={handleSelectAll}
+                        className="h-4 w-4 rounded border-slate-300 accent-orange-600 cursor-pointer"
+                      />
+                    </th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">Order</th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSortDirection((prev) => (prev === "desc" ? "asc" : "desc"))
+                        }
+                        className="inline-flex items-center gap-1 cursor-pointer hover:text-orange-600 font-semibold"
+                        title={`Sort by date (${sortDirection === "desc" ? "oldest first" : "newest first"})`}
+                      >
+                        Date <span>{sortDirection === "desc" ? "↓" : "↑"}</span>
+                      </button>
+                    </th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">Customer</th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">Fulfill by</th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">Channel</th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700 text-right">Total</th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700 text-center">
+                      Payment status
+                    </th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700 text-center">
+                      Fulfillment status
+                    </th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">Items</th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">Delivery status</th>
+                    <th className="py-3.5 px-3 font-semibold text-slate-700">Delivery method</th>
+                    <th className="py-3.5 pl-3 pr-6 font-semibold text-slate-700">Tags</th>
+                  </tr>
+                </thead>
 
-                  <tbody className="divide-y divide-slate-200">
-                    {loading ? (
-                      // LOADING SKELETON ROWS
-                      [...Array(6)].map((_, i) => (
-                        <tr key={i} className="animate-pulse">
-                          <td className="py-4 pl-5 pr-3">
-                            <div className="h-4 w-4 bg-slate-200 rounded" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-16 bg-slate-200 rounded" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-28 bg-slate-200 rounded" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-24 bg-slate-200 rounded" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-12 bg-slate-100 rounded" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-20 bg-slate-200 rounded" />
-                          </td>
-                          <td className="py-4 px-3 text-right">
-                            <div className="h-4 w-14 bg-slate-200 rounded ml-auto" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-5 w-16 bg-slate-200 rounded-full mx-auto" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-5 w-20 bg-slate-200 rounded-full mx-auto" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-14 bg-slate-200 rounded" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-16 bg-slate-100 rounded" />
-                          </td>
-                          <td className="py-4 px-3">
-                            <div className="h-4 w-28 bg-slate-200 rounded" />
-                          </td>
-                          <td className="py-4 pl-3 pr-6">
-                            <div className="h-5 w-24 bg-slate-100 rounded-md" />
-                          </td>
-                        </tr>
-                      ))
-                    ) : error ? (
-                      // ERROR STATE (CLEAR MESSAGE + RETRY)
-                      <tr>
-                        <td colSpan={13} className="py-16 text-center text-slate-500">
-                          <div className="flex flex-col items-center justify-center space-y-3">
-                            <div className="h-10 w-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 font-bold text-lg">
-                              !
-                            </div>
-                            <p className="text-sm font-semibold text-slate-800">{error}</p>
-                            <button
-                              type="button"
-                              onClick={() => fetchOrders()}
-                              className="px-4 py-1.5 rounded-lg bg-orange-600 text-white text-xs font-medium hover:bg-orange-600/90 transition shadow-xs cursor-pointer"
-                            >
-                              Retry
-                            </button>
-                          </div>
+                <tbody className="divide-y divide-slate-200">
+                  {loading ? (
+                    // LOADING SKELETON ROWS
+                    [...Array(6)].map((_, i) => (
+                      <tr key={i} className="animate-pulse">
+                        <td className="py-4 pl-5 pr-3">
+                          <div className="h-4 w-4 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-16 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-28 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-24 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-12 bg-slate-100 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-20 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3 text-right">
+                          <div className="h-4 w-14 bg-slate-200 rounded ml-auto" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-5 w-16 bg-slate-200 rounded-full mx-auto" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-5 w-20 bg-slate-200 rounded-full mx-auto" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-14 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-16 bg-slate-100 rounded" />
+                        </td>
+                        <td className="py-4 px-3">
+                          <div className="h-4 w-28 bg-slate-200 rounded" />
+                        </td>
+                        <td className="py-4 pl-3 pr-6">
+                          <div className="h-5 w-24 bg-slate-100 rounded-md" />
                         </td>
                       </tr>
-                    ) : (
-                      // DYNAMIC ORDERS DATA
-                      filteredOrders.map((order) => {
-                        const isSelected = selectedIds.has(order.id);
-                        const itemsCount =
-                          order.items_count ||
-                          (Array.isArray(order.items)
-                            ? order.items.reduce((sum, item) => sum + (item.quantity || 1), 0)
-                            : 0);
-
-                        const tagsList = Array.isArray(order.tags)
-                          ? order.tags
-                          : typeof order.tags === "string" && order.tags.trim()
-                            ? order.tags.split(",").map((t) => t.trim())
-                            : [];
-
-                        return (
-                          <tr
-                            key={order.id}
-                            className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${
-                              isSelected ? "bg-slate-100" : ""
-                            }`}
+                    ))
+                  ) : error ? (
+                    // ERROR STATE (CLEAR MESSAGE + RETRY)
+                    <tr>
+                      <td colSpan={13} className="py-16 text-center text-slate-500">
+                        <div className="flex flex-col items-center justify-center space-y-3">
+                          <div className="h-10 w-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 font-bold text-lg">
+                            !
+                          </div>
+                          <p className="text-sm font-semibold text-slate-800">{error}</p>
+                          <button
+                            type="button"
+                            onClick={() => fetchOrders()}
+                            className="px-4 py-1.5 rounded-lg bg-orange-600 text-white text-xs font-medium hover:bg-orange-600/90 transition shadow-xs cursor-pointer"
                           >
-                            {/* Checkbox */}
-                            <td className="py-3.5 pl-5 pr-3">
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => handleToggleSelect(order.id)}
-                                className="h-4 w-4 rounded border-slate-300 accent-orange-600 cursor-pointer"
-                              />
-                            </td>
+                            Retry
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : filteredOrders.length > 0 ? (
+                    // DYNAMIC ORDERS DATA
+                    filteredOrders.map((order) => {
+                      const isSelected = selectedIds.has(order.id);
+                      const itemsCount =
+                        order.items_count ||
+                        (Array.isArray(order.items)
+                          ? order.items.reduce((sum, item) => sum + (item.quantity || 1), 0)
+                          : 0);
 
-                            {/* Order Number */}
-                            <td className="py-3.5 px-3 font-semibold text-charcoal-navy">
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/admin/online-store/orders/${order.id}`)}
-                                className="hover:underline text-charcoal-navy font-semibold text-left cursor-pointer"
-                              >
-                                {order.order_number || `#${order.id?.slice(0, 6)}`}
-                              </button>
-                            </td>
+                      const tagsList = Array.isArray(order.tags)
+                        ? order.tags
+                        : typeof order.tags === "string" && order.tags.trim()
+                          ? order.tags.split(",").map((t) => t.trim())
+                          : [];
 
-                            {/* Date */}
-                            <td className="py-3.5 px-3 text-slate-600 text-xs sm:text-sm">
-                              {formatOrderDate(order.created_at)}
-                            </td>
+                      return (
+                        <tr
+                          key={order.id}
+                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${isSelected ? "bg-slate-100" : ""
+                            }`}
+                        >
+                          {/* Checkbox */}
+                          <td className="py-3.5 pl-5 pr-3">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleToggleSelect(order.id)}
+                              className="h-4 w-4 rounded border-slate-300 accent-orange-600 cursor-pointer"
+                            />
+                          </td>
 
-                            {/* Customer */}
-                            <td className="py-3.5 px-3">
-                              <span className="font-medium text-slate-800">
-                                {order.customer_name || "—"}
-                              </span>
-                            </td>
-
-                            {/* Fulfill by */}
-                            <td className="py-3.5 px-3 text-slate-500 text-xs">
-                              {order.fulfill_by ? formatOrderDate(order.fulfill_by) : "—"}
-                            </td>
-
-                            {/* Channel */}
-                            <td className="py-3.5 px-3 text-slate-700">
-                              {order.channel || "Online Store"}
-                            </td>
-
-                            {/* Total */}
-                            <td className="py-3.5 px-3 text-right font-medium text-charcoal-navy">
-                              {formatOrderCurrency(order.total, order.currency_code)}
-                            </td>
-
-                            {/* Payment status */}
-                            <td className="py-3.5 px-3 text-center">
-                              {renderPaymentStatusBadge(order.payment_status)}
-                            </td>
-
-                            {/* Fulfillment status */}
-                            <td className="py-3.5 px-3 text-center">
-                              {renderFulfillmentStatusBadge(order.fulfillment_status)}
-                            </td>
-
-                            {/* Items */}
-                            <td className="py-3.5 px-3 text-slate-700">
-                              <span className="inline-flex items-center gap-1">
-                                {itemsCount} {itemsCount === 1 ? "item" : "items"}
-                              </span>
-                            </td>
-
-                            {/* Delivery status */}
-                            <td className="py-3.5 px-3 text-slate-600 text-xs">
-                              {order.delivery_status || "—"}
-                            </td>
-
-                            {/* Delivery method */}
-                            <td
-                              className="py-3.5 px-3 text-slate-700 max-w-50 truncate"
-                              title={order.delivery_method || "—"}
+                          {/* Order Number */}
+                          <td className="py-3.5 px-3 font-semibold text-charcoal-navy">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/online-store/orders/${order.id}`)}
+                              className="hover:underline text-charcoal-navy font-semibold text-left cursor-pointer"
                             >
-                              {order.delivery_method || "—"}
-                            </td>
+                              {order.order_number || `#${order.id?.slice(0, 6)}`}
+                            </button>
+                          </td>
 
-                            {/* Tags */}
-                            <td className="py-3.5 pl-3 pr-6">
-                              {tagsList.length > 0 ? (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded bg-[rgba(24,24,27,0.06)] text-[11px] font-mono text-slate-700 max-w-42.5 truncate border border-slate-200">
-                                    {tagsList[0]}
+                          {/* Date */}
+                          <td className="py-3.5 px-3 text-slate-600 text-xs sm:text-sm">
+                            {formatOrderDate(order.created_at)}
+                          </td>
+
+                          {/* Customer */}
+                          <td className="py-3.5 px-3">
+                            <span className="font-medium text-slate-800">
+                              {order.customer_name || "—"}
+                            </span>
+                          </td>
+
+                          {/* Fulfill by */}
+                          <td className="py-3.5 px-3 text-slate-500 text-xs">
+                            {order.fulfill_by ? formatOrderDate(order.fulfill_by) : "—"}
+                          </td>
+
+                          {/* Channel */}
+                          <td className="py-3.5 px-3 text-slate-700">
+                            {order.channel || "Online Store"}
+                          </td>
+
+                          {/* Total */}
+                          <td className="py-3.5 px-3 text-right font-medium text-charcoal-navy">
+                            {formatOrderCurrency(order.total, order.currency_code)}
+                          </td>
+
+                          {/* Payment status */}
+                          <td className="py-3.5 px-3 text-center">
+                            {renderPaymentStatusBadge(order.payment_status)}
+                          </td>
+
+                          {/* Fulfillment status */}
+                          <td className="py-3.5 px-3 text-center">
+                            {renderFulfillmentStatusBadge(order.fulfillment_status)}
+                          </td>
+
+                          {/* Items */}
+                          <td className="py-3.5 px-3 text-slate-700">
+                            <span className="inline-flex items-center gap-1">
+                              {itemsCount} {itemsCount === 1 ? "item" : "items"}
+                            </span>
+                          </td>
+
+                          {/* Delivery status */}
+                          <td className="py-3.5 px-3 text-slate-600 text-xs">
+                            {order.delivery_status || "—"}
+                          </td>
+
+                          {/* Delivery method */}
+                          <td
+                            className="py-3.5 px-3 text-slate-700 max-w-50 truncate"
+                            title={order.delivery_method || "—"}
+                          >
+                            {order.delivery_method || "—"}
+                          </td>
+
+                          {/* Tags */}
+                          <td className="py-3.5 pl-3 pr-6">
+                            {tagsList.length > 0 ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded bg-[rgba(24,24,27,0.06)] text-[11px] font-mono text-slate-700 max-w-42.5 truncate border border-slate-200">
+                                  {tagsList[0]}
+                                </span>
+                                {tagsList.length > 1 && (
+                                  <span className="text-xs text-slate-500 font-medium">
+                                    + {tagsList.length - 1}
                                   </span>
-                                  {tagsList.length > 1 && (
-                                    <span className="text-xs text-slate-500 font-medium">
-                                      + {tagsList.length - 1}
-                                    </span>
-                                  )}
-                                </div>
-                              ) : (
-                                <span className="text-slate-300">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-slate-300">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    // EMPTY ORDERS ROW (MATCHING STRUCTURE)
+                    <tr>
+                      <td colSpan={13} className="py-16 text-center text-slate-500">
+                        <div className="flex flex-col items-center justify-center space-y-2">
+                          <NavIcon name="orders" className="h-8 w-8 text-slate-300" />
+                          <p className="text-sm font-medium text-slate-700">No orders found</p>
+                          <p className="text-xs text-slate-400 max-w-sm">
+                            {searchQuery
+                              ? `No orders matching "${searchQuery}".`
+                              : "Orders placed by customers or created manually will appear here."}
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           {/* LEARN MORE */}
