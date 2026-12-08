@@ -41,6 +41,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiDelete, apiGet, apiPatch, apiPost, syncAccess } from "@/lib/api";
 import { STORES_PATH, getActiveStore, getSession, storeCan } from "@/lib/auth";
 import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
+import AuditLog from "@/pages/AdminAuditLog";
 import PaymentsSettings from "@/components/PaymentsSettings";
 import TaxSettings from "@/components/TaxSettings";
 import ShippingSettings from "@/components/ShippingSettings";
@@ -88,11 +89,7 @@ const settingsMenu = [
   { label: "Billing" },
   { label: "Users", permission: "members.view" },
   { label: "Roles", nested: true, permission: "members.view" },
-  {
-    label: "Audit log",
-    permission: "audit.view",
-    href: "/admin/online-store/audit-log",
-  },
+  { label: "Audit log", permission: "audit.view" },
   { label: "Payments" },
   { label: "Checkout" },
   { label: "Customer accounts", permission: "settings.manage" },
@@ -1676,6 +1673,8 @@ export default function AdminSettings() {
                 <UsersSettings />
               ) : selectedSection === "Roles" ? (
                 <RolesSettings />
+              ) : selectedSection === "Audit log" ? (
+                <AuditLog />
               ) : selectedSection === "Notifications" ? (
                 <NotificationsSettings />
               ) : selectedSection === "Checkout" ? (

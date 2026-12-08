@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiDownload, apiGet } from "@/lib/api";
 import { useCan } from "@/lib/auth";
 
@@ -75,141 +74,122 @@ export default function AuditLogPage() {
   const { loading, error, count, results } = state;
 
   return (
-    <div
-      className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
-      style={{ overflowX: "clip" }}
-    >
-      <AdminHeader />
-      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
-        <AdminSidebar />
-        <main className="min-w-0 max-w-full flex-1 admin-help-pad">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
-            <div className="flex items-center gap-2.5">
-              <PageIcon name="reports" />
-              <h1 className="text-xl font-semibold">Audit log</h1>
-            </div>
-            {canExport && (
+    <>
+      {canExport && (
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-white"
+          >
+            Export CSV
+          </button>
+        </div>
+      )}
+
+      <div className="mb-4 flex flex-wrap gap-3">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search actor, action or record"
+          aria-label="Search"
+          className={`${inputClass} min-w-[16rem] flex-1`}
+        />
+        <select
+          value={outcome}
+          onChange={(e) => setOutcome(e.target.value)}
+          aria-label="Outcome"
+          className={inputClass}
+        >
+          <option value="">All activity</option>
+          <option value="denied">Refused requests only</option>
+        </select>
+        <input
+          type="date"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          aria-label="From"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          aria-label="To"
+          className={inputClass}
+        />
+      </div>
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        {loading ? (
+          <p className="px-5 py-8 text-sm text-slate-500">Loading…</p>
+        ) : results.length ? (
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 text-xs text-slate-500">
+              <tr>
+                <th className="px-4 py-3">When</th>
+                <th className="px-4 py-3">Who</th>
+                <th className="px-4 py-3">What</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {results.map((entry) => (
+                <tr key={entry.id}>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                    {when(entry.createdAt)}
+                  </td>
+                  <td className="px-4 py-3">{entry.actor || "System"}</td>
+                  <td className="px-4 py-3">{entry.summary}</td>
+                  <td className="px-4 py-3 text-slate-600">{entry.statusCode}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button type="button" className="underline" onClick={() => openDetail(entry)}>
+                      Details
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="px-5 py-8 text-center text-sm text-slate-500">
+            No activity matches these filters.
+          </p>
+        )}
+
+        {count > PAGE && (
+          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm">
+            <span className="text-slate-500">
+              {offset + 1}–{Math.min(offset + PAGE, count)} of {count}
+            </span>
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={exportCsv}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-white"
+                disabled={offset === 0}
+                onClick={() => setOffset(Math.max(0, offset - PAGE))}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-50"
               >
-                Export CSV
+                Previous
               </button>
-            )}
-          </header>
-
-          <div className="p-5">
-            <div className="mb-4 flex flex-wrap gap-3">
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search actor, action or record"
-                aria-label="Search"
-                className={`${inputClass} min-w-[16rem] flex-1`}
-              />
-              <select
-                value={outcome}
-                onChange={(e) => setOutcome(e.target.value)}
-                aria-label="Outcome"
-                className={inputClass}
+              <button
+                type="button"
+                disabled={offset + PAGE >= count}
+                onClick={() => setOffset(offset + PAGE)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-50"
               >
-                <option value="">All activity</option>
-                <option value="denied">Refused requests only</option>
-              </select>
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                aria-label="From"
-                className={inputClass}
-              />
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                aria-label="To"
-                className={inputClass}
-              />
+                Next
+              </button>
             </div>
-
-            {error && (
-              <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
-              </p>
-            )}
-
-            <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-              {loading ? (
-                <p className="px-5 py-8 text-sm text-slate-500">Loading…</p>
-              ) : results.length ? (
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 text-xs text-slate-500">
-                    <tr>
-                      <th className="px-4 py-3">When</th>
-                      <th className="px-4 py-3">Who</th>
-                      <th className="px-4 py-3">What</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {results.map((entry) => (
-                      <tr key={entry.id}>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                          {when(entry.createdAt)}
-                        </td>
-                        <td className="px-4 py-3">{entry.actor || "System"}</td>
-                        <td className="px-4 py-3">{entry.summary}</td>
-                        <td className="px-4 py-3 text-slate-600">{entry.statusCode}</td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            className="underline"
-                            onClick={() => openDetail(entry)}
-                          >
-                            Details
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <p className="px-5 py-8 text-center text-sm text-slate-500">
-                  No activity matches these filters.
-                </p>
-              )}
-
-              {count > PAGE && (
-                <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm">
-                  <span className="text-slate-500">
-                    {offset + 1}–{Math.min(offset + PAGE, count)} of {count}
-                  </span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={offset === 0}
-                      onClick={() => setOffset(Math.max(0, offset - PAGE))}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-50"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={offset + PAGE >= count}
-                      onClick={() => setOffset(offset + PAGE)}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-50"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
           </div>
-        </main>
-      </div>
+        )}
+      </section>
 
       {detail && (
         <div
@@ -256,6 +236,6 @@ export default function AuditLogPage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
