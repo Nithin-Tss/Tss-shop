@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import {
   smallButton,
   iconButton,
@@ -8,6 +8,7 @@ import {
   defaultsOf,
 } from "@/pages/AdminCustomizeShared";
 import { EyeIcon } from "./AdminCustomizeFieldsFieldWidgets";
+import { Field } from "./AdminCustomizeFieldsGroupedFields";
 import { useInstalledApps } from "@/lib/featureFlags";
 
 // "card_wishlist" only works once the Wishlist app is installed (see pages/AdminApps.jsx): offered
@@ -224,6 +225,192 @@ export function CardChildren({
           the image; the cart icon and heart sit over it, so their place on the card stays.
         </p>
       )}
+    </div>
+  );
+}
+
+// The style controls under "Card parts". Every value is a setting of the section, so all its cards change together.
+// A group lists setting keys; one the section does not have is left out.
+const STYLE_GROUPS = [
+  {
+    id: "grid",
+    label: "Grid",
+    keys: [
+      "columns",
+      "product_columns",
+      "cs_columns_tablet",
+      "columns_mobile",
+      "product_columns_mobile",
+      "gap",
+      "cs_align",
+      "cs_max_width",
+    ],
+  },
+  {
+    id: "card",
+    label: "Card",
+    keys: [
+      "card_background",
+      "cs_border_width",
+      "cs_border_color",
+      "cs_radius",
+      "cs_padding",
+      "cs_shadow",
+      "card_hover",
+      "cs_card_width",
+      "cs_image_ratio",
+      "cs_image_fit",
+    ],
+  },
+  {
+    id: "type",
+    label: "Typography",
+    keys: ["title", "price", "compare"].flatMap((part) =>
+      ["color", "size", "weight", "align"].map((option) => `cs_${part}_${option}`)
+    ),
+  },
+  {
+    id: "button",
+    label: "Button",
+    keys: [
+      "cs_button_style",
+      "cs_button_color",
+      "cs_button_text_color",
+      "cs_button_radius",
+      "cs_button_full",
+    ],
+  },
+  {
+    id: "badge",
+    label: "Badge and wishlist heart",
+    keys: [
+      "cs_badge_position",
+      "cs_badge_color",
+      "cs_badge_size",
+      "cs_heart_position",
+      "cs_heart_color",
+      "cs_heart_size",
+    ],
+  },
+];
+
+// "promotions" names its column settings differently: copied styles use the common name
+const STYLE_ALIASES = { product_columns: "columns", product_columns_mobile: "columns_mobile" };
+
+// The style values of a section, for "Copy styles": { name: value }
+export function pickCardStyles(fields, values) {
+  const picked = {};
+  for (const key of STYLE_GROUPS.flatMap((group) => group.keys)) {
+    if (!fields[key]) continue;
+    picked[STYLE_ALIASES[key] || key] = values[key] ?? fields[key].default;
+  }
+  return picked;
+}
+
+// Copied styles onto another section's settings; what it does not have, or does not allow, is skipped
+export function applyCardStyles(fields, settings, copied) {
+  for (const key of STYLE_GROUPS.flatMap((group) => group.keys)) {
+    const spec = fields[key];
+    const value = copied[STYLE_ALIASES[key] || key];
+    if (!spec || value === undefined) continue;
+    if (spec.type === "range" && (value < spec.min || value > spec.max)) continue;
+    settings[key] = value;
+  }
+}
+
+// Slider with a number box. An "auto" option left at its default follows the theme: the box is empty.
+function StyleRange({ spec, value, onChange }) {
+  const auto = spec.auto && value === spec.default;
+  const clamp = (n) => Math.min(spec.max, Math.max(spec.min, Math.round(n)));
+
+  return (
+    <div>
+      <span className="mb-1 block text-xs font-medium text-slate-600">
+        {spec.label}
+        {spec.unit ? <span className="font-normal text-slate-400"> ({spec.unit})</span> : null}
+      </span>
+      <div className="flex items-center gap-2">
+        <input
+          type="range"
+          min={spec.min}
+          max={spec.max}
+          step={spec.step || 1}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          aria-label={spec.label}
+          className="min-w-0 flex-1 accent-orange-600"
+        />
+        <input
+          type="number"
+          min={spec.min}
+          max={spec.max}
+          value={auto ? "" : value}
+          placeholder="Auto"
+          onChange={(e) => {
+            if (e.target.value === "") {
+              if (spec.auto) onChange(spec.default);
+            } else onChange(clamp(Number(e.target.value)));
+          }}
+          aria-label={`${spec.label} value`}
+          className="h-8 w-16 shrink-0 rounded-md border border-slate-200 bg-white px-2 text-xs tabular-nums outline-none focus:border-orange-600"
+        />
+      </div>
+    </div>
+  );
+}
+
+export function CardStyles({ fields, values, onChange, onReset }) {
+  const [open, setOpen] = useState(null); // one group at a time
+
+  return (
+    <div className="-mx-4 border-t border-slate-200">
+      {STYLE_GROUPS.map((group) => {
+        const keys = group.keys.filter((key) => fields[key]);
+        if (!keys.length) return null;
+        const isOpen = open === group.id;
+
+        return (
+          <section key={group.id} className="border-b border-slate-100">
+            <button
+              type="button"
+              onClick={() => setOpen(isOpen ? null : group.id)}
+              aria-expanded={isOpen}
+              className="flex w-full items-center justify-between px-4 py-2 text-left text-xs font-semibold text-charcoal-navy hover:bg-slate-100"
+            >
+              {group.label}
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </button>
+
+            {isOpen && (
+              <div className="grid gap-4 px-4 pb-4 pt-2">
+                {keys.map((key) => {
+                  const spec = fields[key];
+                  const Control = spec.type === "range" ? StyleRange : Field;
+                  return (
+                    <Control
+                      key={key}
+                      spec={spec}
+                      value={values[key] ?? spec.default}
+                      onChange={(value) => onChange(key, value)}
+                    />
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => onReset(keys)}
+                  className="justify-self-start text-xs text-slate-500 underline hover:text-orange-600"
+                >
+                  Reset {group.label.toLowerCase()}
+                </button>
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -49,7 +49,12 @@ export {
   SectionBlocks,
 } from "@/components/admin/AdminCustomizeFieldsSectionBlocks";
 
-export { CardChildren } from "@/components/admin/AdminCustomizeFieldsCardChildren";
+export {
+  CardChildren,
+  CardStyles,
+  pickCardStyles,
+  applyCardStyles,
+} from "@/components/admin/AdminCustomizeFieldsCardChildren";
 
 export { GroupChildren } from "@/components/admin/AdminCustomizeFieldsGroupChildren";
 

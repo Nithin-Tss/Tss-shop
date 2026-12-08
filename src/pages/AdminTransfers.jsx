@@ -783,12 +783,13 @@ export default function AdminTransfers() {
                           <td className="py-3 px-4 text-slate-600">{destName}</td>
                           <td className="py-3 px-4">
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${t.status === "completed"
-                                ? "bg-[rgba(24,24,27,0.06)] text-[#111827]"
-                                : t.status === "cancelled"
-                                  ? "bg-orange-50 text-orange-700"
-                                  : "bg-slate-100 text-ink"
-                                }`}
+                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                t.status === "completed"
+                                  ? "bg-[rgba(24,24,27,0.06)] text-[#111827]"
+                                  : t.status === "cancelled"
+                                    ? "bg-orange-50 text-orange-700"
+                                    : "bg-slate-100 text-ink"
+                              }`}
                             >
                               {t.status
                                 ? t.status.charAt(0).toUpperCase() + t.status.slice(1)

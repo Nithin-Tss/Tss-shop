@@ -377,17 +377,19 @@ export default function AdminOrders() {
                 <button
                   type="button"
                   onClick={() => setIsMoreMenuOpen((prev) => !prev)}
-                  className={`inline-flex items-center gap-2 rounded-lg border bg-white px-3.5 py-2 text-sm font-medium transition cursor-pointer shrink-0 whitespace-nowrap shadow-2xs ${isMoreMenuOpen
-                    ? "border-slate-300 bg-slate-50 text-slate-900"
-                    : "border-slate-300 text-charcoal-navy hover:bg-slate-50 hover:border-slate-400"
-                    }`}
+                  className={`inline-flex items-center gap-2 rounded-lg border bg-white px-3.5 py-2 text-sm font-medium transition cursor-pointer shrink-0 whitespace-nowrap shadow-2xs ${
+                    isMoreMenuOpen
+                      ? "border-slate-300 bg-slate-50 text-slate-900"
+                      : "border-slate-300 text-charcoal-navy hover:bg-slate-50 hover:border-slate-400"
+                  }`}
                   aria-expanded={isMoreMenuOpen}
                   aria-haspopup="true"
                 >
                   <span>More actions</span>
                   <ChevronDown
-                    className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${isMoreMenuOpen ? "rotate-180 text-slate-700" : ""
-                      }`}
+                    className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${
+                      isMoreMenuOpen ? "rotate-180 text-slate-700" : ""
+                    }`}
                     strokeWidth={2}
                     aria-hidden="true"
                   />
@@ -605,8 +607,9 @@ export default function AdminOrders() {
                       return (
                         <tr
                           key={order.id}
-                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${isSelected ? "bg-slate-100" : ""
-                            }`}
+                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${
+                            isSelected ? "bg-slate-100" : ""
+                          }`}
                         >
                           {/* Checkbox */}
                           <td className="py-3.5 pl-5 pr-3">

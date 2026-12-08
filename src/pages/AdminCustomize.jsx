@@ -84,6 +84,9 @@ import {
   SearchPicker,
   GroupChildren,
   CardChildren,
+  CardStyles,
+  pickCardStyles,
+  applyCardStyles,
   EyeIcon,
   GroupHeading,
   LayoutRows,
@@ -2038,6 +2041,28 @@ export default function AdminCustomizePage() {
     setNotice(`Pasted styles to ${targets.length} ${noun}${targets.length === 1 ? "" : "s"}.`);
   }
 
+  // The Product card sidebar's "..." menu: the section's grid and card styles only, never its products or parts.
+  // They paste onto any section with product cards.
+  function copyCardStyles(id) {
+    const found = styleTargetOf(dataRef.current, { kind: "section", id });
+    if (!found) return;
+    const values = pickCardStyles(found.fields, found.node.settings);
+    setStyleClip({ kind: "card", type: "card", name: "product card", values });
+    setNotice(`Copied card styles from ${found.name}.`);
+  }
+
+  function pasteCardStyles(id) {
+    if (styleClip?.kind !== "card") {
+      setNotice('No card styles copied yet. Use "Copy styles" on a product card first.');
+      return;
+    }
+    update((d) => {
+      const f = styleTargetOf(d, { kind: "section", id });
+      if (f) applyCardStyles(f.fields, f.node.settings, styleClip.values);
+    });
+    setNotice("Pasted card styles.");
+  }
+
   // Shift + click: add / remove one section or block in the picked group (the open one counts as picked)
   function toggleMulti(kind, section, key, openKey) {
     setMulti((m) => {
@@ -3737,6 +3762,13 @@ export default function AdminCustomizePage() {
                                 }
                               />
                             )}
+                            {isCardBlock && !cardPart && (
+                              <StyleMenu
+                                name={shownBlockSpec.name}
+                                onCopy={() => copyCardStyles(shown)}
+                                onPaste={() => pasteCardStyles(shown)}
+                              />
+                            )}
                           </div>
 
                           <div ref={blockScrollRef} className="min-h-0 flex-1 overflow-y-auto px-4">
@@ -3867,6 +3899,27 @@ export default function AdminCustomizePage() {
                                     },
                                     `bc:${shown}:${shownBlockIndex}`
                                   )
+                                }
+                              />
+                            )}
+                            {isCardBlock && !cardPart && (
+                              <CardStyles
+                                key={`card-styles-${shown}`}
+                                fields={shownSpec.settings}
+                                values={shownSection.settings}
+                                onChange={(key, value) =>
+                                  update((d) => {
+                                    sectionIn(d, page, shown).settings[key] = value;
+                                  }, `s:${shown}:${key}`)
+                                }
+                                onReset={(keys) =>
+                                  update((d) => {
+                                    const { settings } = sectionIn(d, page, shown);
+                                    for (const key of keys)
+                                      settings[key] = structuredClone(
+                                        shownSpec.settings[key].default
+                                      );
+                                  })
                                 }
                               />
                             )}

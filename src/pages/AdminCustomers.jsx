@@ -391,9 +391,9 @@ export default function AdminCustomers() {
     } else {
       setError(
         res.formError ||
-        res.fieldErrors?.email ||
-        res.fieldErrors?.first_name ||
-        "Failed to create customer."
+          res.fieldErrors?.email ||
+          res.fieldErrors?.first_name ||
+          "Failed to create customer."
       );
     }
   };
@@ -541,8 +541,9 @@ export default function AdminCustomers() {
                               >
                                 <span>{selectedIds.size} selected</span>
                                 <ChevronDown
-                                  className={`h-3 w-3 text-slate-500 transition-transform duration-150 ${isSelectDropdownOpen ? "rotate-180" : ""
-                                    }`}
+                                  className={`h-3 w-3 text-slate-500 transition-transform duration-150 ${
+                                    isSelectDropdownOpen ? "rotate-180" : ""
+                                  }`}
                                 />
                               </button>
 
@@ -612,8 +613,9 @@ export default function AdminCustomers() {
                                   e.stopPropagation();
                                   setIsMoreMenuOpen((prev) => !prev);
                                 }}
-                                className={`inline-flex h-[28px] w-[32px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors ${isMoreMenuOpen ? "bg-slate-100 border-slate-400" : ""
-                                  }`}
+                                className={`inline-flex h-[28px] w-[32px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition-colors ${
+                                  isMoreMenuOpen ? "bg-slate-100 border-slate-400" : ""
+                                }`}
                                 aria-label="More bulk actions"
                                 aria-expanded={isMoreMenuOpen}
                               >
@@ -673,12 +675,14 @@ export default function AdminCustomers() {
                               role="switch"
                               aria-checked={showOnlySelected}
                               onClick={() => setShowOnlySelected((prev) => !prev)}
-                              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${showOnlySelected ? "bg-ink" : "bg-slate-300"
-                                }`}
+                              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                                showOnlySelected ? "bg-ink" : "bg-slate-300"
+                              }`}
                             >
                               <span
-                                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${showOnlySelected ? "translate-x-4" : "translate-x-0"
-                                  }`}
+                                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
+                                  showOnlySelected ? "translate-x-4" : "translate-x-0"
+                                }`}
                               />
                             </button>
                             <span
@@ -756,8 +760,9 @@ export default function AdminCustomers() {
                       return (
                         <tr
                           key={c.id}
-                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${isSelected ? "bg-slate-100" : ""
-                            }`}
+                          className={`transition-colors whitespace-nowrap hover:bg-slate-50 ${
+                            isSelected ? "bg-slate-100" : ""
+                          }`}
                         >
                           {/* Checkbox */}
                           <td className="py-3.5 pl-5 pr-3">
@@ -1155,10 +1160,11 @@ export default function AdminCustomers() {
                     return (
                       <div
                         key={addr.id}
-                        className={`rounded-xl border p-4.5 bg-white transition shadow-2xs ${addr.is_default
-                          ? "border-slate-400/80 ring-1 ring-slate-400/20"
-                          : "border-slate-200 hover:border-slate-300"
-                          }`}
+                        className={`rounded-xl border p-4.5 bg-white transition shadow-2xs ${
+                          addr.is_default
+                            ? "border-slate-400/80 ring-1 ring-slate-400/20"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
                       >
                         {/* Header Badges */}
                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -1347,8 +1353,8 @@ export default function AdminCustomers() {
                       const target = customers.find((c) => selectedIds.has(c.id));
                       return target
                         ? [target.first_name, target.last_name].filter(Boolean).join(" ") ||
-                        target.name ||
-                        target.email
+                            target.name ||
+                            target.email
                         : "this customer";
                     })()}
                   </span>
