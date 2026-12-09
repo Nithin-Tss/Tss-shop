@@ -67,52 +67,109 @@ export function confirmLeave() {
     const overlay = document.createElement("div");
     overlay.setAttribute("role", "alertdialog");
     overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "leave-guard-title");
     overlay.style.cssText =
-      "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:inherit";
+      "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;box-sizing:border-box;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);font-family:inherit";
     const box = document.createElement("div");
     box.style.cssText =
-      "background:#fff;color:#111;border-radius:12px;padding:20px;max-width:400px;width:calc(100% - 32px);box-shadow:0 10px 40px rgba(0,0,0,.3)";
-    const text = document.createElement("p");
+      "background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:16px;padding:24px;max-width:448px;width:100%;box-sizing:border-box;margin:auto;max-height:calc(100vh - 32px);overflow-y:auto;box-shadow:0 25px 50px -12px rgba(0,0,0,.25)";
+    // Small screens: buttons share the row evenly and stay easy to tap.
+    const narrow =
+      typeof window.matchMedia === "function" && window.matchMedia("(max-width:480px)").matches;
+    const head = document.createElement("div");
+    head.style.cssText = "display:flex;align-items:center;gap:14px;margin:0 0 16px";
+    const icon = document.createElement("div");
+    icon.setAttribute("aria-hidden", "true");
+    icon.style.cssText =
+      "display:flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(176,141,87,.1);color:#8f6b32;border:1px solid rgba(176,141,87,.2)";
+    icon.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    const text = document.createElement("h3");
+    text.id = "leave-guard-title";
     text.textContent = "You have unsaved changes. Save or discard?";
-    text.style.cssText = "margin:0 0 16px;font-size:15px;font-weight:600";
+    text.style.cssText =
+      "margin:0;min-width:0;flex:1;font-size:16px;font-weight:700;line-height:1.375;color:#0f172a";
+    head.append(icon, text);
     const msg = document.createElement("p");
-    msg.style.cssText = "margin:-8px 0 12px;font-size:12px;color:#b91c1c;display:none";
+    msg.setAttribute("role", "alert");
+    msg.style.cssText = "margin:0 0 12px;font-size:12px;line-height:1.5;color:#dc2626;display:none";
     const row = document.createElement("div");
-    row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap";
+    row.style.cssText =
+      "display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding-top:16px;border-top:1px solid #f1f5f9";
+    const onKey = (e) => {
+      if (e.key === "Escape" && !save.disabled) {
+        e.preventDefault();
+        done(false);
+      }
+    };
     const done = (value) => {
+      window.removeEventListener("keydown", onKey, true);
       overlay.remove();
       resolve(value);
     };
-    const mk = (label, style, onClick) => {
+    const mk = (label, base, hover, ring, onClick) => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = label;
-      b.style.cssText = `padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;${style}`;
+      b.style.cssText = `padding:8px 16px;border-radius:12px;font-size:12px;font-weight:600;font-family:inherit;line-height:1.5;cursor:pointer;transition:background-color .15s,opacity .15s,box-shadow .15s;outline:none;${narrow ? "flex:1 1 0;min-width:0;padding:10px 12px;" : "flex:0 1 auto;"}${base}`;
+      const rest = base;
+      b.onmouseenter = () => {
+        if (!b.disabled) b.style.cssText += hover;
+      };
+      b.onmouseleave = () => {
+        b.style.cssText += rest;
+      };
+      b.onfocus = () => {
+        b.style.boxShadow = `0 0 0 2px ${ring}`;
+      };
+      b.onblur = () => {
+        b.style.boxShadow = "none";
+      };
       b.onclick = onClick;
       row.appendChild(b);
       return b;
     };
-    const stay = mk("Stay", "border:1px solid #cbd5e1;background:#fff;color:#111", () =>
-      done(false)
+    const outline = "border:1px solid #cbd5e1;background:#fff;color:#334155;";
+    const outlineHover = "background:#f8fafc;color:#0f172a;";
+    const stay = mk("Stay", outline, outlineHover, "rgba(176,141,87,.2)", () => done(false));
+    const discard = mk(
+      "Discard",
+      "border:1px solid #cbd5e1;background:#fff;color:#dc2626;",
+      "background:#fef2f2;",
+      "rgba(220,38,38,.3)",
+      () => {
+        guard.discard?.();
+        done(true);
+      }
     );
-    const discard = mk("Discard", "border:1px solid #cbd5e1;background:#fff;color:#b91c1c", () => {
-      guard.discard?.();
-      done(true);
-    });
-    const save = mk("Save", "border:0;background:#ea580c;color:#fff", async () => {
-      save.disabled = discard.disabled = stay.disabled = true;
-      save.textContent = "Saving…";
-      let ok = false;
-      try {
-        ok = await guard.save();
-      } catch {}
-      if (ok) return done(true);
-      save.disabled = discard.disabled = stay.disabled = false;
-      save.textContent = "Save";
-      msg.textContent = "Could not save. Try again, discard, or stay.";
-      msg.style.display = "block";
-    });
-    box.append(text, msg, row);
+    const save = mk(
+      "Save",
+      "border:0;background:#b08d57;color:#fff;box-shadow:none;",
+      "background:#97733e;",
+      "rgba(176,141,87,.3)",
+      async () => {
+        const all = [save, discard, stay];
+        const setBusy = (v) =>
+          all.forEach((el) => {
+            el.disabled = v;
+            el.style.opacity = v ? ".5" : "1";
+            el.style.cursor = v ? "not-allowed" : "pointer";
+          });
+        setBusy(true);
+        save.textContent = "Saving…";
+        let ok = false;
+        try {
+          ok = await guard.save();
+        } catch {}
+        if (ok) return done(true);
+        setBusy(false);
+        save.textContent = "Save";
+        msg.textContent = "Could not save. Try again, discard, or stay.";
+        msg.style.display = "block";
+      }
+    );
+    window.addEventListener("keydown", onKey, true);
+    box.append(head, msg, row);
     overlay.appendChild(box);
     document.body.appendChild(overlay);
     save.focus();
@@ -133,14 +190,24 @@ export function useLeaveGuard(guard) {
   ref.current = guard;
   const dirty = !!guard.dirty();
 
-  useEffect(() => {
-    leaveGuard = {
+  // One stable entry per mounted component. It is re-asserted after every render (so a cleanup of
+  // another component, e.g. the customizer unmounting late, cannot leave it empty) and only ever
+  // removed by the component that registered it.
+  const mine = useRef(null);
+  if (!mine.current) {
+    mine.current = {
       dirty: () => ref.current.dirty(),
       save: () => ref.current.save(),
       discard: () => ref.current.discard?.(),
     };
+  }
+  useEffect(() => {
+    leaveGuard = mine.current;
+  });
+  useEffect(() => {
+    const entry = mine.current;
     return () => {
-      leaveGuard = null;
+      if (leaveGuard === entry) leaveGuard = null;
     };
   }, []);
 
