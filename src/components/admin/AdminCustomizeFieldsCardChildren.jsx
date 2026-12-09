@@ -85,7 +85,7 @@ export function CardChildren({
 
   return (
     <div className="border-t border-slate-100 py-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">
           Card parts <span className="font-normal text-slate-400">({items.length}/12)</span>
         </h3>
@@ -157,13 +157,13 @@ export function CardChildren({
               <li
                 key={`${child.type}-${i}`}
                 data-card-part={i}
-                className={`relative rounded-lg border bg-white ${
+                className={`relative min-w-0 rounded-lg border bg-white ${
                   selected === i ? "border-orange-600" : "border-slate-200"
                 } ${dragging ? "opacity-40" : ""}`}
               >
                 {lineHere && <DropLine after={drag.over > drag.from} />}
 
-                <div className="flex items-center gap-1 px-1.5 py-1.5 text-sm">
+                <div className="flex min-w-0 items-center gap-1 px-1.5 py-1.5 text-sm">
                   <DragHandle
                     label={`Move ${partSpec.name}`}
                     onPointerDown={(e) => startDrag(e, i)}
@@ -183,6 +183,7 @@ export function CardChildren({
                     type="button"
                     className={`min-w-0 flex-1 truncate text-left ${child.hidden ? "text-slate-400" : ""}`}
                     onClick={() => onOpen(i)}
+                    title={partSpec.name}
                   >
                     {partSpec.name}
                     {child.hidden ? " · Hidden" : ""}
@@ -220,7 +221,7 @@ export function CardChildren({
       )}
 
       {items.length > 0 && (
-        <p className="mt-2 text-[11px] text-slate-400">
+        <p className="mt-2 break-words text-[11px] text-slate-400">
           Click a part to edit it on every card. Drag by the handle to reorder. The badge sits on
           the image; the cart icon and heart sit over it, so their place on the card stays.
         </p>

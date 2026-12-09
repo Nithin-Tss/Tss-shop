@@ -31,7 +31,7 @@ export function GroupChildren({
 
   return (
     <div className="border-t border-slate-100 py-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">
           Blocks in group <span className="font-normal text-slate-400">({items.length}/12)</span>
         </h3>
@@ -81,11 +81,12 @@ export function GroupChildren({
             if (!childSpec) return null;
             const isOpen = open === i;
             return (
-              <li key={i} className="rounded-lg border border-slate-200 bg-white">
-                <div className="flex items-center gap-1 px-1.5 py-1.5 text-sm">
+              <li key={i} className="min-w-0 rounded-lg border border-slate-200 bg-white">
+                <div className="flex min-w-0 items-center gap-1 px-1.5 py-1.5 text-sm">
                   <button
                     type="button"
                     className={`min-w-0 flex-1 truncate text-left ${child.hidden ? "text-slate-400" : ""}`}
+                    title={blockTitle(child, childSpec, i)}
                     onClick={() => setOpen(isOpen ? null : i)}
                     aria-expanded={isOpen}
                   >

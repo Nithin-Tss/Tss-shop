@@ -5,7 +5,7 @@ export const inputClass =
   "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-orange-600";
 
 export const smallButton =
-  "rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-violet-600 hover:border-orange-600 disabled:opacity-30";
+  "shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-violet-600 hover:border-orange-600 disabled:opacity-30";
 
 export const iconButton =
   "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-ink";
@@ -152,7 +152,7 @@ export function StyleMenu({ name, count = 1, onCopy, onPaste, className = "" }) 
   }, [open]);
 
   return (
-    <div data-style-menu className={`relative ${className}`}>
+    <div data-style-menu className={`relative shrink-0 ${className}`}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

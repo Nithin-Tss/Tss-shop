@@ -2970,7 +2970,7 @@ export default function AdminCustomizePage() {
                       >
                         {/* List view (keeps its scroll position while editing) */}
                         <div
-                          className="flex h-full w-1/3 flex-col overflow-y-auto text-ink"
+                          className="flex h-full w-1/3 min-w-0 shrink-0 flex-col overflow-y-auto overflow-x-hidden text-ink"
                           inert={panelView !== 0}
                           aria-hidden={panelView !== 0}
                         >
@@ -3460,7 +3460,7 @@ export default function AdminCustomizePage() {
 
                         {/* Edit view */}
                         <div
-                          className="flex h-full w-1/3 flex-col bg-white text-ink"
+                          className="flex h-full w-1/3 min-w-0 shrink-0 flex-col overflow-x-hidden bg-white text-ink"
                           inert={panelView !== 1}
                           aria-hidden={panelView !== 1}
                         >
@@ -3495,7 +3495,7 @@ export default function AdminCustomizePage() {
 
                           <div
                             ref={editScrollRef}
-                            className={`min-h-0 flex-1 overflow-y-auto px-4`}
+                            className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4"
                           >
                             {shown === "theme" && cardPick && cardPick.group === themeGroup && (
                               <div className="border-b border-slate-100 py-3">
@@ -3675,7 +3675,7 @@ export default function AdminCustomizePage() {
 
                         {/* Block view */}
                         <div
-                          className="flex h-full w-1/3 flex-col bg-white text-ink"
+                          className="flex h-full w-1/3 min-w-0 shrink-0 flex-col overflow-x-hidden bg-white text-ink"
                           inert={panelView !== 2}
                           aria-hidden={panelView !== 2}
                         >
@@ -3756,7 +3756,10 @@ export default function AdminCustomizePage() {
                             )}
                           </div>
 
-                          <div ref={blockScrollRef} className="min-h-0 flex-1 overflow-y-auto px-4">
+                          <div
+                            ref={blockScrollRef}
+                            className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4"
+                          >
                             {cardPart && cardPartSpec?.description && (
                               <div className="border-b border-slate-100 py-3">
                                 <p className="text-xs text-slate-600">{cardPartSpec.description}</p>

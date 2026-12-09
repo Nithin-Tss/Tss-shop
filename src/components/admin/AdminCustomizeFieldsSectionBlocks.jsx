@@ -223,7 +223,7 @@ export function SectionBlocks({
 
   return (
     <div className="border-t border-slate-100 pt-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">
           Blocks{" "}
           <span className="font-normal text-slate-400">
@@ -308,7 +308,7 @@ export function SectionBlocks({
               <li
                 key={i}
                 data-drop-block={`${sectionId}|${i}`}
-                className={`relative rounded-lg border bg-white ${
+                className={`relative min-w-0 rounded-lg border bg-white ${
                   multi.includes(i)
                     ? "border-orange-600 ring-1 ring-orange-600"
                     : "border-slate-200"
@@ -316,7 +316,7 @@ export function SectionBlocks({
               >
                 {lineHere && <DropLine after={dropTarget.after} />}
 
-                <div className="flex items-center gap-1 px-1.5 py-1.5 text-sm">
+                <div className="flex min-w-0 items-center gap-1 px-1.5 py-1.5 text-sm">
                   <DragHandle
                     label={`Move ${blockSpec.name}`}
                     onPointerDown={(e) => startDrag(e, { kind: "block", sectionId, index: i })}
@@ -397,7 +397,7 @@ export function SectionBlocks({
       )}
 
       {blocks.length > 0 && (
-        <p className="mt-2 text-[11px] text-slate-400">
+        <p className="mt-2 break-words text-[11px] text-slate-400">
           Click a block to edit it. Shift + click selects several blocks, then paste styles onto
           them from the "..." menu. Drag by the handle to reorder, or onto another section that
           appears below.
