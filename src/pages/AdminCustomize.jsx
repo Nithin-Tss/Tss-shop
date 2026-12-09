@@ -4055,38 +4055,38 @@ export default function AdminCustomizePage() {
                         </button>
 
                         <>
-                            <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
+                          <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
 
-                            <div
-                              className="flex h-9 items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
-                              role="radiogroup"
-                              aria-label="Preview size"
-                            >
-                              {[
-                                ["desktop", "Desktop", Monitor],
-                                ["mobile", "Mobile", Smartphone],
-                              ].map(([id, name, DeviceIcon]) => (
-                                <button
-                                  key={id}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={device === id}
-                                  onClick={() => setDevice(id)}
-                                  className={`flex h-full items-center gap-2 rounded-md px-3 text-[13px] font-semibold transition-colors ${
-                                    device === id
-                                      ? "bg-[var(--color-charcoal-navy)] text-white"
-                                      : "text-slate-500 hover:bg-white hover:text-ink"
-                                  }`}
-                                >
-                                  <DeviceIcon
-                                    className="h-4 w-4"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                  {name}
-                                </button>
-                              ))}
-                            </div>
+                          <div
+                            className="flex h-9 items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
+                            role="radiogroup"
+                            aria-label="Preview size"
+                          >
+                            {[
+                              ["desktop", "Desktop", Monitor],
+                              ["mobile", "Mobile", Smartphone],
+                            ].map(([id, name, DeviceIcon]) => (
+                              <button
+                                key={id}
+                                type="button"
+                                role="radio"
+                                aria-checked={device === id}
+                                onClick={() => setDevice(id)}
+                                className={`flex h-full items-center gap-2 rounded-md px-3 text-[13px] font-semibold transition-colors ${
+                                  device === id
+                                    ? "bg-[var(--color-charcoal-navy)] text-white"
+                                    : "text-slate-500 hover:bg-white hover:text-ink"
+                                }`}
+                              >
+                                <DeviceIcon
+                                  className="h-4 w-4"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                                {name}
+                              </button>
+                            ))}
+                          </div>
                         </>
 
                         <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
