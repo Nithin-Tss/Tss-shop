@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ChevronRight,
   ChevronLeft,
@@ -29,7 +29,12 @@ import {
 } from "@/lib/themeApi";
 import { announceThemeChange, onThemeChange } from "@/lib/themeSync";
 
-import { getEditingThemeId, setEditingThemeId } from "@/lib/editingTheme";
+import {
+  getEditingThemeId,
+  guardLinkClick,
+  setEditingThemeId,
+  useLeaveGuard,
+} from "@/lib/editingTheme";
 
 const KEEP = ".keep";
 
@@ -256,6 +261,16 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
     theme: null,
   });
   const [drafts, setDrafts] = useState({});
+  const navigate = useNavigate();
+  const customizerUrl = `/admin/online-store/customize${currentThemeId ? `?theme=${encodeURIComponent(currentThemeId)}` : ""}`;
+  // Unsaved file tabs: warn on leaving (links, browser Back, closing the tab)
+  useLeaveGuard({
+    dirty: () => Object.keys(drafts).length > 0,
+    save: async () => {
+      for (const p of Object.keys(drafts)) if (!(await saveActive(p))) return false;
+      return true;
+    },
+  });
   const [openTabs, setOpenTabs] = useState([]);
   const [activePath, setActivePath] = useState(null);
   const [expanded, setExpanded] = useState(new Set());
@@ -609,9 +624,9 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
     }
   }
 
-  async function saveActive() {
-    if (!activePath || !(activePath in drafts)) return;
-    const path = activePath;
+  async function saveActive(target = activePath) {
+    if (!target || !(target in drafts)) return true;
+    const path = target;
     const content = drafts[path];
     const started = performance.now();
     setSavedNote("");
@@ -628,7 +643,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
         ? saveSyncedFile(path, content, versionsRef.current[synced.name], loadedThemeRef.current)
         : saveThemeFile(path, content, loadedThemeRef.current)
     );
-    if (!saved) return;
+    if (!saved) return false;
     const isDraft = project.theme && !project.theme.published;
     setSavedNote(
       `Saved ${baseName(path)} at ${new Date().toLocaleTimeString()}. ` +
@@ -658,6 +673,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
     );
     // A settings file is normalised by the server (defaults filled in): show it as saved
     if (isSettingsFile(path)) refreshRef.current();
+    return true;
   }
 
   const targetFolder = () =>
@@ -852,6 +868,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
               </button>
               <Link
                 to={`/admin/online-store/customize${currentThemeId ? `?theme=${encodeURIComponent(currentThemeId)}` : ""}`}
+                onClick={(e) => guardLinkClick(e, navigate, customizerUrl)}
                 className="rounded border border-slate-200 px-4 py-1.5 hover:border-orange-600"
               >
                 Back to customizer
@@ -1016,6 +1033,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
               <Link
                 id="back-to-customizer-btn"
                 to={`/admin/online-store/customize${currentThemeId ? `?theme=${encodeURIComponent(currentThemeId)}` : ""}`}
+                onClick={(e) => guardLinkClick(e, navigate, customizerUrl)}
                 className="flex items-center gap-1.5 border-r border-slate-200 px-3 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-200 hover:text-orange-600"
                 title="Return to theme customizer"
               >
@@ -1041,19 +1059,25 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
                     >
                       <FileTypeIcon path={path} />
                       <span className="whitespace-nowrap">{baseName(path)}</span>
-                      {path in drafts ? (
-                        <span className="text-violet-700">●</span>
-                      ) : (
-                        <button
-                          className="rounded text-slate-500 hover:bg-slate-200"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            closeTab(path);
-                          }}
-                        >
+                      <button
+                        className="group rounded text-slate-500 hover:bg-slate-200"
+                        title={path in drafts ? "Unsaved changes - click to close" : "Close"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          closeTab(path);
+                        }}
+                      >
+                        {path in drafts ? (
+                          <>
+                            <span className="text-violet-700 group-hover:hidden">●</span>
+                            <span className="hidden group-hover:inline">
+                              <CloseIcon />
+                            </span>
+                          </>
+                        ) : (
                           <CloseIcon />
-                        </button>
-                      )}
+                        )}
+                      </button>
                     </div>
                   );
                 })}
@@ -1071,7 +1095,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
                   <option value="material">Material</option>
                 </select>
                 <button
-                  onClick={saveActive}
+                  onClick={() => saveActive()}
                   disabled={busy || !activePath || !(activePath in drafts)}
                   className="rounded border border-slate-300 px-2.5 py-1 hover:bg-slate-200 disabled:opacity-40"
                 >
@@ -1096,6 +1120,7 @@ export default function CodeWorkbench({ height = "640px", fullscreen = false }) 
                 )}
                 <Link
                   to={`/admin/online-store/customize${currentThemeId ? `?theme=${encodeURIComponent(currentThemeId)}` : ""}`}
+                  onClick={(e) => guardLinkClick(e, navigate, customizerUrl)}
                   className="rounded border border-slate-300 px-2.5 py-1 hover:bg-slate-200"
                   title="Return to theme customizer"
                 >

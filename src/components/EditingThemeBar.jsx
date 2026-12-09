@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-import { getEditingThemeId, setEditingThemeId } from "@/lib/editingTheme";
+import { getEditingThemeId, guardLinkClick, setEditingThemeId } from "@/lib/editingTheme";
 import { getThemeLibrary, publishTheme } from "@/lib/themeApi";
 
 // Shown over the customizer and the code editor while they work on a draft, so it's clear the live store isn't being changed.
 export default function EditingThemeBar() {
+  const navigate = useNavigate();
   const [theme, setTheme] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +62,11 @@ export default function EditingThemeBar() {
       >
         {busy ? "Publishing…" : "Publish"}
       </button>
-      <Link to="/admin/online-store" className="underline underline-offset-2">
+      <Link
+        to="/admin/online-store"
+        onClick={(e) => guardLinkClick(e, navigate, "/admin/online-store")}
+        className="underline underline-offset-2"
+      >
         All themes
       </Link>
       {error && <span className="basis-full text-[rgba(234,88,12,0.25)]">{error}</span>}

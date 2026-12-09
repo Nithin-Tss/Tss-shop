@@ -29,7 +29,13 @@ import {
 import { AiPageBuilderButton } from "@/components/AiPageBuilder";
 import { AssistantButton, AssistantPanel } from "@/components/AssistantPanel";
 
-import { getEditingThemeId, setEditingThemeId, hasChosenTheme } from "@/lib/editingTheme";
+import {
+  getEditingThemeId,
+  setEditingThemeId,
+  hasChosenTheme,
+  guardLinkClick,
+  useLeaveGuard,
+} from "@/lib/editingTheme";
 
 import { API_URL, apiRequest, openStorefront } from "@/lib/api";
 
@@ -596,19 +602,26 @@ export default function AdminCustomizePage() {
       });
   }, [status]);
 
-  // Warn before leaving with unsaved changes
-  useEffect(() => {
-    if (!dirty) return undefined;
-
-    const onBeforeUnload = (event) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", onBeforeUnload);
-
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  // Warn before leaving with unsaved changes: closing/refreshing the tab, browser Back, and the
+  // "Online store" / "All themes" links (Save / Discard / Stay prompt, see lib/editingTheme)
+  useLeaveGuard({
+    dirty: () => dirty,
+    save: async () => {
+      for (let i = 0; i < 3; i++) {
+        await engineRef.current.flushSave();
+        while (saveRef.current.saving) await new Promise((r) => setTimeout(r, 100));
+        const saved = lastSavedRef.current;
+        if (
+          saved &&
+          saved.data === dataRef.current &&
+          JSON.stringify(saved.customizer) === JSON.stringify(customizerRef.current)
+        )
+          return true;
+      }
+      return false;
+    },
+    discard: () => clearTimeout(saveRef.current.timer),
+  });
 
   // The "Saved" message fades after a few seconds
   useEffect(() => {
@@ -2561,13 +2574,7 @@ export default function AdminCustomizePage() {
                   <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
                     <Link
                       to="/admin/online-store"
-                      onClick={(e) => {
-                        if (
-                          dirty &&
-                          !window.confirm("Leave without saving? Your changes will be lost.")
-                        )
-                          e.preventDefault();
-                      }}
+                      onClick={(e) => guardLinkClick(e, navigate, "/admin/online-store")}
                       className={tbButton}
                       title="Back to Online store"
                     >
@@ -4021,8 +4028,8 @@ export default function AdminCustomizePage() {
                             : `${(page === "blog" || page === "article") && !blogPosts.length ? "Sample posts until you publish one. " : ""}${basePage(page) === "page" && !storePages.length ? "A sample page until you add one in Pages. " : ""}${
                                 dirty
                                   ? editMode
-                                    ? "Live preview. Changes save automatically. Click or drag sections here to edit them."
-                                    : "Live preview. Changes save automatically. Turn on Edit mode to pick sections here."
+                                    ? "Live preview. Changes are saved only when you click Save. Click or drag sections here to edit them."
+                                    : "Live preview. Changes are saved only when you click Save. Turn on Edit mode to pick sections here."
                                   : editMode
                                     ? "Live preview. Click or drag sections here to edit them."
                                     : "Live preview. Turn on Edit mode to pick sections here."
