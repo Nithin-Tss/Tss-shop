@@ -320,23 +320,8 @@ export default function AdminCustomizePage() {
   );
 
   // Preview size: "desktop" (full width) or "mobile" (phone width)
-  // This is the user's last explicit choice; below 1024px it's forced to "mobile" (see effectiveDevice)
+  // Only the user's choice decides this; the window width never changes it
   const [device, setDevice] = useState("desktop");
-
-  // Below 1024px there's no room for a desktop preview, so only Mobile is offered there
-  const [isDesktopViewport, setIsDesktopViewport] = useState(
-    () => window.matchMedia("(min-width: 1024px)").matches
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const onChange = (e) => setIsDesktopViewport(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  // What the preview actually renders at: the user's choice on desktop-width screens, else always mobile
-  const effectiveDevice = isDesktopViewport ? device : "mobile";
 
   // Edit mode (Home preview): Off = the preview behaves like the real store; On = clicks select sections.
   // Kept while the customizer stays open.
@@ -4069,8 +4054,7 @@ export default function AdminCustomizePage() {
                           <span className="sr-only">{editMode ? "On" : "Off"}</span>
                         </button>
 
-                        {isDesktopViewport && (
-                          <>
+                        <>
                             <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
 
                             <div
@@ -4103,8 +4087,7 @@ export default function AdminCustomizePage() {
                                 </button>
                               ))}
                             </div>
-                          </>
-                        )}
+                        </>
 
                         <span className="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true" />
 
@@ -4130,7 +4113,7 @@ export default function AdminCustomizePage() {
                         // Popups escape it so the real store (account actions) opens as a normal tab, like the store's own sandbox
                         sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
                         className={`mx-auto min-h-0 flex-1 rounded-xl bg-white shadow-lg ring-1 ring-ink/5 transition-[width] duration-200 ${
-                          effectiveDevice === "mobile" ? "w-97.5 max-w-full" : "w-full"
+                          device === "mobile" ? "w-97.5 max-w-full" : "w-full"
                         } ${drag ? "pointer-events-none" : ""}`}
                       />
                     ) : (
