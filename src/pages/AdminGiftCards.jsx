@@ -342,7 +342,8 @@ function GiftCardDetailModal({ card, onClose, onChanged, onUpdated }) {
   };
 
   const deactivate = async () => {
-    if (!window.confirm("Deactivate this gift card? This cannot be undone.")) return;
+    if (!window.confirm("Deactivate this gift card? It can't be used until you activate it again."))
+      return;
     setBusy(true);
     const res = await apiPost(`/api/v1/gift-cards/${card.id}/deactivate/`, {});
     setBusy(false);
@@ -351,6 +352,18 @@ function GiftCardDetailModal({ card, onClose, onChanged, onUpdated }) {
       onChanged();
     } else {
       setNotice(res.formError || "Couldn't deactivate.");
+    }
+  };
+
+  const activate = async () => {
+    setBusy(true);
+    const res = await apiPost(`/api/v1/gift-cards/${card.id}/activate/`, {});
+    setBusy(false);
+    if (res.ok) {
+      setNotice("Activated.");
+      onChanged();
+    } else {
+      setNotice(res.formError || "Couldn't activate.");
     }
   };
 
@@ -473,7 +486,9 @@ function GiftCardDetailModal({ card, onClose, onChanged, onUpdated }) {
                 <tr key={t.id} className="border-t border-slate-200">
                   <td className="px-3 py-2">{new Date(t.created_at).toLocaleDateString()}</td>
                   <td className="px-3 py-2 capitalize">{t.transaction_type}</td>
-                  <td className="px-3 py-2">{t.order_number ? `#${t.order_number}` : "—"}</td>
+                  <td className="px-3 py-2">
+                    {t.order_number ? `#${String(t.order_number).replace(/^#+/, "")}` : "—"}
+                  </td>
                   <td className="px-3 py-2 text-right">{money(t.amount, card.currency_code)}</td>
                   <td className="px-3 py-2 text-right">
                     {money(t.balance_after, card.currency_code)}
@@ -525,6 +540,16 @@ function GiftCardDetailModal({ card, onClose, onChanged, onUpdated }) {
                 className="rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
               >
                 Deactivate
+              </button>
+            )}
+            {card.status !== "active" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={activate}
+                className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                Activate
               </button>
             )}
           </div>
