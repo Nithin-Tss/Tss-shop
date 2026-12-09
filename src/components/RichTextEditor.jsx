@@ -200,23 +200,28 @@ export default function RichTextEditor({
   };
   // Closing a dialog by any route puts the dialogs back to "insert" mode
   const closeLinkModal = () => {
-    closeLinkModal();
+    setShowLinkModal(false);
     clearEditing();
   };
   const closeImageModal = () => {
-    closeImageModal();
+    setShowImageModal(false);
     clearEditing();
   };
   const closeVideoModal = () => {
-    closeVideoModal();
+    setShowVideoModal(false);
     clearEditing();
   };
+  // Set once the button dialog has inserted, so a double click or repeated Enter cannot add a second button
+  const buttonInsertedRef = useRef(false);
   const closeButtonModal = () => {
-    closeButtonModal();
+    setShowButtonModal(false);
+    setButtonText("");
+    setButtonUrl("");
+    setButtonError("");
     clearEditing();
   };
   const closeTableModal = () => {
-    closeTableModal();
+    setShowInsertTableModal(false);
     clearEditing();
   };
 
@@ -733,11 +738,13 @@ export default function RichTextEditor({
     setButtonUrl("");
     setButtonError("");
     loadLinkData();
+    buttonInsertedRef.current = false;
     setShowButtonModal(true);
   };
 
   const applyButton = (e) => {
     e?.preventDefault();
+    if (buttonInsertedRef.current) return;
     const text = buttonText.trim();
     const url = buttonUrl.trim();
     if (!text) {
@@ -759,6 +766,7 @@ export default function RichTextEditor({
       commitBlock();
       return;
     }
+    buttonInsertedRef.current = true;
     insertHtml(
       `<p><a href="${escapeHtml(url)}" class="button" style="${BUTTON_STYLE}">${escapeHtml(text)}</a></p><p><br></p>`
     );
@@ -1355,6 +1363,7 @@ export default function RichTextEditor({
       setButtonUrl(block.getAttribute("href") || "");
       setButtonError("");
       loadLinkData();
+      buttonInsertedRef.current = false;
       setShowButtonModal(true);
     } else if (toolbarKind === "image") {
       setImageTab("url");
