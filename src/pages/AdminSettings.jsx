@@ -663,9 +663,76 @@ export default function AdminSettings() {
      GENERAL PAGE
      ========================================================= */
 
+  const UI = {
+    card: "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm",
+    head: "border-b border-slate-200 px-5 py-4 sm:px-6",
+    body: "p-5 sm:px-6",
+    title: "text-base font-semibold leading-6 text-ink",
+    help: "mt-0.5 text-sm leading-5 text-slate-600",
+    label: "text-sm font-semibold leading-5 text-ink",
+    row: "flex flex-col gap-3 py-4 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between lg:gap-8",
+    input:
+      "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-ink outline-none transition focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 disabled:bg-slate-50 disabled:text-slate-400",
+    field: "w-full lg:w-[320px] lg:shrink-0",
+    iconBox:
+      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600",
+    link: "flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition hover:bg-slate-50",
+    pill: "shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-ink",
+  };
+
+  const iconTile = (name) => (
+    <span className={UI.iconBox}>
+      <Icon name={name} className="h-[18px] w-[18px]" strokeWidth={1.75} />
+    </span>
+  );
+
+  // Left: label + helper. Right: control (same width everywhere).
+  const fieldRow = ({ icon, title, help, htmlFor, children }) => (
+    <div className={UI.row}>
+      <div className="flex min-w-0 items-center gap-3.5">
+        {icon && iconTile(icon)}
+        <div className="min-w-0">
+          {htmlFor ? (
+            <label htmlFor={htmlFor} className={UI.label}>
+              {title}
+            </label>
+          ) : (
+            <p className={UI.label}>{title}</p>
+          )}
+          {help && <p className={UI.help}>{help}</p>}
+        </div>
+      </div>
+      <div className={UI.field}>{children}</div>
+    </div>
+  );
+
+  const linkRow = ({ icon, title, help, action, onClick }) => (
+    <button type="button" onClick={onClick} className={UI.link}>
+      <span className="flex min-w-0 items-center gap-3.5">
+        {iconTile(icon)}
+        <span className="min-w-0">
+          <span className={`block ${UI.label}`}>{title}</span>
+          {help && <span className={`block ${UI.help}`}>{help}</span>}
+        </span>
+      </span>
+      {action ? (
+        <span className={UI.pill}>{action}</span>
+      ) : (
+        <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
+      )}
+    </button>
+  );
+
+  const sectionHead = (title, help) => (
+    <div className={UI.head}>
+      <h2 className={UI.title}>{title}</h2>
+      {help && <p className={UI.help}>{help}</p>}
+    </div>
+  );
+
   const renderGeneral = () => {
     return (
-      <fieldset disabled={!isOwner} className="min-w-0 space-y-5 border-0 p-0">
+      <fieldset disabled={!isOwner} className="min-w-0 space-y-6 border-0 p-0">
         {!isOwner && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             Only the store owner can view and edit store settings.
@@ -677,37 +744,24 @@ export default function AdminSettings() {
             BUSINESS DETAILS
             ===================================================== */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-5 py-5">
-            <h2 className="text-base font-semibold text-ink">Business details</h2>
+        <section className={UI.card}>
+          <div className={UI.head}>
+            <h2 className={UI.title}>Business details</h2>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className={UI.help}>
               Business entity used for financial products, markets, apps, and taxes in this store.
             </p>
           </div>
 
-          <div className="p-5">
-            <button
-              type="button"
-              onClick={() => alert("Business details clicked")}
-              className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-4 text-left transition hover:bg-slate-50"
-            >
-              <div className="flex items-center gap-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-lg">
-                  🇦🇺
-                </div>
-
-                <div>
-                  <p className="text-sm font-medium text-slate-800">{storeName || "Your store"}</p>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    Private corporation · Business details
-                  </p>
-                </div>
-              </div>
-
-              <span className="text-lg text-slate-400">⋯</span>
-            </button>
+          <div className={UI.body}>
+            <div className="overflow-hidden rounded-xl border border-slate-200">
+              {linkRow({
+                icon: "building-2",
+                title: storeName || "Your store",
+                help: "Private corporation · Business details",
+                onClick: () => alert("Business details clicked"),
+              })}
+            </div>
           </div>
         </section>
 
@@ -715,78 +769,63 @@ export default function AdminSettings() {
             STORE CONTACT DETAILS
             ===================================================== */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-5 py-5">
-            <h2 className="text-base font-semibold text-ink">Store contact details</h2>
+        <section className={UI.card}>
+          <div className={UI.head}>
+            <h2 className={UI.title}>Store contact details</h2>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Contact information associated with your store.
-            </p>
+            <p className={UI.help}>Contact information associated with your store.</p>
           </div>
 
-          <div className="space-y-4 p-5">
+          <div className="divide-y divide-slate-200 p-5 sm:px-6">
             {/* STORE NAME */}
 
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-              <div className="flex items-center gap-4">
-                <Icon name="store" className="h-5 w-5 text-slate-500" />
-
-                <div>
-                  <p className="text-sm font-medium text-slate-800">Store name</p>
-
-                  <p className="mt-1 text-sm text-slate-500">The name displayed for your store.</p>
-                </div>
-              </div>
-
-              <input
-                type="text"
-                value={storeName}
-                onChange={(e) => setStoreName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
-              />
-            </div>
+            {fieldRow({
+              icon: "store",
+              title: "Store name",
+              help: "The name displayed for your store.",
+              children: (
+                <input
+                  type="text"
+                  value={storeName}
+                  onChange={(e) => setStoreName(e.target.value)}
+                  className={UI.input}
+                />
+              ),
+            })}
 
             {/* STORE EMAIL */}
 
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-              <div className="flex items-center gap-4">
-                <span className="text-xl text-slate-500">@</span>
-
-                <div>
-                  <p className="text-sm font-medium text-slate-800">Store email</p>
-
-                  <p className="mt-1 text-sm text-slate-500">Email used to contact your store.</p>
-                </div>
-              </div>
-
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter email"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
-              />
-            </div>
+            {fieldRow({
+              icon: "mail",
+              title: "Store email",
+              help: "Email used to contact your store.",
+              children: (
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter email"
+                  className={UI.input}
+                />
+              ),
+            })}
 
             {/* PHONE */}
 
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-              <div className="flex items-center gap-4">
-                <Icon name="phone" className="h-5 w-5" />
+            <div className={UI.row}>
+              <div className="flex min-w-0 items-center gap-3.5">
+                {iconTile("phone")}
 
-                <div>
-                  <label
-                    htmlFor="store-contact-phone"
-                    className="text-sm font-medium text-slate-800"
-                  >
+                <div className="min-w-0">
+                  <label htmlFor="store-contact-phone" className={UI.label}>
                     Phone number
                   </label>
 
-                  <p className="mt-1 text-sm text-slate-500">Store contact phone number.</p>
+                  <p className={UI.help}>Store contact phone number.</p>
                 </div>
               </div>
 
-              <div className="w-full min-w-0 lg:max-w-[340px]">
+              <div className={`min-w-0 ${UI.field}`}>
                 <div className="flex items-stretch gap-2">
                   <div className="relative shrink-0" ref={phoneCountryRef}>
                     <button
@@ -795,7 +834,7 @@ export default function AdminSettings() {
                       aria-haspopup="listbox"
                       aria-expanded={isPhoneCountryOpen}
                       onClick={() => setIsPhoneCountryOpen((prev) => !prev)}
-                      className="flex h-full items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-2.5 text-sm text-slate-800 transition outline-none hover:bg-slate-50 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                      className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 transition outline-none hover:bg-slate-50 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                     >
                       <span className="text-base leading-none">{phoneCountry.flag}</span>
                       <span className="font-mono text-xs font-medium text-slate-700">
@@ -903,7 +942,7 @@ export default function AdminSettings() {
                     }}
                     aria-invalid={Boolean(phoneError || errors.phone)}
                     placeholder="Enter phone number"
-                    className={`min-w-0 flex-1 rounded-lg border px-3 py-2.5 text-sm outline-none transition disabled:bg-slate-50 disabled:text-slate-400 ${
+                    className={`h-10 min-w-0 flex-1 rounded-lg border px-3 text-sm outline-none transition disabled:bg-slate-50 disabled:text-slate-400 ${
                       phoneError || errors.phone
                         ? "border-red-400 bg-red-50/30 text-slate-900 focus:border-red-500 focus:ring-1 focus:ring-red-300"
                         : "border-slate-300 bg-white text-slate-900 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30"
@@ -919,25 +958,20 @@ export default function AdminSettings() {
 
             {/* ADDRESS */}
 
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-              <div className="flex items-center gap-4">
-                <Icon name="map-pin" className="h-5 w-5 text-slate-500" />
-
-                <div>
-                  <p className="text-sm font-medium text-slate-800">Store address</p>
-
-                  <p className="mt-1 text-sm text-slate-500">Address associated with your store.</p>
-                </div>
-              </div>
-
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Enter store address"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300 lg:max-w-[280px]"
-              />
-            </div>
+            {fieldRow({
+              icon: "map-pin",
+              title: "Store address",
+              help: "Address associated with your store.",
+              children: (
+                <input
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Enter store address"
+                  className={UI.input}
+                />
+              ),
+            })}
           </div>
         </section>
 
@@ -945,37 +979,38 @@ export default function AdminSettings() {
             STORE DEFAULTS
             ===================================================== */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-5 py-5">
-            <h2 className="text-base font-semibold text-ink">Store defaults</h2>
+        <section className={UI.card}>
+          <div className={UI.head}>
+            <h2 className={UI.title}>Store defaults</h2>
 
-            <p className="mt-1 text-sm text-slate-500">Default settings used by your store.</p>
+            <p className={UI.help}>Default settings used by your store.</p>
           </div>
 
-          <div className="space-y-5 p-5">
+          <div className="divide-y divide-slate-200 p-5 sm:px-6">
             {/* CURRENCY */}
 
-            <div>
-              <label className="text-sm font-medium text-slate-800">Currency display</label>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Choose the currencies shoppers can switch to below.
-              </p>
-
-              <select
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-500"
-              >
-                {(currencyList.length
-                  ? currencyList.map((c) => [c.code, `${c.name} (${c.code} ${c.symbol})`])
-                  : CURRENCIES
-                ).map(([code, label]) => (
-                  <option key={code} value={code}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+            <div className="py-4 first:pt-0">
+              {fieldRow({
+                icon: "banknote",
+                title: "Currency display",
+                help: "Choose the currencies shoppers can switch to below.",
+                children: (
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className={UI.input}
+                  >
+                    {(currencyList.length
+                      ? currencyList.map((c) => [c.code, `${c.name} (${c.code} ${c.symbol})`])
+                      : CURRENCIES
+                    ).map(([code, label]) => (
+                      <option key={code} value={code}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                ),
+              })}
 
               <div className="mt-4">
                 <CurrencySettings
@@ -988,50 +1023,55 @@ export default function AdminSettings() {
 
             {/* BACKUP REGION */}
 
-            <div>
-              <label className="text-sm font-medium text-slate-800">Backup Region</label>
+            {fieldRow({
+              icon: "globe",
+              title: "Backup region",
+              help: "Determines settings for customers outside your markets.",
+              children: (
+                <select
+                  value={backupRegion}
+                  onChange={(e) => setBackupRegion(e.target.value)}
+                  className={UI.input}
+                >
+                  <option value="">Not set</option>
 
-              <select
-                value={backupRegion}
-                onChange={(e) => setBackupRegion(e.target.value)}
-                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-500"
-              >
-                <option value="">Not set</option>
+                  {REGIONS.map((region) => (
+                    <option key={region}>{region}</option>
+                  ))}
+                </select>
+              ),
+            })}
 
-                {REGIONS.map((region) => (
-                  <option key={region}>{region}</option>
-                ))}
-              </select>
+            {/* UNIT SYSTEM */}
 
-              <p className="mt-1 text-sm text-slate-500">
-                Determines settings for customers outside your markets.
-              </p>
-            </div>
-
-            {/* UNIT + WEIGHT */}
-
-            <div className="grid grid-cols-2 gap-5">
-              <div>
-                <label className="text-sm font-medium text-slate-800">Unit system</label>
-
+            {fieldRow({
+              icon: "ruler",
+              title: "Unit system",
+              help: "Used to display measurements across your store.",
+              children: (
                 <select
                   value={unitSystem}
                   onChange={(e) => setUnitSystem(e.target.value)}
-                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-500"
+                  className={UI.input}
                 >
                   <option value="metric">Metric system</option>
 
                   <option value="imperial">Imperial system</option>
                 </select>
-              </div>
+              ),
+            })}
 
-              <div>
-                <label className="text-sm font-medium text-slate-800">Default weight unit</label>
+            {/* WEIGHT UNIT */}
 
+            {fieldRow({
+              icon: "scale",
+              title: "Default weight unit",
+              help: "Used to calculate shipping rates and product weights.",
+              children: (
                 <select
                   value={weightUnit}
                   onChange={(e) => setWeightUnit(e.target.value)}
-                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-500"
+                  className={UI.input}
                 >
                   <option value="kg">Kilogram (kg)</option>
 
@@ -1041,30 +1081,29 @@ export default function AdminSettings() {
 
                   <option value="oz">Ounce (oz)</option>
                 </select>
-              </div>
-            </div>
+              ),
+            })}
 
             {/* TIME ZONE */}
 
-            <div>
-              <label className="text-sm font-medium text-slate-800">Time zone</label>
-
-              <select
-                value={timeZone}
-                onChange={(e) => setTimeZone(e.target.value)}
-                className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-500"
-              >
-                {TIME_ZONES.map(([zone, label]) => (
-                  <option key={zone} value={zone}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Sets the time for when orders and analytics are recorded.
-              </p>
-            </div>
+            {fieldRow({
+              icon: "clock",
+              title: "Time zone",
+              help: "Sets the time for when orders and analytics are recorded.",
+              children: (
+                <select
+                  value={timeZone}
+                  onChange={(e) => setTimeZone(e.target.value)}
+                  className={UI.input}
+                >
+                  {TIME_ZONES.map(([zone, label]) => (
+                    <option key={zone} value={zone}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              ),
+            })}
           </div>
         </section>
 
@@ -1072,46 +1111,46 @@ export default function AdminSettings() {
             ORDER ID FORMAT
             ===================================================== */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="p-5">
-            <h2 className="text-base font-semibold text-ink">Order ID format</h2>
+        <section className={UI.card}>
+          <div className={UI.body}>
+            <h2 className={UI.title}>Order ID format</h2>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className={UI.help}>
               Shown on the order page, customer pages, and customer order notifications to identify
               orders.
             </p>
 
-            <div className="mt-5 grid grid-cols-2 gap-5">
+            <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               {/* PREFIX */}
 
               <div>
-                <label className="text-sm font-medium text-slate-800">Prefix</label>
+                <label className={UI.label}>Prefix</label>
 
                 <input
                   type="text"
                   value={orderPrefix}
                   onChange={(e) => setOrderPrefix(e.target.value)}
-                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-500"
+                  className={`mt-1.5 ${UI.input}`}
                 />
               </div>
 
               {/* SUFFIX */}
 
               <div>
-                <label className="text-sm font-medium text-slate-800">Suffix</label>
+                <label className={UI.label}>Suffix</label>
 
                 <input
                   type="text"
                   value={orderSuffix}
                   onChange={(e) => setOrderSuffix(e.target.value)}
-                  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-500"
+                  className={`mt-1.5 ${UI.input}`}
                 />
               </div>
             </div>
 
-            <p className="mt-4 text-sm text-slate-500">
+            <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
               Your order ID will appear as{" "}
-              <span className="font-medium text-slate-700">
+              <span className="font-semibold text-ink">
                 {orderPrefix}1001{orderSuffix}, {orderPrefix}1002{orderSuffix}, {orderPrefix}1003
                 {orderSuffix}, ...
               </span>
@@ -1123,18 +1162,16 @@ export default function AdminSettings() {
             ORDER PROCESSING
             ===================================================== */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="p-5">
-            <h2 className="text-base font-semibold text-ink">Order processing</h2>
+        <section className={UI.card}>
+          <div className={UI.body}>
+            <h2 className={UI.title}>Order processing</h2>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Choose how orders are processed after payment.
-            </p>
+            <p className={UI.help}>Choose how orders are processed after payment.</p>
 
             <div className="mt-5">
-              <p className="text-sm font-medium text-slate-800">After an order has been paid</p>
+              <p className={UI.label}>After an order has been paid</p>
 
-              <div className="mt-4 space-y-4">
+              <div className="mt-3 space-y-3">
                 {/* OPTION 1 */}
 
                 <label className="flex cursor-pointer items-center gap-3">
@@ -1147,7 +1184,7 @@ export default function AdminSettings() {
                     className="h-4 w-4"
                   />
 
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm leading-5 text-ink">
                     Automatically fulfill all of the order's line items
                   </span>
                 </label>
@@ -1164,7 +1201,7 @@ export default function AdminSettings() {
                     className="h-4 w-4"
                   />
 
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm leading-5 text-ink">
                     Automatically fulfill only the gift cards of the order
                   </span>
                 </label>
@@ -1181,7 +1218,7 @@ export default function AdminSettings() {
                     className="h-4 w-4"
                   />
 
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm leading-5 text-ink">
                     Don't fulfill any of the order's line items automatically
                   </span>
                 </label>
@@ -1191,7 +1228,7 @@ export default function AdminSettings() {
             {/* ARCHIVE */}
 
             <div className="mt-7 border-t border-slate-200 pt-5">
-              <p className="text-sm font-medium text-slate-800">
+              <p className={UI.label}>
                 After an order has been fulfilled and paid, or when all items have been refunded
               </p>
 
@@ -1204,11 +1241,9 @@ export default function AdminSettings() {
                 />
 
                 <div>
-                  <p className="text-sm font-medium text-slate-800">
-                    Automatically archive the order
-                  </p>
+                  <p className={UI.label}>Automatically archive the order</p>
 
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className={UI.help}>
                     The order will be removed from your list of open orders.
                   </p>
                 </div>
@@ -1221,55 +1256,22 @@ export default function AdminSettings() {
             STORE ASSETS
             ===================================================== */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="p-5">
-            <h2 className="text-base font-semibold text-ink">Store assets</h2>
+        <section className={UI.card}>
+          {sectionHead("Store assets")}
 
-            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
-              {/* METAFIELDS */}
-
-              <button
-                type="button"
-                onClick={() => alert("Metafields clicked")}
-                className="flex w-full items-center justify-between border-b border-slate-200 p-4 text-left transition hover:bg-slate-50"
-              >
-                <div className="flex items-center gap-4">
-                  <Icon name="columns" className="h-5 w-5 text-slate-500" />
-
-                  <div>
-                    <p className="text-sm font-medium text-slate-800">Metafields</p>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                      Available in themes and configurable for Storefront API.
-                    </p>
-                  </div>
-                </div>
-
-                <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
-              </button>
-
-              {/* BRAND */}
-
-              <button
-                type="button"
-                onClick={() => alert("Brand clicked")}
-                className="flex w-full items-center justify-between p-4 text-left transition hover:bg-slate-50"
-              >
-                <div className="flex items-center gap-4">
-                  <Icon name="sparkle" className="h-5 w-5 text-slate-500" />
-
-                  <div>
-                    <p className="text-sm font-medium text-slate-800">Brand</p>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                      Integrate brand assets across sales channels, themes and apps.
-                    </p>
-                  </div>
-                </div>
-
-                <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
-              </button>
-            </div>
+          <div className="divide-y divide-slate-200">
+            {linkRow({
+              icon: "columns",
+              title: "Metafields",
+              help: "Available in themes and configurable for Storefront API.",
+              onClick: () => alert("Metafields clicked"),
+            })}
+            {linkRow({
+              icon: "sparkle",
+              title: "Brand",
+              help: "Integrate brand assets across sales channels, themes and apps.",
+              onClick: () => alert("Brand clicked"),
+            })}
           </div>
         </section>
 
@@ -1277,110 +1279,54 @@ export default function AdminSettings() {
             RESOURCES
             ===================================================== */}
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="p-5">
-            <h2 className="text-base font-semibold text-ink">Resources</h2>
+        <section className={UI.card}>
+          {sectionHead("Resources")}
 
-            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
-              {/* CHANGE LOG */}
-
-              <button
-                type="button"
-                onClick={() => alert("Change log clicked")}
-                className="flex w-full items-center justify-between border-b border-slate-200 p-4 text-left hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-2 text-sm text-slate-700">
-                  <Icon name="clock" className="h-4 w-4 text-slate-500" />
-                  Change log
-                </span>
-
-                <span className="rounded-lg border border-slate-300 px-3 py-1 text-xs">
-                  View change log
-                </span>
-              </button>
-
-              {/* HELP CENTER */}
-
-              <button
-                type="button"
-                onClick={() => navigate("/admin/help")}
-                className="flex w-full items-center justify-between border-b border-slate-200 p-4 text-left hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-2 text-sm text-slate-700">
-                  <Icon name="help-circle" className="h-4 w-4 text-slate-500" />
-                  Help Center
-                </span>
-
-                <span className="rounded-lg border border-slate-300 px-3 py-1 text-xs">
-                  Get help
-                </span>
-              </button>
-
-              {/* PARTNER */}
-
-              <button
-                type="button"
-                onClick={() => alert("Hire a Partner clicked")}
-                className="flex w-full items-center justify-between p-4 text-left hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-2 text-sm text-slate-700">
-                  <Icon name="code" className="h-4 w-4 text-slate-500" />
-                  Hire a Partner
-                </span>
-
-                <span className="rounded-lg border border-slate-300 px-3 py-1 text-xs">
-                  Hire a Partner
-                </span>
-              </button>
-            </div>
-
-            {/* KEYBOARD SHORTCUTS */}
-
-            <button
-              type="button"
-              onClick={() => alert("Keyboard shortcuts clicked")}
-              className="mt-3 flex w-full items-center justify-between rounded-xl border border-slate-200 p-4 text-left hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2 text-sm text-slate-700">
-                <Icon name="keyboard" className="h-4 w-4 text-slate-500" />
-                Keyboard shortcuts
-              </span>
-
-              <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
-            </button>
-
-            {/* ACTIVITY LOG */}
-
-            <button
-              type="button"
-              onClick={() => alert("Store activity log clicked")}
-              className="flex w-full items-center justify-between rounded-xl border-x border-b border-slate-200 p-4 text-left hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2 text-sm text-slate-700">
-                <Icon name="clock" className="h-4 w-4 text-slate-500" />
-                Store activity log
-              </span>
-
-              <Icon name="chevron-right" className="h-4 w-4 text-slate-400" />
-            </button>
+          <div className="divide-y divide-slate-200">
+            {linkRow({
+              icon: "history",
+              title: "Change log",
+              action: "View change log",
+              onClick: () => alert("Change log clicked"),
+            })}
+            {linkRow({
+              icon: "help-circle",
+              title: "Help Center",
+              action: "Get help",
+              onClick: () => navigate("/admin/help"),
+            })}
+            {linkRow({
+              icon: "briefcase",
+              title: "Hire a Partner",
+              action: "Hire a Partner",
+              onClick: () => alert("Hire a Partner clicked"),
+            })}
+            {linkRow({
+              icon: "keyboard",
+              title: "Keyboard shortcuts",
+              onClick: () => alert("Keyboard shortcuts clicked"),
+            })}
+            {linkRow({
+              icon: "scroll-text",
+              title: "Store activity log",
+              onClick: () => alert("Store activity log clicked"),
+            })}
           </div>
         </section>
 
         {/* DELETE STORE */}
 
-        <section className="rounded-2xl border border-red-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between gap-4 p-5">
+        <section className="overflow-hidden rounded-2xl border border-red-200 bg-white shadow-sm">
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
-              <h2 className="text-base font-semibold text-red-700">Delete store</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Closes this store and removes it from your account.
-              </p>
+              <h2 className="text-base font-semibold leading-6 text-red-700">Delete store</h2>
+              <p className={UI.help}>Closes this store and removes it from your account.</p>
             </div>
             <button
               type="button"
               onClick={handleDeleteStore}
               disabled={deleting || loading}
-              className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              className="h-10 shrink-0 rounded-lg bg-red-600 px-5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
             >
               {deleting ? "Deleting…" : "Delete store"}
             </button>
@@ -1394,7 +1340,7 @@ export default function AdminSettings() {
             type="button"
             onClick={handleSave}
             disabled={saving || loading}
-            className="rounded-lg bg-orange-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600/90 disabled:opacity-60"
+            className="h-10 rounded-lg bg-orange-600 px-6 text-sm font-semibold text-white transition hover:bg-orange-600/90 disabled:opacity-60"
           >
             {saveLabel}
           </button>

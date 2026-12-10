@@ -174,7 +174,7 @@ export default function CurrencySettings({ storeId, baseCurrency, currencies, ca
           type="button"
           onClick={save}
           disabled={saving}
-          className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="h-10 rounded-lg bg-orange-600 px-5 text-sm font-semibold text-white transition hover:bg-orange-600/90 disabled:opacity-60"
         >
           {saving ? "Saving…" : "Save currency settings"}
         </button>
