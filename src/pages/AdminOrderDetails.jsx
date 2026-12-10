@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
+import AdminSidebar, { TopMessage, AdminHeader } from "@/components/AdminSidebar";
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useCan, useSession } from "@/lib/auth";
 import Icon from "@/components/Icons";
@@ -59,6 +59,25 @@ function remainingFulfillmentLines(order) {
   return (order.items || [])
     .map((item) => ({ ...item, remaining: item.quantity - (fulfilledByItem[item.id] || 0) }))
     .filter((item) => item.remaining > 0);
+}
+
+// Shipped lines that can still come back: shipped quantity (non-cancelled fulfillments) minus units already returned.
+function returnableLines(order) {
+  if (!order) return [];
+  const shippedByItem = {};
+  (order.fulfillments || [])
+    .filter((ful) => ful.status !== "cancelled")
+    .forEach((ful) => {
+      (ful.items || []).forEach((fi) => {
+        shippedByItem[fi.order_item] = (shippedByItem[fi.order_item] || 0) + fi.quantity;
+      });
+    });
+  return (order.items || [])
+    .map((item) => ({
+      ...item,
+      returnable: (shippedByItem[item.id] || 0) - (item.returned_quantity || 0),
+    }))
+    .filter((item) => item.returnable > 0);
 }
 
 function formatCurrency(amount, currencyCode = "INR") {
@@ -137,6 +156,9 @@ export default function AdminOrderDetails() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showRefundModal, setShowRefundModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [returnQtys, setReturnQtys] = useState({}); // order item id -> quantity to return
+  const [returnModalError, setReturnModalError] = useState("");
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [showCustomerMenu, setShowCustomerMenu] = useState(false);
@@ -171,7 +193,7 @@ export default function AdminOrderDetails() {
   const [paymentProvider, setPaymentProvider] = useState("manual");
   const [paymentReference, setPaymentReference] = useState("");
   const [refundAmount, setRefundAmount] = useState("");
-  const [refundReason, setRefundReason] = useState("Order canceled");
+  const [refundReason, setRefundReason] = useState("");
   const [refundPaymentId, setRefundPaymentId] = useState("");
   const [restockOnRefund, setRestockOnRefund] = useState(false);
   const [refundItemId, setRefundItemId] = useState(""); // order item id, or "" for a manually typed amount
@@ -392,6 +414,40 @@ export default function AdminOrderDetails() {
     }
   };
 
+  const openReturnModal = () => {
+    setReturnQtys({});
+    setReturnModalError("");
+    setShowReturnModal(true);
+  };
+
+  const handleReturnItems = async () => {
+    if (!order) return;
+    setReturnModalError("");
+    const items = returnableLines(order)
+      .map((item) => ({ order_item: item.id, quantity: Number(returnQtys[item.id] || 0) }))
+      .filter((line) => line.quantity > 0);
+    if (items.length === 0) {
+      setReturnModalError("Enter a quantity for at least one item to return.");
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const res = await apiPost(`/api/v1/orders/${order.id}/return/`, { items });
+      if (res.ok) {
+        setShowReturnModal(false);
+        setReturnQtys({});
+        showToast("Items returned and put back in stock.");
+        fetchOrderDetails(true);
+      } else {
+        setReturnModalError(apiErrorMessage(res, res.error || "Failed to return items."));
+      }
+    } catch {
+      setReturnModalError("Error returning items.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleRefundPayment = async () => {
     if (!order) return;
     setRefundModalError("");
@@ -414,7 +470,7 @@ export default function AdminOrderDetails() {
         ...(byItem
           ? { order_item: refundItemId, quantity: refundItemQty }
           : { amount: parseFloat(refundAmount) || 0 }),
-        reason: refundReason,
+        ...(refundReason ? { reason: refundReason } : {}),
         destination: validPayment.provider === "gift_card" ? "gift_card" : "original",
         restock: restockOnRefund,
       });
@@ -620,7 +676,12 @@ export default function AdminOrderDetails() {
 
         <main className="min-w-0 flex-1 px-4 sm:px-8 py-6 max-w-full admin-help-pad">
           {/* TOAST / ACTION ALERTS */}
-          {actionMsg && (
+          {actionMsg === "Items returned and put back in stock." && (
+            <TopMessage kind="success" onClose={() => setActionMsg("")}>
+              {actionMsg}
+            </TopMessage>
+          )}
+          {actionMsg && actionMsg !== "Items returned and put back in stock." && (
             <div className="mb-4 p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 flex items-center justify-between shadow-xs">
               <span>{actionMsg}</span>
               <button
@@ -754,6 +815,7 @@ export default function AdminOrderDetails() {
                     setRestockOnRefund(false);
                     setRefundItemId("");
                     setRefundItemQty(1);
+                    setRefundReason("");
                     setRefundModalError("");
                     setShowRefundModal(true);
                   }}
@@ -767,7 +829,7 @@ export default function AdminOrderDetails() {
               {isFulfilled && !isCancelled && (
                 <button
                   type="button"
-                  onClick={() => showToast("Return workflow initiated.")}
+                  onClick={openReturnModal}
                   className="rounded-lg bg-white border border-slate-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                 >
                   Return
@@ -1120,7 +1182,7 @@ export default function AdminOrderDetails() {
                   <div className="flex items-center gap-2.5">
                     {isRefunded ? (
                       <Icon name="file" className="h-4 w-4" />
-                    ) : isPaid ? (
+                    ) : isPaid || isPartiallyRefunded ? (
                       <Icon name="check" className="h-3.5 w-3.5" />
                     ) : (
                       <Icon name="clock" className="h-3.5 w-3.5 text-orange-700" />
@@ -1130,9 +1192,11 @@ export default function AdminOrderDetails() {
                         ? "Refunded"
                         : isPaid
                           ? "Paid"
-                          : isPartiallyPaid
-                            ? "Partially paid"
-                            : "Payment pending"}
+                          : isPartiallyRefunded
+                            ? "Partially refunded"
+                            : isPartiallyPaid
+                              ? "Partially paid"
+                              : "Payment pending"}
                     </h2>
                   </div>
 
@@ -1222,7 +1286,7 @@ export default function AdminOrderDetails() {
 
                     {Number(fin.amount_refunded) > 0 && (
                       <div className="flex justify-between text-orange-700">
-                        <span>Refunded ({refundReason || "Order canceled"})</span>
+                        <span>Refunded</span>
                         <span>-{formatCurrency(fin.amount_refunded, order.currency_code)}</span>
                       </div>
                     )}
@@ -1232,14 +1296,17 @@ export default function AdminOrderDetails() {
                       <span>{formatCurrency(fin.net_payment, order.currency_code)}</span>
                     </div>
 
-                    {!isPaid && Number(fin.balance_due) > 0 && (
-                      <div className="flex justify-between text-slate-600 text-xs pt-1">
-                        <span>Balance (Payment due when invoice is sent)</span>
-                        <span className="font-semibold text-slate-900">
-                          {formatCurrency(fin.balance_due, order.currency_code)}
-                        </span>
-                      </div>
-                    )}
+                    {!isPaid &&
+                      !isPartiallyRefunded &&
+                      !isRefunded &&
+                      Number(fin.balance_due) > 0 && (
+                        <div className="flex justify-between text-slate-600 text-xs pt-1">
+                          <span>Balance (Payment due when invoice is sent)</span>
+                          <span className="font-semibold text-slate-900">
+                            {formatCurrency(fin.balance_due, order.currency_code)}
+                          </span>
+                        </div>
+                      )}
                   </div>
                 </div>
               </div>
@@ -2016,12 +2083,15 @@ export default function AdminOrderDetails() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Reason for refund</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Reason for refund (optional)
+                </label>
                 <select
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 outline-none bg-white"
                 >
+                  <option value="">No reason</option>
                   <option value="Order canceled">Order canceled</option>
                   <option value="Customer request">Customer request</option>
                   <option value="Damaged goods">Damaged goods</option>
@@ -2071,6 +2141,76 @@ export default function AdminOrderDetails() {
                 className="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50"
               >
                 {actionLoading ? "Processing..." : "Refund amount"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RETURN MODAL */}
+      {showReturnModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-md w-full shadow-xl">
+            <h3 className="text-base font-bold text-slate-900 mb-2">Return items</h3>
+            <p className="text-xs text-slate-500 mb-4">
+              Choose how many shipped units came back. They go back in stock.
+            </p>
+            <div className="space-y-3 mb-6 text-xs sm:text-sm">
+              {returnableLines(order).length === 0 && (
+                <p className="text-slate-500">There are no shipped items left to return.</p>
+              )}
+              {returnableLines(order).map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-800 truncate">{item.product_name}</p>
+                    {item.variant_title && (
+                      <p className="text-xs text-slate-500 truncate">{item.variant_title}</p>
+                    )}
+                    <p className="text-xs text-slate-500">Shipped: up to {item.returnable}</p>
+                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    max={item.returnable}
+                    step="1"
+                    value={returnQtys[item.id] ?? ""}
+                    placeholder="0"
+                    onChange={(e) => {
+                      const qty = Math.max(
+                        0,
+                        Math.min(item.returnable, parseInt(e.target.value, 10) || 0)
+                      );
+                      setReturnQtys((prev) => ({ ...prev, [item.id]: qty }));
+                      setReturnModalError("");
+                    }}
+                    className="w-20 px-3 py-2 rounded-lg border border-slate-200 outline-none font-mono"
+                  />
+                </div>
+              ))}
+              {returnModalError && (
+                <p className="text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {returnModalError}
+                </p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setReturnModalError("");
+                  setShowReturnModal(false);
+                }}
+                className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={actionLoading || returnableLines(order).length === 0}
+                onClick={handleReturnItems}
+                className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50"
+              >
+                {actionLoading ? "Returning..." : "Confirm return"}
               </button>
             </div>
           </div>

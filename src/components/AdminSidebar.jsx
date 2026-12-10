@@ -302,6 +302,104 @@ export function NavIcon({ name, className = "h-[18px] w-[18px]" }) {
   );
 }
 
+// Top-of-page message (success / error / info). Inline colours on purpose: theme.css remaps green classes.
+// Success and info close themselves after ~5s; errors stay until the X is pressed.
+const TOP_MESSAGE_STYLES = {
+  success: { background: "#f0fdf4", borderColor: "#86efac", color: "#166534" },
+  error: { background: "#fef2f2", borderColor: "#fca5a5", color: "#991b1b" },
+  info: { background: "#eff6ff", borderColor: "#93c5fd", color: "#1e40af" },
+};
+
+export function TopMessage({
+  kind = "info",
+  onClose,
+  autoDismiss = true,
+  children,
+  className = "mb-4",
+}) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (kind === "error" || !autoDismiss || !closeRef.current) return undefined;
+    const t = setTimeout(() => closeRef.current && closeRef.current(), 5000);
+    return () => clearTimeout(t);
+  }, [kind, autoDismiss, children]);
+  const s = TOP_MESSAGE_STYLES[kind] || TOP_MESSAGE_STYLES.info;
+  const svg = {
+    width: 22,
+    height: 22,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": "true",
+    style: { flexShrink: 0 },
+  };
+  return (
+    <div
+      role={kind === "error" ? "alert" : "status"}
+      className={className}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        padding: "14px 18px",
+        borderRadius: 12,
+        border: `1px solid ${s.borderColor}`,
+        background: s.background,
+        color: s.color,
+        fontSize: 15,
+        fontWeight: 600,
+      }}
+    >
+      {kind === "success" && (
+        <svg {...svg}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="m8 12.5 3 3 5-6" />
+        </svg>
+      )}
+      {kind === "error" && (
+        <svg {...svg}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v5" />
+          <path d="M12 16.5h.01" />
+        </svg>
+      )}
+      {kind === "info" && (
+        <svg {...svg}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 11v5" />
+          <path d="M12 7.5h.01" />
+        </svg>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close message"
+          style={{
+            background: "transparent",
+            border: 0,
+            color: "inherit",
+            cursor: "pointer",
+            padding: 4,
+            lineHeight: 0,
+            flexShrink: 0,
+          }}
+        >
+          <svg {...svg} width={24} height={24}>
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
+
 // The same icon next to a page title: 22px, in the title's own colour
 export function PageIcon({ name }) {
   return <NavIcon name={name} className="h-[22px] w-[22px]" />;

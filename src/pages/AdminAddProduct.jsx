@@ -745,14 +745,19 @@ export function ProductForm({ productId }) {
     if (quantity !== "" && !(Number.isInteger(Number(quantity)) && Number(quantity) >= 0)) {
       errors.quantity = "Enter a whole number of 0 or more.";
     }
-    if (quantity !== "" && !locationId) errors.location = "Choose a location for this stock.";
+    if (quantity !== "" && !locationId) {
+      errors.location = locations.length
+        ? "Choose a location for this stock."
+        : "This store has no location yet. Add one under Inventory, or clear the quantity.";
+    }
     // Only blocks going Active; an already Active product can still be saved
     if (status === "active" && savedStatus !== "active" && missingForActive.length) {
       errors.status = `Before making this product Active, add: ${missingForActive.join(", ").toLowerCase()}.`;
     }
 
     if (Object.keys(errors).length) {
-      fail("Please fix the highlighted fields.", errors);
+      const messages = Object.values(errors);
+      fail(messages.length === 1 ? messages[0] : "Please fix the highlighted fields.", errors);
       return;
     }
 
