@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, X, ArrowUpDown, ChevronRight, Shield, Lock, Mail, Crown } from "lucide-react";
+import {
+  Search,
+  X,
+  ArrowUpDown,
+  ChevronRight,
+  Shield,
+  Lock,
+  Mail,
+  Crown,
+  Users,
+  Download,
+  Plus,
+} from "@/components/Icons";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 import { can, getActiveStore, setStores, useSession } from "@/lib/auth";
 
@@ -25,21 +37,25 @@ const KIND_INFO = {
 };
 
 const inputClass =
-  "rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300";
+  "h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-ink outline-none transition focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 disabled:bg-slate-50 disabled:text-slate-400";
 const primaryButton =
-  "rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-60";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-orange-600 px-6 text-sm font-semibold text-white transition hover:bg-orange-600/90 disabled:opacity-60";
 const secondaryButton =
-  "rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-ink transition hover:bg-slate-50 disabled:opacity-60";
 const dangerButton =
-  "rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60";
+const iconTileClass =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600";
+const USER_GRID =
+  "grid grid-cols-[28px_minmax(0,1fr)_20px] md:grid-cols-[28px_minmax(0,2fr)_110px_minmax(0,2fr)_20px]";
 
 function Section({ title, description, action, children }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-5">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
         <div>
-          <h2 className="text-base font-semibold text-ink">{title}</h2>
-          {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+          <h2 className="text-base font-semibold leading-6 text-ink">{title}</h2>
+          {description && <p className="mt-0.5 text-sm leading-5 text-slate-600">{description}</p>}
         </div>
         {action}
       </div>
@@ -51,7 +67,10 @@ function Section({ title, description, action, children }) {
 function ErrorNote({ children }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+    <p
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+    >
       {children}
     </p>
   );
@@ -60,14 +79,14 @@ function ErrorNote({ children }) {
 // Role labels: plain text with a small dot (the app styles badges as text, not filled pills)
 function Chip({ children, tone = "slate" }) {
   const tones = {
-    slate: ["text-slate-700", "bg-slate-400"],
-    dark: ["text-ink font-semibold", "bg-violet-600"],
-    amber: ["text-amber-800", "bg-amber-500"],
+    slate: ["bg-slate-100 text-slate-700 ring-slate-200", "bg-slate-400"],
+    dark: ["bg-orange-50 text-orange-800 ring-orange-200", "bg-orange-600"],
+    amber: ["bg-amber-50 text-amber-800 ring-amber-200", "bg-amber-500"],
   };
   const [text, dot] = tones[tone] || tones.slate;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${text}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${text}`}
     >
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
       {children}
@@ -123,11 +142,14 @@ const TEAM_ICONS = {
   lock: Lock,
   mail: Mail,
   crown: Crown,
+  users: Users,
+  download: Download,
+  plus: Plus,
 };
 
 function Icon({ name, className = "h-4 w-4" }) {
   const Comp = TEAM_ICONS[name] || Search;
-  return <Comp className={className} strokeWidth={1.8} aria-hidden="true" />;
+  return <Comp className={className} strokeWidth={1.75} aria-hidden="true" />;
 }
 
 const AVATAR_TONES = [
@@ -144,7 +166,7 @@ function Avatar({ name, size = "h-9 w-9", dashed = false }) {
   const tone = AVATAR_TONES[(letter.charCodeAt(0) || 0) % AVATAR_TONES.length];
   return (
     <span
-      className={`flex ${size} shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+      className={`flex ${size} shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-1 ring-inset ring-black/5 ${
         dashed ? "border border-dashed border-slate-300 bg-white text-slate-400" : tone
       }`}
     >
@@ -153,17 +175,25 @@ function Avatar({ name, size = "h-9 w-9", dashed = false }) {
   );
 }
 
+// Plain dot + text. theme.css remaps the green/emerald utilities to ink/beige, so green uses inline colours.
 function StatusPill({ tone, children }) {
   const tones = {
-    green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    amber: "bg-amber-50 text-amber-800 ring-amber-200",
-    red: "bg-red-50 text-red-700 ring-red-200",
+    green: { text: "#15803d", dot: "#16a34a" }, // green-700 / green-600
+    amber: { text: "#92400e", dot: "#f59e0b" },
+    red: { text: "#b91c1c", dot: "#dc2626" },
+    slate: { text: "#475569", dot: "#94a3b8" },
   };
+  const c = tones[tone] || tones.slate;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${tones[tone]}`}
+      className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium"
+      style={{ color: c.text }}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      <span
+        className="h-1.5 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: c.dot }}
+        aria-hidden="true"
+      />
       {children}
     </span>
   );
@@ -174,7 +204,7 @@ function ListToolbar({ tabs, tab, onTab, query, onQuery, searchLabel, sortDir, o
   const [searching, setSearching] = useState(false);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 sm:px-6">
       <div role="tablist" className="flex flex-wrap gap-1">
         {tabs.map((t) => (
           <button
@@ -183,12 +213,19 @@ function ListToolbar({ tabs, tab, onTab, query, onQuery, searchLabel, sortDir, o
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => onTab(t.id)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+            className={`h-9 rounded-lg px-3 text-sm font-medium transition ${
               tab === t.id
-                ? "bg-slate-100 text-ink"
+                ? "bg-[#FBF4E8] text-[#8F6B32]"
                 : "text-slate-500 hover:bg-slate-50 hover:text-orange-600"
             }`}
           >
+            {t.tone && (
+              <span
+                className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle"
+                style={{ backgroundColor: t.tone === "green" ? "#16a34a" : "#f59e0b" }}
+                aria-hidden="true"
+              />
+            )}
             {t.label}
             {t.count !== undefined && (
               <span className="ml-1.5 text-xs font-normal text-slate-400">{t.count}</span>
@@ -199,7 +236,7 @@ function ListToolbar({ tabs, tab, onTab, query, onQuery, searchLabel, sortDir, o
 
       <div className="ml-auto flex items-center gap-1.5">
         {searching ? (
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Icon
               name="search"
               className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -210,7 +247,7 @@ function ListToolbar({ tabs, tab, onTab, query, onQuery, searchLabel, sortDir, o
               onChange={(e) => onQuery(e.target.value)}
               placeholder={searchLabel}
               aria-label={searchLabel}
-              className="w-56 rounded-lg border border-slate-300 py-1.5 pl-8 pr-8 text-sm outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-300"
+              className={`${inputClass} h-9 w-full pl-8 pr-8 sm:w-56`}
             />
             <button
               type="button"
@@ -229,7 +266,7 @@ function ListToolbar({ tabs, tab, onTab, query, onQuery, searchLabel, sortDir, o
             type="button"
             aria-label="Search"
             onClick={() => setSearching(true)}
-            className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50"
           >
             <Icon name="search" />
           </button>
@@ -239,7 +276,7 @@ function ListToolbar({ tabs, tab, onTab, query, onQuery, searchLabel, sortDir, o
           aria-label={`Sort by name, ${sortDir === "asc" ? "A to Z" : "Z to A"}`}
           title={sortDir === "asc" ? "Name A–Z" : "Name Z–A"}
           onClick={onSort}
-          className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50"
         >
           <Icon name="sort" />
         </button>
@@ -252,7 +289,7 @@ function ListToolbar({ tabs, tab, onTab, query, onQuery, searchLabel, sortDir, o
 function BulkBar({ count, noun, children, onClear }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="text-sm font-medium text-slate-800">
+      <span className="text-sm font-semibold text-ink">
         {count} {noun}
         {count === 1 ? "" : "s"} selected
       </span>
@@ -265,7 +302,7 @@ function BulkBar({ count, noun, children, onClear }) {
 }
 
 function EmptyRows({ children }) {
-  return <div className="px-5 py-14 text-center text-sm text-slate-500">{children}</div>;
+  return <div className="px-5 py-14 text-center text-sm text-slate-600">{children}</div>;
 }
 
 // Right-hand slide-over used to edit a user or a role
@@ -289,23 +326,23 @@ function Drawer({ title, subtitle, onClose, footer, wide = false, children }) {
           wide ? "max-w-2xl" : "max-w-lg"
         }`}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-ink">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+            <h2 className="truncate text-base font-semibold leading-6 text-ink">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-sm leading-5 text-slate-600">{subtitle}</p>}
           </div>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
           >
-            <Icon name="close" className="h-5 w-5" />
+            <Icon name="close" className="h-[18px] w-[18px]" />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer && (
-          <footer className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/60 px-6 py-3">
+          <footer className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/60 px-5 py-3 sm:px-6">
             {footer}
           </footer>
         )}
@@ -336,16 +373,18 @@ function Modal({ title, description, onClose, children }) {
       <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl bg-white shadow-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold text-ink">{title}</h2>
-            {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+            <h2 className="text-base font-semibold leading-6 text-ink">{title}</h2>
+            {description && (
+              <p className="mt-0.5 text-sm leading-5 text-slate-600">{description}</p>
+            )}
           </div>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
           >
-            <Icon name="close" className="h-5 w-5" />
+            <Icon name="close" className="h-[18px] w-[18px]" />
           </button>
         </header>
         <div className="overflow-y-auto">{children}</div>
@@ -377,8 +416,8 @@ function downloadCsv(filename, rows) {
 
 const USER_TABS = [
   { id: "all", label: "All" },
-  { id: "active", label: "Active" },
-  { id: "pending", label: "Pending" },
+  { id: "active", label: "Active", tone: "green" },
+  { id: "pending", label: "Pending", tone: "amber" },
   { id: "owners", label: "Owners" },
 ];
 
@@ -626,31 +665,41 @@ export function UsersSettings() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-slate-500">
-          Everyone who can sign in to this store's admin. Each person gets every permission of every
-          role they hold; store owners can do everything.
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={!visible.length}
-            className={secondaryButton}
-          >
-            Export
-          </button>
-          {canManage && (
-            <button type="button" onClick={() => setAdding(true)} className={primaryButton}>
-              Add users
-            </button>
-          )}
-        </div>
-      </div>
-
       <ErrorNote>{loadError || rowError}</ErrorNote>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className={iconTileClass}>
+              <Icon name="users" className="h-[18px] w-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold leading-6 text-ink">Users</h2>
+              <p className="mt-0.5 max-w-xl text-sm leading-5 text-slate-600">
+                Everyone who can sign in to this store's admin. Each person gets every permission of
+                every role they hold; store owners can do everything.
+              </p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={!visible.length}
+              className={secondaryButton}
+            >
+              <Icon name="download" />
+              Export
+            </button>
+            {canManage && (
+              <button type="button" onClick={() => setAdding(true)} className={primaryButton}>
+                <Icon name="plus" />
+                Add users
+              </button>
+            )}
+          </div>
+        </div>
+
         <ListToolbar
           tabs={USER_TABS.map((t) => ({ ...t, count: counts[t.id] }))}
           tab={tab}
@@ -668,7 +717,7 @@ export function UsersSettings() {
         <div role="table" aria-label="Users">
           <div
             role="row"
-            className="grid grid-cols-[28px_minmax(0,2fr)_110px_minmax(0,2fr)_20px] items-center gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs font-medium text-slate-500"
+            className={`${USER_GRID} items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:px-6`}
           >
             <input
               type="checkbox"
@@ -679,7 +728,7 @@ export function UsersSettings() {
               onChange={toggleAll}
             />
             {selectedRows.length ? (
-              <div className="col-span-4">
+              <div className="col-span-2 md:col-span-4">
                 <BulkBar
                   count={selectedRows.length}
                   noun="user"
@@ -689,7 +738,7 @@ export function UsersSettings() {
                     type="button"
                     disabled={busy}
                     onClick={removeSelected}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                    className="h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                   >
                     Remove access
                   </button>
@@ -698,9 +747,9 @@ export function UsersSettings() {
             ) : (
               <>
                 <span>User</span>
-                <span>Status</span>
-                <span>Role</span>
-                <span />
+                <span className="hidden md:block">Status</span>
+                <span className="hidden md:block">Role</span>
+                <span className="hidden md:block" />
               </>
             )}
           </div>
@@ -718,8 +767,8 @@ export function UsersSettings() {
                 key={r.key}
                 role="row"
                 onClick={() => setOpenKey(r.key)}
-                className={`grid cursor-pointer grid-cols-[28px_minmax(0,2fr)_110px_minmax(0,2fr)_20px] items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm last:border-b-0 hover:bg-slate-50 ${
-                  selected.has(r.key) ? "bg-slate-50" : ""
+                className={`${USER_GRID} cursor-pointer items-center gap-3 border-b border-slate-200 px-4 py-3.5 text-sm transition last:border-b-0 hover:bg-slate-50 sm:px-6 ${
+                  selected.has(r.key) ? "bg-[#FBF4E8]/60" : ""
                 }`}
               >
                 <input
@@ -734,30 +783,46 @@ export function UsersSettings() {
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar name={r.name} dashed={r.kind === "invite"} />
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-slate-800">
+                    <p className="truncate font-semibold text-ink">
                       {r.name}
-                      {isMe && <span className="ml-2 text-xs font-normal text-slate-500">you</span>}
+                      {isMe && (
+                        <span className="ml-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                          You
+                        </span>
+                      )}
                     </p>
                     {r.name !== r.email && (
-                      <p className="truncate text-xs text-slate-500">{r.email}</p>
+                      <p className="truncate text-xs leading-5 text-slate-600">{r.email}</p>
                     )}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 md:hidden">
+                      {r.kind === "invite" ? (
+                        <StatusPill tone="amber">Invited</StatusPill>
+                      ) : (
+                        <StatusPill tone="green">Active</StatusPill>
+                      )}
+                      {r.isOwner && <Chip tone="dark">Store owner</Chip>}
+                      {r.roles.map((role) => (
+                        <Chip key={role.id}>{role.name}</Chip>
+                      ))}
+                      {!r.isOwner && !r.roles.length && <Chip tone="amber">No access</Chip>}
+                    </div>
                   </div>
                 </div>
-                <div>
+                <div className="hidden md:block">
                   {r.kind === "invite" ? (
                     <StatusPill tone="amber">Invited</StatusPill>
                   ) : (
                     <StatusPill tone="green">Active</StatusPill>
                   )}
                 </div>
-                <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                <div className="hidden min-w-0 flex-wrap gap-1.5 md:flex">
                   {r.isOwner && <Chip tone="dark">Store owner</Chip>}
                   {r.roles.map((role) => (
                     <Chip key={role.id}>{role.name}</Chip>
                   ))}
                   {!r.isOwner && !r.roles.length && <Chip tone="amber">No access</Chip>}
                 </div>
-                <Icon name="chevron" className="h-4 w-4 text-slate-300" />
+                <Icon name="chevron" className="h-4 w-4 text-slate-400" />
               </div>
             );
           })}
@@ -766,13 +831,13 @@ export function UsersSettings() {
 
       {canManage && activity && activity.length > 0 && (
         <Section title="Recent changes" description="Who changed roles or access, newest first.">
-          <ul className="divide-y divide-slate-200 px-5 py-2 text-sm">
+          <ul className="divide-y divide-slate-200 px-5 py-2 text-sm sm:px-6">
             {activity.slice(0, 10).map((entry) => (
               <li
                 key={entry.id}
                 className="grid grid-cols-1 gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-baseline"
               >
-                <span className="font-medium text-slate-800">
+                <span className="font-semibold text-ink">
                   {ACTION_LABELS[entry.action] || entry.action}
                 </span>
                 <span className="truncate text-slate-600">{entry.subject}</span>
@@ -926,7 +991,9 @@ function RolePicker({ me, roles, roleIds, setRoleIds, isOwner, setIsOwner }) {
       {me.isOwner && (
         <label
           className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 ${
-            isOwner ? "border-orange-600 bg-slate-50" : "border-slate-200 hover:border-slate-400"
+            isOwner
+              ? "border-orange-600 bg-orange-50/40"
+              : "border-slate-200 hover:border-slate-400"
           }`}
         >
           <input
@@ -958,7 +1025,7 @@ function RolePicker({ me, roles, roleIds, setRoleIds, isOwner, setIsOwner }) {
 
         return (
           <fieldset key={kind} disabled={isOwner}>
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
               {info.label}
             </legend>
             <div className="space-y-2">
@@ -975,7 +1042,7 @@ function RolePicker({ me, roles, roleIds, setRoleIds, isOwner, setIsOwner }) {
                         : "This role has permissions you don't have, so you can't give it."
                     }
                     className={`flex items-start gap-3 rounded-xl border p-3 ${
-                      checked && !isOwner ? "border-orange-600 bg-slate-50" : "border-slate-200"
+                      checked && !isOwner ? "border-orange-600 bg-orange-50/40" : "border-slate-200"
                     } ${!allowed || isOwner ? "opacity-50" : "cursor-pointer hover:border-slate-400"}`}
                   >
                     <input
@@ -1029,9 +1096,9 @@ function AddUserForm({ me, roles, onAdded, onCancel }) {
 
   return (
     <form onSubmit={submit}>
-      <div className="space-y-5 px-6 py-5">
+      <div className="space-y-5 px-5 py-5 sm:px-6">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Email address</span>
+          <span className="mb-1.5 block text-sm font-semibold text-ink">Email address</span>
           <input
             type="email"
             required
@@ -1052,7 +1119,7 @@ function AddUserForm({ me, roles, onAdded, onCancel }) {
         />
         <ErrorNote>{error}</ErrorNote>
       </div>
-      <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-6 py-3">
+      <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-5 py-3 sm:px-6">
         <button type="button" onClick={onCancel} className={secondaryButton}>
           Cancel
         </button>
@@ -1237,7 +1304,7 @@ export function RolesSettings() {
                     type="button"
                     disabled={busy}
                     onClick={deleteSelected}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                    className="h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                   >
                     Delete
                   </button>
@@ -1443,7 +1510,7 @@ function RoleDrawer({ me, role, groups, canManageRoles, onClose, onSaved, onDele
 
         <div className="grid gap-3">
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-slate-700">Name</span>
+            <span className="mb-1.5 block text-sm font-semibold text-ink">Name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -1453,7 +1520,7 @@ function RoleDrawer({ me, role, groups, canManageRoles, onClose, onSaved, onDele
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-slate-700">Description</span>
+            <span className="mb-1.5 block text-sm font-semibold text-ink">Description</span>
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
