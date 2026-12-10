@@ -1,7 +1,7 @@
 // Which of the store's themes the customizer and code editor are working on.
 // Nothing chosen = the published theme. A draft is chosen on the Online store page ("Customize" / "Code editor")
 // and sent with every theme request as X-Theme-Id (see lib/api.js). It lives in this tab only.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSession } from "@/lib/auth";
 
 const KEY = "tss-editing-theme";
@@ -187,29 +187,26 @@ export function guardLinkClick(event, navigate, to) {
 // browser Back button.
 export function useLeaveGuard(guard) {
   const ref = useRef(guard);
-  ref.current = guard;
   const dirty = !!guard.dirty();
 
   // One stable entry per mounted component. It is re-asserted after every render (so a cleanup of
   // another component, e.g. the customizer unmounting late, cannot leave it empty) and only ever
   // removed by the component that registered it.
-  const mine = useRef(null);
-  if (!mine.current) {
-    mine.current = {
-      dirty: () => ref.current.dirty(),
-      save: () => ref.current.save(),
-      discard: () => ref.current.discard?.(),
-    };
-  }
+  const [mine] = useState(() => ({
+    dirty: () => ref.current.dirty(),
+    save: () => ref.current.save(),
+    discard: () => ref.current.discard?.(),
+  }));
   useEffect(() => {
-    leaveGuard = mine.current;
+    ref.current = guard;
+    leaveGuard = mine;
   });
   useEffect(() => {
-    const entry = mine.current;
+    const entry = mine;
     return () => {
       if (leaveGuard === entry) leaveGuard = null;
     };
-  }, []);
+  }, [mine]);
 
   useEffect(() => {
     if (!dirty) return undefined;

@@ -310,15 +310,21 @@ export default function AdminApps() {
 
   const selected = catalog.find((a) => a.key === selectedKey) || null;
 
-  useEffect(() => {
-    if (!selected?.installed) {
-      setStats(null);
-      return undefined;
-    }
-    let cancelled = false;
-    setStatsLoading(true);
+  // Clear stale stats and flag loading as soon as the selection changes, during render rather
+  // than in an effect, so there is no flash of the previous app's stats while the fetch effect
+  // below catches up.
+  const fetchKey = selected?.installed ? selected.key : null;
+  const fetchKeyRef = useRef(fetchKey);
+  if (fetchKeyRef.current !== fetchKey) {
+    fetchKeyRef.current = fetchKey;
     setStats(null);
-    apiGet(`/api/v1/apps/${selected.key}/stats/`).then((res) => {
+    setStatsLoading(!!fetchKey);
+  }
+
+  useEffect(() => {
+    if (!fetchKey) return undefined;
+    let cancelled = false;
+    apiGet(`/api/v1/apps/${fetchKey}/stats/`).then((res) => {
       if (cancelled) return;
       setStats(res.ok ? res.data : null);
       setStatsLoading(false);
@@ -326,7 +332,7 @@ export default function AdminApps() {
     return () => {
       cancelled = true;
     };
-  }, [selected?.key, selected?.installed]);
+  }, [fetchKey]);
 
   useEffect(() => {
     if (!openMenuKey) return undefined;
