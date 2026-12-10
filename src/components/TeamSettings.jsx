@@ -131,7 +131,8 @@ const withinMyAccess = (me, permissions) =>
 /* Shared list-view pieces                                              */
 /* ------------------------------------------------------------------ */
 
-const checkboxClass = "h-4 w-4 cursor-pointer rounded border-slate-300 accent-orange-600";
+const checkboxClass =
+  "h-[18px] w-[18px] shrink-0 cursor-pointer rounded border-slate-300 accent-orange-600";
 
 const TEAM_ICONS = {
   search: Search,
@@ -370,24 +371,24 @@ function Modal({ title, description, onClose, children }) {
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/30"
       />
-      <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl bg-white shadow-2xl">
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
-          <div>
-            <h2 className="text-base font-semibold leading-6 text-ink">{title}</h2>
+      <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-5 sm:px-6">
+          <div className="min-w-0">
+            <h2 className="text-[18px] font-semibold leading-7 text-ink">{title}</h2>
             {description && (
-              <p className="mt-0.5 text-sm leading-5 text-slate-600">{description}</p>
+              <p className="mt-1 text-[14px] leading-5 text-slate-600">{description}</p>
             )}
           </div>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+            className="-mr-1.5 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B08D57]/40"
           >
-            <Icon name="close" className="h-[18px] w-[18px]" />
+            <Icon name="close" className="h-5 w-5" />
           </button>
         </header>
-        <div className="overflow-y-auto">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
     </div>
   );
@@ -987,24 +988,26 @@ function RolePicker({ me, roles, roleIds, setRoleIds, isOwner, setIsOwner }) {
     setRoleIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {me.isOwner && (
         <label
-          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 ${
+          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
             isOwner
-              ? "border-orange-600 bg-orange-50/40"
-              : "border-slate-200 hover:border-slate-400"
+              ? "border-[#B08D57] bg-[#B08D57]/10"
+              : "border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50"
           }`}
         >
           <input
             type="checkbox"
             checked={isOwner}
             onChange={(e) => setIsOwner(e.target.checked)}
-            className={`mt-0.5 ${checkboxClass}`}
+            className={`mt-px ${checkboxClass}`}
           />
-          <span>
-            <span className="block text-sm font-medium text-slate-800">Store owner</span>
-            <span className="block text-xs text-slate-500">
+          <span className="min-w-0">
+            <span className="block text-[14px] font-semibold leading-5 text-slate-900">
+              Store owner
+            </span>
+            <span className="mt-0.5 block text-[13px] italic leading-5 text-slate-600">
               Can do everything, including closing the store and managing other owners. Roles don't
               apply to owners.
             </span>
@@ -1013,7 +1016,7 @@ function RolePicker({ me, roles, roleIds, setRoleIds, isOwner, setIsOwner }) {
       )}
 
       {!me.isOwner && (
-        <p className="text-xs text-slate-500">
+        <p className="text-[13px] leading-5 text-slate-600">
           You can only give roles whose permissions you have yourself. Greyed-out roles go beyond
           your own access.
         </p>
@@ -1025,10 +1028,10 @@ function RolePicker({ me, roles, roleIds, setRoleIds, isOwner, setIsOwner }) {
 
         return (
           <fieldset key={kind} disabled={isOwner}>
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <legend className="mb-3 mt-2 text-[12px] font-semibold uppercase leading-4 tracking-[0.08em] text-slate-500">
               {info.label}
             </legend>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {ofKind.map((role) => {
                 const allowed = withinMyAccess(me, role.permissions);
                 const checked = roleIds.includes(role.id);
@@ -1041,20 +1044,30 @@ function RolePicker({ me, roles, roleIds, setRoleIds, isOwner, setIsOwner }) {
                         ? undefined
                         : "This role has permissions you don't have, so you can't give it."
                     }
-                    className={`flex items-start gap-3 rounded-xl border p-3 ${
-                      checked && !isOwner ? "border-orange-600 bg-orange-50/40" : "border-slate-200"
-                    } ${!allowed || isOwner ? "opacity-50" : "cursor-pointer hover:border-slate-400"}`}
+                    className={`flex items-start gap-3 rounded-xl border p-4 transition ${
+                      checked && !isOwner
+                        ? "border-[#B08D57] bg-[#B08D57]/10"
+                        : "border-slate-200 bg-white"
+                    } ${
+                      !allowed || isOwner
+                        ? "opacity-50"
+                        : `cursor-pointer ${
+                            checked ? "" : "hover:border-slate-400 hover:bg-slate-50"
+                          }`
+                    }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       disabled={!allowed}
                       onChange={() => toggle(role.id)}
-                      className={`mt-0.5 ${checkboxClass}`}
+                      className={`mt-px ${checkboxClass}`}
                     />
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium text-slate-800">{role.name}</span>
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-[14px] font-semibold leading-5 text-slate-900">
+                        {role.name}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] leading-5 text-slate-600">
                         {role.description || `${role.permissions.length} permissions`}
                       </span>
                     </span>
@@ -1095,10 +1108,12 @@ function AddUserForm({ me, roles, onAdded, onCancel }) {
   };
 
   return (
-    <form onSubmit={submit}>
-      <div className="space-y-5 px-5 py-5 sm:px-6">
+    <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 px-5 pb-1 pt-5 sm:px-6">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-ink">Email address</span>
+          <span className="mb-2 block text-[14px] font-semibold leading-5 text-slate-900">
+            Email address
+          </span>
           <input
             type="email"
             required
@@ -1106,9 +1121,11 @@ function AddUserForm({ me, roles, onAdded, onCancel }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@example.com"
-            className={`${inputClass} w-full`}
+            className={`${inputClass} w-full !text-[14px] placeholder:text-slate-400 focus:!ring-2`}
           />
         </label>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5 sm:px-6">
         <RolePicker
           me={me}
           roles={roles}
@@ -1117,13 +1134,21 @@ function AddUserForm({ me, roles, onAdded, onCancel }) {
           isOwner={isOwner}
           setIsOwner={setIsOwner}
         />
-        <ErrorNote>{error}</ErrorNote>
+        {error && (
+          <div className="mt-5">
+            <ErrorNote>{error}</ErrorNote>
+          </div>
+        )}
       </div>
-      <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-5 py-3 sm:px-6">
+      <div className="flex shrink-0 justify-end gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:px-6">
         <button type="button" onClick={onCancel} className={secondaryButton}>
           Cancel
         </button>
-        <button type="submit" disabled={saving || !email.trim()} className={primaryButton}>
+        <button
+          type="submit"
+          disabled={saving || !email.trim()}
+          className={`${primaryButton} disabled:cursor-not-allowed`}
+        >
           {saving ? "Adding…" : "Add user"}
         </button>
       </div>
