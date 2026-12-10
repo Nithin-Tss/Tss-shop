@@ -880,7 +880,7 @@ export default function AdminSidebar() {
         ref={drawer ? undefined : navRef}
         onScroll={drawer ? undefined : (e) => saveSidebarScroll(e.currentTarget.scrollTop)}
         aria-label="Admin"
-        className="flex-1 overflow-y-auto scroll-smooth px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.14)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-3 pb-4[scrollbar-color:rgba(255,255,255,0.14)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15"
       >
         {results ? (
           <div className="space-y-0.5">
@@ -1060,7 +1060,7 @@ export default function AdminSidebar() {
         className={`sticky top-0 z-30 hidden h-screen shrink-0 self-start bg-ink text-white select-none transition-[width] duration-200 ease-out lg:block ${
           collapsed ? "w-[76px]" : "w-[264px]"
         }`}
-        style={{ position: "sticky", top: 0, height: "100vh", alignSelf: "flex-start" }}
+        style={{ position: "sticky", top: 0, height: "100dvh", alignSelf: "flex-start" }}
       >
         {renderPanel(false)}
         {/* Rounds the content's top-left corner, so the page looks like a sheet laid on the rail */}
