@@ -1013,7 +1013,8 @@ export default function AdminOrderDetails() {
                         <div className="flex items-center gap-2">
                           <Icon name="check" className="h-3.5 w-3.5" />
                           <h2 className="text-sm font-bold text-slate-900">
-                            Fulfilled #{order.order_number}-F{fIdx + 1}
+                            Fulfilled {order.order_number?.startsWith("#") ? "" : "#"}
+                            {order.order_number}-F{fIdx + 1}
                           </h2>
                         </div>
                         <span className="text-xs text-slate-500">
