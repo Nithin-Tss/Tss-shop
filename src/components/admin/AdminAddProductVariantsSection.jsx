@@ -544,7 +544,7 @@ function VariantsSection({
               {canEdit && (
                 <button
                   type="button"
-                  onClick={() => setModal({ type: "options" })}
+                  onClick={() => setModal({ type: "options", only: o.name })}
                   className="shrink-0 text-sm font-semibold text-charcoal-navy hover:underline"
                 >
                   Edit
@@ -858,6 +858,7 @@ function VariantsSection({
           options={options}
           variants={variants}
           startWithNew={modal.add ?? null}
+          onlyOption={modal.only ?? null}
           onClose={() => setModal(null)}
           onApplied={async () => {
             setModal(null);

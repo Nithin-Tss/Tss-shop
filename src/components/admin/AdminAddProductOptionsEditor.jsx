@@ -19,7 +19,15 @@ import {
   formatStorePrice,
 } from "./AdminAddProductVariantUtils";
 
-function OptionsEditor({ productId, options, variants, startWithNew, onClose, onApplied }) {
+function OptionsEditor({
+  productId,
+  options,
+  variants,
+  startWithNew,
+  onlyOption,
+  onClose,
+  onApplied,
+}) {
   const storeCurrency = useStoreCurrency();
   const [opts, setOpts] = useState(() => [
     ...options.map((o) => ({
@@ -211,140 +219,143 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
     >
       {step === "edit" ? (
         <div className="space-y-4">
-          {opts.map((o, oi) => (
-            <div key={o.id} className="rounded-xl border border-slate-200 p-4">
-              <div className="flex items-end gap-2">
-                <label className="block flex-1">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Option name
-                  </span>
-                  <input
-                    value={o.name}
-                    onChange={(e) => update(o.id, () => ({ name: e.target.value }))}
-                    placeholder="e.g. Pack size"
-                    autoFocus={o.focus === "name"}
-                    className={cellInput}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setOpts((prev) => prev.filter((x) => x.id !== o.id))}
-                  className="h-9 rounded-full px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
-                >
-                  Remove option
-                </button>
-              </div>
-              <p className="mt-3 mb-1 text-xs font-semibold text-slate-700">
-                Values{" "}
-                <span className="font-normal text-slate-500">
-                  (drag, or use the arrows or Alt+↑/↓, to reorder)
-                </span>
-              </p>
-              <ul className="space-y-1.5">
-                {o.values.map((v, vi) => (
-                  <li
-                    key={v.id}
-                    draggable
-                    onDragStart={() => setDragging({ optionId: o.id, index: vi })}
-                    onDragOver={(e) => dragging?.optionId === o.id && e.preventDefault()}
-                    onDrop={() => {
-                      if (dragging?.optionId === o.id) moveValue(o.id, dragging.index, vi);
-                      setDragging(null);
-                    }}
-                    onDragEnd={() => setDragging(null)}
-                    className="flex items-center gap-1.5"
-                  >
-                    <span aria-hidden className="cursor-grab select-none px-1 text-slate-400">
-                      ⋮⋮
+          {/* onlyOption: "Edit" on one option shows just that option; the rest stay untouched in the data */}
+          {opts.map((o, oi) =>
+            onlyOption != null && o.original !== onlyOption && o.original != null ? null : (
+              <div key={o.id} className="rounded-xl border border-slate-200 p-4">
+                <div className="flex items-end gap-2">
+                  <label className="block flex-1">
+                    <span className="mb-1 block text-xs font-semibold text-slate-700">
+                      Option name
                     </span>
                     <input
-                      value={v.value}
-                      aria-label={`${o.name || `Option ${oi + 1}`} value ${vi + 1}`}
-                      autoFocus={o.focus === "value" && vi === 0}
-                      onChange={(e) =>
-                        update(o.id, (opt) => ({
-                          values: opt.values.map((x) =>
-                            x.id === v.id ? { ...x, value: e.target.value } : x
-                          ),
-                        }))
-                      }
-                      onKeyDown={(e) => {
-                        if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-                          e.preventDefault();
-                          moveValue(o.id, vi, vi + (e.key === "ArrowUp" ? -1 : 1));
-                        }
-                      }}
+                      value={o.name}
+                      onChange={(e) => update(o.id, () => ({ name: e.target.value }))}
+                      placeholder="e.g. Pack size"
+                      autoFocus={o.focus === "name"}
                       className={cellInput}
                     />
-                    <button
-                      type="button"
-                      onClick={() => moveValue(o.id, vi, vi - 1)}
-                      disabled={vi === 0}
-                      aria-label={`Move ${v.value || "value"} up`}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
-                    >
-                      <Icon name="arrow-up" className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveValue(o.id, vi, vi + 1)}
-                      disabled={vi === o.values.length - 1}
-                      aria-label={`Move ${v.value || "value"} down`}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
-                    >
-                      <Icon name="arrow-down" className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        update(o.id, (opt) => ({
-                          values: opt.values.filter((x) => x.id !== v.id),
-                          defaultValue: opt.defaultValue === v.id ? "" : opt.defaultValue,
-                        }))
-                      }
-                      aria-label={`Remove ${v.value || "value"}`}
-                      className="h-8 w-8 rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() =>
-                  update(o.id, (opt) => ({
-                    values: [...opt.values, { id: draftId(), value: "", original: null }],
-                  }))
-                }
-                className="mt-2 text-xs font-semibold text-charcoal-navy hover:underline"
-              >
-                + Add value
-              </button>
-              {o.original == null && variants.length > 0 && (
-                <label className="mt-3 block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Value for the {variants.length} existing variant
-                    {variants.length === 1 ? "" : "s"}
-                  </span>
-                  <select
-                    value={o.defaultValue}
-                    onChange={(e) => update(o.id, () => ({ defaultValue: e.target.value }))}
-                    className={cellInput}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setOpts((prev) => prev.filter((x) => x.id !== o.id))}
+                    className="h-9 rounded-full px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
                   >
-                    <option value="">Choose a value</option>
-                    {o.values
-                      .filter((v) => v.value.trim())
-                      .map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.value.trim()}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          ))}
+                    Remove option
+                  </button>
+                </div>
+                <p className="mt-3 mb-1 text-xs font-semibold text-slate-700">
+                  Values{" "}
+                  <span className="font-normal text-slate-500">
+                    (drag, or use the arrows or Alt+↑/↓, to reorder)
+                  </span>
+                </p>
+                <ul className="space-y-1.5">
+                  {o.values.map((v, vi) => (
+                    <li
+                      key={v.id}
+                      draggable
+                      onDragStart={() => setDragging({ optionId: o.id, index: vi })}
+                      onDragOver={(e) => dragging?.optionId === o.id && e.preventDefault()}
+                      onDrop={() => {
+                        if (dragging?.optionId === o.id) moveValue(o.id, dragging.index, vi);
+                        setDragging(null);
+                      }}
+                      onDragEnd={() => setDragging(null)}
+                      className="flex items-center gap-1.5"
+                    >
+                      <span aria-hidden className="cursor-grab select-none px-1 text-slate-400">
+                        ⋮⋮
+                      </span>
+                      <input
+                        value={v.value}
+                        aria-label={`${o.name || `Option ${oi + 1}`} value ${vi + 1}`}
+                        autoFocus={o.focus === "value" && vi === 0}
+                        onChange={(e) =>
+                          update(o.id, (opt) => ({
+                            values: opt.values.map((x) =>
+                              x.id === v.id ? { ...x, value: e.target.value } : x
+                            ),
+                          }))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                            e.preventDefault();
+                            moveValue(o.id, vi, vi + (e.key === "ArrowUp" ? -1 : 1));
+                          }
+                        }}
+                        className={cellInput}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => moveValue(o.id, vi, vi - 1)}
+                        disabled={vi === 0}
+                        aria-label={`Move ${v.value || "value"} up`}
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                      >
+                        <Icon name="arrow-up" className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveValue(o.id, vi, vi + 1)}
+                        disabled={vi === o.values.length - 1}
+                        aria-label={`Move ${v.value || "value"} down`}
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                      >
+                        <Icon name="arrow-down" className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update(o.id, (opt) => ({
+                            values: opt.values.filter((x) => x.id !== v.id),
+                            defaultValue: opt.defaultValue === v.id ? "" : opt.defaultValue,
+                          }))
+                        }
+                        aria-label={`Remove ${v.value || "value"}`}
+                        className="h-8 w-8 rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update(o.id, (opt) => ({
+                      values: [...opt.values, { id: draftId(), value: "", original: null }],
+                    }))
+                  }
+                  className="mt-2 text-xs font-semibold text-charcoal-navy hover:underline"
+                >
+                  + Add value
+                </button>
+                {o.original == null && variants.length > 0 && (
+                  <label className="mt-3 block">
+                    <span className="mb-1 block text-xs font-semibold text-slate-700">
+                      Value for the {variants.length} existing variant
+                      {variants.length === 1 ? "" : "s"}
+                    </span>
+                    <select
+                      value={o.defaultValue}
+                      onChange={(e) => update(o.id, () => ({ defaultValue: e.target.value }))}
+                      className={cellInput}
+                    >
+                      <option value="">Choose a value</option>
+                      {o.values
+                        .filter((v) => v.value.trim())
+                        .map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.value.trim()}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )
+          )}
           {opts.length < MAX_PRODUCT_OPTIONS && (
             <button
               type="button"
