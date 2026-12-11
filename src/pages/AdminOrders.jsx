@@ -125,6 +125,86 @@ function renderFulfillmentStatusBadge(status) {
   );
 }
 
+const PAYMENT_FILTER_OPTIONS = [
+  ["all", "All"],
+  ["pending", "Payment pending"],
+  ["paid", "Paid"],
+  ["partially_paid", "Partially paid"],
+  ["partially_refunded", "Partially refunded"],
+  ["refunded", "Refunded"],
+];
+
+const FULFILLMENT_FILTER_OPTIONS = [
+  ["all", "All"],
+  ["unfulfilled", "Unfulfilled"],
+  ["partial", "Partially fulfilled"],
+  ["fulfilled", "Fulfilled"],
+];
+
+function FilterDropdown({ label, value, onChange, options }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const current = options.find(([v]) => v === value);
+
+  return (
+    <div>
+      <span className="block text-xs font-medium text-slate-600 mb-1">{label}</span>
+      <div className="relative" ref={ref}>
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          className={`inline-flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2 text-sm font-medium transition cursor-pointer whitespace-nowrap shadow-2xs ${
+            open
+              ? "border-slate-300 bg-slate-50 text-slate-900"
+              : "border-slate-300 text-charcoal-navy hover:bg-slate-50 hover:border-slate-400"
+          }`}
+          aria-expanded={open}
+          aria-haspopup="true"
+        >
+          <span>{current ? current[1] : "All"}</span>
+          <ChevronDown
+            className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${
+              open ? "rotate-180 text-slate-700" : ""
+            }`}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+        </button>
+        {open && (
+          <div className="absolute left-0 mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-50">
+            {options.map(([v, text]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => {
+                  onChange(v);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center rounded-lg px-3 py-2 text-xs sm:text-sm transition cursor-pointer ${
+                  v === value
+                    ? "bg-orange-50 font-medium text-orange-700"
+                    : "text-slate-700 hover:bg-orange-50 hover:text-orange-700"
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminOrders() {
   const { id: routeOrderId } = useParams();
   const navigate = useNavigate();
@@ -158,11 +238,18 @@ export default function AdminOrders() {
   }
 
   const moreMenuRef = useRef(null);
+  const filterMenuRef = useRef(null);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [paymentFilter, setPaymentFilter] = useState("all");
+  const [fulfillmentFilter, setFulfillmentFilter] = useState("all");
 
   useEffect(() => {
     function handleClickOutside(e) {
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
         setIsMoreMenuOpen(false);
+      }
+      if (filterMenuRef.current && !filterMenuRef.current.contains(e.target)) {
+        setIsFilterOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -310,6 +397,27 @@ export default function AdminOrders() {
 
   const filteredOrders = orders
     .filter((order) => {
+      if (
+        paymentFilter !== "all" &&
+        (order.payment_status || "pending").toLowerCase() !== paymentFilter
+      ) {
+        return false;
+      }
+      if (fulfillmentFilter !== "all") {
+        const f = (order.fulfillment_status || "unfulfilled").toLowerCase();
+        const isUnfulfilled = f.includes("unfulfilled") || f === "open";
+        const isPartial = !isUnfulfilled && f.includes("partial");
+        const isFulfilled =
+          !isUnfulfilled && !isPartial && (f.includes("fulfilled") || f === "closed");
+        const key = isUnfulfilled
+          ? "unfulfilled"
+          : isPartial
+            ? "partial"
+            : isFulfilled
+              ? "fulfilled"
+              : f;
+        if (key !== fulfillmentFilter) return false;
+      }
       if (!searchQuery.trim()) return true;
       const query = searchQuery.toLowerCase();
       const orderNum = (order.order_number || "").toLowerCase();
@@ -470,13 +578,48 @@ export default function AdminOrders() {
                 </div>
 
                 {/* View / Column Options Button */}
-                <button
-                  type="button"
-                  title="Table columns"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition"
-                >
-                  ▥
-                </button>
+                <div className="relative shrink-0" ref={filterMenuRef}>
+                  <button
+                    type="button"
+                    title="Filter orders"
+                    onClick={() => setIsFilterOpen((prev) => !prev)}
+                    aria-expanded={isFilterOpen}
+                    aria-haspopup="true"
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-slate-600 hover:bg-slate-100 transition cursor-pointer ${
+                      isFilterOpen || paymentFilter !== "all" || fulfillmentFilter !== "all"
+                        ? "border-orange-300 bg-orange-50"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    ▥
+                  </button>
+                  {isFilterOpen && (
+                    <div className="absolute right-0 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-lg z-50 space-y-3">
+                      <FilterDropdown
+                        label="Payment status"
+                        value={paymentFilter}
+                        onChange={setPaymentFilter}
+                        options={PAYMENT_FILTER_OPTIONS}
+                      />
+                      <FilterDropdown
+                        label="Fulfillment status"
+                        value={fulfillmentFilter}
+                        onChange={setFulfillmentFilter}
+                        options={FULFILLMENT_FILTER_OPTIONS}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentFilter("all");
+                          setFulfillmentFilter("all");
+                        }}
+                        className="text-xs font-medium text-orange-600 hover:underline cursor-pointer"
+                      >
+                        Clear filters
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
