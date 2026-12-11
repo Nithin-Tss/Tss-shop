@@ -111,12 +111,16 @@ export function ProductForm({ productId }) {
 
   // The store's own currency, for the Pricing hint (INR until the store loads)
   const [storeCurrency, setStoreCurrency] = useState("INR");
+  // The store's weight unit (Settings > General), shown next to the Weight input
+  const [storeWeightUnit, setStoreWeightUnit] = useState("kg");
   useEffect(() => {
     if (!session?.storeId) return;
     let cancelled = false;
     apiGet(`/api/v1/stores/${session.storeId}/`).then((res) => {
       const code = res?.ok && (res.data?.currency || res.data?.data?.currency);
       if (!cancelled && code) setStoreCurrency(String(code).toUpperCase());
+      const unit = res?.ok && (res.data?.weightUnit || res.data?.data?.weightUnit);
+      if (!cancelled && unit) setStoreWeightUnit(String(unit));
     });
     return () => {
       cancelled = true;
@@ -2083,15 +2087,20 @@ export function ProductForm({ productId }) {
                         help="Per item, in your store's weight unit. Used for shipping rates."
                         error={fieldErrors.weight}
                       >
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.001"
-                          value={weight}
-                          onChange={(e) => setWeight(e.target.value)}
-                          placeholder="0"
-                          className={`${inputClass} ${withError(fieldErrors.weight)}`}
-                        />
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.001"
+                            value={weight}
+                            onChange={(e) => setWeight(e.target.value)}
+                            placeholder="0"
+                            className={`${inputClass} ${withError(fieldErrors.weight)} pr-12`}
+                          />
+                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">
+                            {storeWeightUnit}
+                          </span>
+                        </div>
                       </Field>
                       {!canSeeStock ? (
                         <p className="text-sm text-slate-500 sm:col-span-2 sm:self-end">

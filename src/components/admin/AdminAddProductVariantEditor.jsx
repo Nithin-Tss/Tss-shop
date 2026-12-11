@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { apiPatch, apiPost } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { apiGet, apiPatch, apiPost } from "@/lib/api";
+import { getActiveStore, getSession } from "@/lib/auth";
 import { useStoreCurrency } from "@/lib/formatPrice";
 import { Modal, ghostButton, primaryButton, cellInput, notYet } from "./AdminAddProductModalParts";
 import { comboKey, variantName, isMoney, isWhole, isWeight } from "./AdminAddProductVariantUtils";
@@ -17,6 +18,20 @@ function VariantEditor({
   onSaved,
 }) {
   const storeCurrency = useStoreCurrency();
+  // The store's weight unit (Settings > General), shown inside the Weight input
+  const [weightUnit, setWeightUnit] = useState("kg");
+  const storeId = getActiveStore(getSession())?.storeId;
+  useEffect(() => {
+    if (!storeId) return undefined;
+    let cancelled = false;
+    apiGet(`/api/v1/stores/${storeId}/`).then((res) => {
+      const unit = res?.ok && (res.data?.weightUnit || res.data?.data?.weightUnit);
+      if (!cancelled && unit) setWeightUnit(String(unit));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [storeId]);
   const [savedId, setSavedId] = useState(variant?.id || null);
   const start = variant || {};
   const initial = {
@@ -236,12 +251,17 @@ function VariantEditor({
           {field(
             "Weight",
             "weight",
-            <input
-              value={form.weight}
-              onChange={(e) => set("weight", e.target.value)}
-              inputMode="decimal"
-              className={cellInput}
-            />,
+            <div className="relative">
+              <input
+                value={form.weight}
+                onChange={(e) => set("weight", e.target.value)}
+                inputMode="decimal"
+                className={`${cellInput} pr-12`}
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">
+                {weightUnit}
+              </span>
+            </div>,
             "In your store's weight unit"
           )}
         </div>
