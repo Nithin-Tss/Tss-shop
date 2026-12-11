@@ -62,6 +62,33 @@ import { useAppsCatalog } from "@/lib/featureFlags";
 
 const BASE = "/admin/online-store";
 
+// Settings sections reachable from the search box (mirrors settingsMenu in AdminSettings.jsx)
+const SETTINGS_SEARCH_SECTIONS = [
+  "General",
+  "Plan",
+  "Billing",
+  "Users",
+  "Roles",
+  "Audit log",
+  "Payments",
+  "Checkout",
+  "Customer accounts",
+  "Shipping and delivery",
+  "Taxes and duties",
+  "Locations",
+  "Markets",
+  "Apps",
+  "API keys",
+  "Sales channels",
+  "Domains",
+  "Customer events",
+  "Notifications",
+  "Metafields and metaobjects",
+  "Languages",
+  "Customer privacy",
+  "Policies",
+];
+
 // Line icons (shapes from the Lucide set, ISC licence), all drawn at one size, stroke and colour.
 // Exported so page titles, breadcrumbs and empty states use the exact same icon as the sidebar item.
 export const navIcons = {
@@ -830,7 +857,15 @@ export default function AdminSidebar() {
     ...onlineStoreItems
       .filter((item) => item.href && allowed(item))
       .map((item) => ({ label: item.label, icon: item.icon, href: item.href })),
+    { label: "Apps", icon: "apps", href: "/admin/apps" },
+    { label: "Browse apps", icon: "apps", href: "/admin/apps" },
+    ...installedApps.map((app) => ({ label: app.name, icon: "apps", href: "/admin/apps" })),
     { label: "Settings", icon: "settings", href: `${BASE}/settings` },
+    ...SETTINGS_SEARCH_SECTIONS.map((name) => ({
+      label: `Settings: ${name}`,
+      icon: "settings",
+      href: `${BASE}/settings?section=${encodeURIComponent(name)}`,
+    })),
   ];
   const needle = query.trim().toLowerCase();
   const results = needle ? searchable.filter((r) => r.label.toLowerCase().includes(needle)) : null;

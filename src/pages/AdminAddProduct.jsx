@@ -246,6 +246,7 @@ export function ProductForm({ productId }) {
   // 3 Pricing
   const [price, setPrice] = useState("");
   const [compareAt, setCompareAt] = useState("");
+  const [costPerItem, setCostPerItem] = useState("");
   const [showDisplayPrices, setShowDisplayPrices] = useState(false);
   const [isTaxable, setIsTaxable] = useState(true);
 
@@ -1985,15 +1986,40 @@ export function ProductForm({ productId }) {
                         </span>
                       </p>
                       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        {["Cost per item", "Profit", "Margin"].map((label) => (
-                          <Field key={label} label={label}>
-                            <input
-                              disabled
-                              placeholder="Not available yet"
-                              className={`${inputClass} disabled:bg-slate-50 disabled:text-slate-400`}
-                            />
-                          </Field>
-                        ))}
+                        <Field label="Cost per item">
+                          <MoneyInput
+                            value={costPerItem}
+                            onChange={setCostPerItem}
+                            symbol={currencyGlyph(storeCurrency)}
+                          />
+                        </Field>
+                        {(() => {
+                          const cost = parseFloat(costPerItem);
+                          const sell = parseFloat(price);
+                          const ok = costPerItem !== "" && !isNaN(cost) && !isNaN(sell);
+                          const profit = ok ? sell - cost : null;
+                          const margin = ok && sell > 0 ? (profit / sell) * 100 : null;
+                          return (
+                            <>
+                              <Field label="Profit">
+                                <input
+                                  readOnly
+                                  value={profit === null ? "" : profit.toFixed(2)}
+                                  placeholder="--"
+                                  className={`${inputClass} bg-slate-50 text-slate-600`}
+                                />
+                              </Field>
+                              <Field label="Margin">
+                                <input
+                                  readOnly
+                                  value={margin === null ? "" : `${margin.toFixed(2)}%`}
+                                  placeholder="--"
+                                  className={`${inputClass} bg-slate-50 text-slate-600`}
+                                />
+                              </Field>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </Card>
