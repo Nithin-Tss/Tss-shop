@@ -158,7 +158,11 @@ export function ItemPickerModal({
             </button>
             <button
               type="button"
-              onClick={() => onConfirm(Object.values(selectedMap))}
+              onClick={() => {
+                // Hand back the freshest copy of each pick (titles may have changed since it was chosen)
+                const latest = new Map(list.map((item) => [item.id, item]));
+                onConfirm(Object.values(selectedMap).map((item) => latest.get(item.id) || item));
+              }}
               className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-black"
             >
               Add {mode}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
@@ -144,34 +144,57 @@ export default function AdminCreateDiscount({ initialType }) {
   }, []);
 
   // Fetch catalog data for pickers
-  useEffect(() => {
-    let active = true;
-    const loadCatalog = async () => {
-      setLoadingData(true);
-      const [prodRes, colRes, custRes] = await Promise.all([
-        apiGet("/api/v1/catalog/products/"),
-        apiGet("/api/v1/catalog/collections/"),
-        apiGet("/api/v1/customers/"),
-      ]);
+  // Re-run on mount, whenever a picker opens, and when the tab regains focus, so a product
+  // renamed elsewhere (another tab, the product page) always shows its latest title.
+  const catalogRequestId = useRef(0);
+  const loadCatalog = useCallback(async () => {
+    const requestId = ++catalogRequestId.current;
+    setLoadingData(true);
+    const [prodRes, colRes, custRes] = await Promise.all([
+      apiGet("/api/v1/catalog/products/"),
+      apiGet("/api/v1/catalog/collections/"),
+      apiGet("/api/v1/customers/"),
+    ]);
+    if (requestId !== catalogRequestId.current) return; // a newer load superseded this one
 
-      if (active) {
-        if (prodRes.ok && Array.isArray(prodRes.data?.results || prodRes.data)) {
-          setAvailableProducts(prodRes.data?.results || prodRes.data);
-        }
-        if (colRes.ok && Array.isArray(colRes.data?.results || colRes.data)) {
-          setAvailableCollections(colRes.data?.results || colRes.data);
-        }
-        if (custRes.ok && Array.isArray(custRes.data?.results || custRes.data)) {
-          setAvailableCustomers(custRes.data?.results || custRes.data);
-        }
-        setLoadingData(false);
-      }
-    };
-    loadCatalog();
-    return () => {
-      active = false;
-    };
+    if (prodRes.ok && Array.isArray(prodRes.data?.results || prodRes.data)) {
+      const products = prodRes.data?.results || prodRes.data;
+      setAvailableProducts(products);
+      // Selected items are snapshots taken from an earlier list: refresh their titles by id
+      const byId = new Map(products.map((p) => [p.id, p]));
+      const refresh = (list) => {
+        let changed = false;
+        const next = list.map((p) => {
+          const latest = byId.get(p.id);
+          if (latest && latest.title !== p.title) {
+            changed = true;
+            return { ...p, ...latest };
+          }
+          return p;
+        });
+        return changed ? next : list;
+      };
+      setSelectedProducts(refresh);
+      setBuySelectedProducts(refresh);
+      setGetYSelectedProducts(refresh);
+    }
+    if (colRes.ok && Array.isArray(colRes.data?.results || colRes.data)) {
+      setAvailableCollections(colRes.data?.results || colRes.data);
+    }
+    if (custRes.ok && Array.isArray(custRes.data?.results || custRes.data)) {
+      setAvailableCustomers(custRes.data?.results || custRes.data);
+    }
+    setLoadingData(false);
   }, []);
+
+  useEffect(() => {
+    loadCatalog();
+    window.addEventListener("focus", loadCatalog);
+    return () => {
+      window.removeEventListener("focus", loadCatalog);
+      catalogRequestId.current++; // ignore any load still in flight
+    };
+  }, [loadCatalog]);
 
   // Tag chip handler
   const handleAddTag = (e) => {
@@ -194,6 +217,7 @@ export default function AdminCreateDiscount({ initialType }) {
     setPickerMode(mode);
     setPickerTarget(target);
     setPickerModalOpen(true);
+    loadCatalog(); // fetch the latest product titles each time the picker opens
   };
 
   // Validation
