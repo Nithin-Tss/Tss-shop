@@ -109,7 +109,7 @@ function VariantsSection({
         title="Variants"
         hint="Options such as pack size or volume, each with its own price, SKU and stock."
       >
-        <p className="text-sm text-slate-500">
+        <p className="text-[14px] leading-5 text-slate-500">
           Save the product first, then add options and variants here.
         </p>
       </Card>
@@ -297,7 +297,7 @@ function VariantsSection({
     const bad = edited && !isMoney(value);
     return (
       <div className="relative w-[130px]" onClick={stop}>
-        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[14px] leading-5 text-slate-400">
           {currencyGlyph(storeCurrency)}
         </span>
         <input
@@ -316,8 +316,10 @@ function VariantsSection({
 
   const stockCell = (v) => {
     if (!canSeeStock) return <span className="text-slate-400">—</span>;
-    if (stockState === "loading") return <span className="text-xs text-slate-400">Loading...</span>;
-    if (stockState === "error") return <span className="text-xs text-red-600">Unavailable</span>;
+    if (stockState === "loading")
+      return <span className="text-[12.5px] text-slate-400">Loading...</span>;
+    if (stockState === "error")
+      return <span className="text-[12.5px] text-red-600">Unavailable</span>;
     const stock = stockFor(v);
     const key = `${v.id}|${location}`;
     const label = !stock.tracked
@@ -332,7 +334,7 @@ function VariantsSection({
         >
           {label}
           {stock.tracked && stock.available < 0 && (
-            <span className="ml-1 text-xs text-red-700">(oversold)</span>
+            <span className="ml-1 text-[12.5px] text-red-700">(oversold)</span>
           )}
         </span>
       );
@@ -369,7 +371,7 @@ function VariantsSection({
 
   const publishingCell = () => (
     <span
-      className="inline-flex items-center gap-1 text-xs text-slate-600"
+      className="inline-flex items-center gap-1 text-[12.5px] text-slate-600"
       title="Set on the product"
     >
       <Circle className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
@@ -399,14 +401,18 @@ function VariantsSection({
               e.stopPropagation();
               openEditor(v);
             }}
-            className="text-left text-sm font-medium text-slate-900 hover:underline"
+            className="text-left text-[14px] leading-5 font-medium text-slate-900 hover:underline"
           >
             {variantName(v, options)}
           </button>
         ) : (
-          <span className="text-sm font-medium text-slate-900">{variantName(v, options)}</span>
+          <span className="text-[14px] leading-5 font-medium text-slate-900">
+            {variantName(v, options)}
+          </span>
         )}
-        <span className="block text-xs text-slate-500">{v.sku ? `SKU ${v.sku}` : "No SKU"}</span>
+        <span className="block text-[12.5px] text-slate-500">
+          {v.sku ? `SKU ${v.sku}` : "No SKU"}
+        </span>
       </td>
       <td className="px-2 py-2">{priceCell(v)}</td>
       <td className="px-2 py-2">{stockCell(v)}</td>
@@ -449,18 +455,18 @@ function VariantsSection({
             type="button"
             onClick={() => setExpanded((prev) => ({ ...prev, [g.value]: !open }))}
             aria-expanded={Boolean(open)}
-            className="flex items-center gap-1.5 text-left text-sm font-semibold text-slate-900"
+            className="flex items-center gap-1.5 text-left text-[14px] leading-5 font-semibold text-slate-900"
           >
             <Icon name={open ? "chevron-down" : "chevron-right"} className="h-3.5 w-3.5 shrink-0" />
             {g.value}
           </button>
-          <span className="block pl-4 text-xs text-slate-500">
+          <span className="block pl-4 text-[12.5px] text-slate-500">
             {g.rows.length} variant{g.rows.length === 1 ? "" : "s"}
           </span>
         </td>
         <td className="px-2 py-2">
           <div className="relative w-[130px]">
-            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[14px] leading-5 text-slate-400">
               $
             </span>
             <input
@@ -477,13 +483,13 @@ function VariantsSection({
               className={`${cellInput} pl-6`}
             />
           </div>
-          <span id={`group-help-${g.value}`} className="mt-0.5 block text-[11px] text-slate-500">
+          <span id={`group-help-${g.value}`} className="mt-0.5 block text-[12px] text-slate-500">
             Applies to {g.rows.length} variant{g.rows.length === 1 ? "" : "s"}
           </span>
         </td>
-        <td className="px-2 py-2 text-sm text-slate-700">
+        <td className="px-2 py-2 text-[14px] leading-5 text-slate-700">
           {!canSeeStock || stockState !== "ready" ? "—" : tracked.length ? total : "Not tracked"}
-          <span className="block text-[11px] text-slate-500">Total, read-only</span>
+          <span className="block text-[12px] text-slate-500">Total, read-only</span>
         </td>
         <td className="px-2 py-2">{publishingCell()}</td>
       </tr>
@@ -494,7 +500,7 @@ function VariantsSection({
   const totalAvailable = totals.reduce((n, v) => n + (stockFor(v).available || 0), 0);
   const untrackedCount = shown.length - totals.length;
   const selectClass =
-    "h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10";
+    "h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-[14px] leading-5 text-slate-800 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10";
 
   return (
     <Card
@@ -529,12 +535,12 @@ function VariantsSection({
                 ))}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-900">{o.name}</p>
+                <p className="text-[14px] leading-5 font-semibold text-slate-900">{o.name}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {o.values.map((value) => (
                     <span
                       key={value}
-                      className="rounded-lg bg-slate-100 px-2.5 py-1 text-sm text-slate-800"
+                      className="rounded-lg bg-slate-100 px-2.5 py-1 text-[14px] leading-5 text-slate-800"
                     >
                       {value}
                     </span>
@@ -545,7 +551,7 @@ function VariantsSection({
                 <button
                   type="button"
                   onClick={() => setModal({ type: "options", only: o.name })}
-                  className="shrink-0 text-sm font-semibold text-charcoal-navy hover:underline"
+                  className="shrink-0 text-[14px] leading-5 font-semibold text-charcoal-navy hover:underline"
                 >
                   Edit
                 </button>
@@ -553,7 +559,7 @@ function VariantsSection({
             </div>
           ))
         ) : (
-          <p className="px-4 py-3 text-sm text-slate-500">
+          <p className="px-4 py-3 text-[14px] leading-5 text-slate-500">
             No options yet. Add one, such as Pack size (Single, 4-pack, Case) or Volume (375ML,
             700ML).
           </p>
@@ -567,7 +573,7 @@ function VariantsSection({
                 onPick={(name) => setModal({ type: "options", add: name })}
               />
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-[14px] leading-5 text-slate-500">
                 A product can have up to {MAX_PRODUCT_OPTIONS} options. Edit or remove one to add
                 another.
               </p>
@@ -669,7 +675,7 @@ function VariantsSection({
           {activeFilters.map((f) => (
             <span
               key={f.key}
-              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700"
+              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[12.5px] text-slate-700"
             >
               {f.label}
               <button
@@ -685,25 +691,27 @@ function VariantsSection({
           <button
             type="button"
             onClick={clearFilters}
-            className="text-xs font-semibold text-charcoal-navy hover:underline"
+            className="text-[12.5px] font-semibold text-charcoal-navy hover:underline"
           >
             Clear filters
           </button>
         </div>
       )}
       {canSeeStock && location === "all" && canSetStock && canEdit && (
-        <p className="mt-2 text-xs text-slate-500">Choose a location to edit stock in the table.</p>
+        <p className="mt-2 text-[12.5px] text-slate-500">
+          Choose a location to edit stock in the table.
+        </p>
       )}
-      {stockState === "error" && <p className="mt-2 text-xs text-red-600">{stockError}</p>}
+      {stockState === "error" && <p className="mt-2 text-[12.5px] text-red-600">{stockError}</p>}
 
       {/* Selection bar */}
       {selected.length > 0 && canEdit && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-orange-600 px-3 py-2 text-sm text-white">
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-orange-600 px-3 py-2 text-[14px] leading-5 text-white">
           <span className="font-semibold">{selected.length} selected</span>
           <button
             type="button"
             onClick={() => setModal({ type: "bulk" })}
-            className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold hover:bg-white/20"
+            className="rounded-full bg-white/10 px-3 py-1 text-[12.5px] font-semibold hover:bg-white/20"
           >
             Bulk edit
           </button>
@@ -711,21 +719,21 @@ function VariantsSection({
             type="button"
             disabled
             title={`Per-variant publishing: ${notYet.toLowerCase()}`}
-            className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold opacity-50"
+            className="rounded-full bg-white/10 px-3 py-1 text-[12.5px] font-semibold opacity-50"
           >
             Manage publishing ({notYet})
           </button>
           <button
             type="button"
             onClick={() => setModal({ type: "delete" })}
-            className="rounded-full bg-red-500/80 px-3 py-1 text-xs font-semibold hover:bg-red-500"
+            className="rounded-full bg-red-500/80 px-3 py-1 text-[12.5px] font-semibold hover:bg-red-500"
           >
             Delete variants
           </button>
           <button
             type="button"
             onClick={() => setSelected([])}
-            className="ml-auto text-xs font-semibold text-white/80 hover:text-white"
+            className="ml-auto text-[12.5px] font-semibold text-white/80 hover:text-white"
           >
             Clear selection
           </button>
@@ -734,8 +742,8 @@ function VariantsSection({
 
       {/* Table */}
       <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200">
-        <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
+        <table className="min-w-full text-[14px] leading-5">
+          <thead className="bg-slate-50 text-left text-[12.5px] font-semibold text-slate-600">
             <tr>
               <th className="py-2 pl-4 pr-2">
                 <TriCheckbox
@@ -764,12 +772,12 @@ function VariantsSection({
           </tbody>
         </table>
         {!variants.length && (
-          <p className="px-4 py-6 text-center text-sm text-slate-500">
+          <p className="px-4 py-6 text-center text-[14px] leading-5 text-slate-500">
             This product has no variants.
           </p>
         )}
         {variants.length > 0 && !shown.length && (
-          <div className="px-4 py-6 text-center text-sm text-slate-500">
+          <div className="px-4 py-6 text-center text-[14px] leading-5 text-slate-500">
             No variants match these filters.{" "}
             <button
               type="button"
@@ -784,7 +792,7 @@ function VariantsSection({
 
       {/* Unsaved inline edits */}
       {draftCount > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm">
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[14px] leading-5">
           <span className="font-medium text-amber-900">
             ● {draftCount} unsaved change{draftCount === 1 ? "" : "s"} in the table
           </span>
@@ -805,7 +813,7 @@ function VariantsSection({
             {saving ? "Saving..." : "Save table changes"}
           </button>
           {draftProblems.length > 0 && (
-            <ul role="alert" className="w-full list-disc pl-5 text-xs text-red-600">
+            <ul role="alert" className="w-full list-disc pl-5 text-[12.5px] text-red-600">
               {draftProblems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
@@ -816,11 +824,11 @@ function VariantsSection({
       {notice && (
         <div
           role="status"
-          className={`mt-3 rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}
+          className={`mt-3 rounded-xl border px-3 py-2 text-[14px] leading-5 ${notice.kind === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}
         >
           {notice.text}
           {notice.failed && (
-            <ul className="mt-1 list-disc pl-5 text-xs">
+            <ul className="mt-1 list-disc pl-5 text-[12.5px]">
               {notice.failed.map((f) => (
                 <li key={f}>{f}</li>
               ))}
@@ -831,12 +839,12 @@ function VariantsSection({
 
       {/* Footer */}
       {canSeeStock && (
-        <p className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-700">
+        <p className="mt-3 border-t border-slate-200 pt-3 text-[14px] leading-5 text-slate-700">
           {stockState === "ready" ? (
             <>
               Total inventory at {locationName}:{" "}
               <span className="font-semibold">{totalAvailable} available</span>{" "}
-              <span className="text-xs text-slate-500">
+              <span className="text-[12.5px] text-slate-500">
                 (
                 {shown.length === variants.length
                   ? "all variants"
@@ -927,30 +935,30 @@ function VariantsSection({
                 type="button"
                 onClick={deleteSelected}
                 disabled={modal.busy || selectedVariants.length >= variants.length}
-                className="h-9 rounded-full bg-red-600 px-5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                className="h-9 rounded-full bg-red-600 px-5 text-[14px] leading-5 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {modal.busy ? "Deleting..." : `Delete ${selectedVariants.length}`}
               </button>
             </>
           }
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-[14px] leading-5 text-slate-700">
             These variants will be deleted. This can't be undone:
           </p>
-          <ul className="mt-2 max-h-48 list-disc overflow-y-auto pl-5 text-sm text-slate-800">
+          <ul className="mt-2 max-h-48 list-disc overflow-y-auto pl-5 text-[14px] leading-5 text-slate-800">
             {selectedVariants.map((v) => (
               <li key={v.id}>
                 {variantName(v, options)}{" "}
-                {v.sku && <span className="text-xs text-slate-500">({v.sku})</span>}
+                {v.sku && <span className="text-[12.5px] text-slate-500">({v.sku})</span>}
               </li>
             ))}
           </ul>
           {selectedVariants.length >= variants.length && (
-            <p className="mt-2 text-sm text-red-600">
+            <p className="mt-2 text-[14px] leading-5 text-red-600">
               A product needs at least one variant. Leave one unselected.
             </p>
           )}
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-[12.5px] text-slate-500">
             Variants used by orders or with stock records can't be deleted; those are reported back.
           </p>
         </Modal>
@@ -965,7 +973,7 @@ function VariantsSection({
             </button>
           }
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-[14px] leading-5 text-slate-700">
             Variant images are not available yet.{" "}
             {modal.count > 1 && `This would apply to ${modal.count} variants. `}
             Product images are managed in Media above.

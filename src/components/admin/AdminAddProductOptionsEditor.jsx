@@ -225,7 +225,7 @@ function OptionsEditor({
               <div key={o.id} className="rounded-xl border border-slate-200 p-4">
                 <div className="flex items-end gap-2">
                   <label className="block flex-1">
-                    <span className="mb-1 block text-xs font-semibold text-slate-700">
+                    <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">
                       Option name
                     </span>
                     <input
@@ -239,12 +239,12 @@ function OptionsEditor({
                   <button
                     type="button"
                     onClick={() => setOpts((prev) => prev.filter((x) => x.id !== o.id))}
-                    className="h-9 rounded-full px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
+                    className="h-9 rounded-full px-3 text-[12.5px] font-semibold text-red-700 hover:bg-red-50"
                   >
                     Remove option
                   </button>
                 </div>
-                <p className="mt-3 mb-1 text-xs font-semibold text-slate-700">
+                <p className="mt-3 mb-1 text-[12.5px] font-semibold text-slate-700">
                   Values{" "}
                   <span className="font-normal text-slate-500">
                     (drag, or use the arrows or Alt+↑/↓, to reorder)
@@ -327,13 +327,13 @@ function OptionsEditor({
                       values: [...opt.values, { id: draftId(), value: "", original: null }],
                     }))
                   }
-                  className="mt-2 text-xs font-semibold text-charcoal-navy hover:underline"
+                  className="mt-2 text-[12.5px] font-semibold text-charcoal-navy hover:underline"
                 >
                   + Add value
                 </button>
                 {o.original == null && variants.length > 0 && (
                   <label className="mt-3 block">
-                    <span className="mb-1 block text-xs font-semibold text-slate-700">
+                    <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">
                       Value for the {variants.length} existing variant
                       {variants.length === 1 ? "" : "s"}
                     </span>
@@ -360,13 +360,13 @@ function OptionsEditor({
             <button
               type="button"
               onClick={() => setOpts((prev) => [...prev, blankOption()])}
-              className="text-sm font-semibold text-charcoal-navy hover:underline"
+              className="text-[14px] leading-5 font-semibold text-charcoal-navy hover:underline"
             >
               + Add another option
             </button>
           )}
           {problems.length > 0 && changed && (
-            <ul role="alert" className="list-disc space-y-0.5 pl-5 text-xs text-red-600">
+            <ul role="alert" className="list-disc space-y-0.5 pl-5 text-[12.5px] text-red-600">
               {[...new Set(problems)].map((p) => (
                 <li key={p}>{p}</li>
               ))}
@@ -374,7 +374,7 @@ function OptionsEditor({
           )}
         </div>
       ) : (
-        <div className="space-y-4 text-sm">
+        <div className="space-y-4 text-[14px] leading-5">
           <p className="text-slate-600">
             {preview.kept.length} variant{preview.kept.length === 1 ? "" : "s"} keep their ID, price
             and stock.
@@ -385,7 +385,7 @@ function OptionsEditor({
                 {preview.created.length} variant{preview.created.length === 1 ? "" : "s"} will be
                 created
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-[12.5px] text-slate-500">
                 Each gets the first variant's price ({formatStorePrice(basePrice, storeCurrency)})
                 and the SKU shown, which you can change later. They start as Not tracked.
               </p>
@@ -393,7 +393,7 @@ function OptionsEditor({
                 {preview.created.map((c) => (
                   <li key={c.sku}>
                     {Object.values(c.values).join(" / ") || "Default variant"}{" "}
-                    <span className="text-xs text-slate-500">({c.sku})</span>
+                    <span className="text-[12.5px] text-slate-500">({c.sku})</span>
                   </li>
                 ))}
               </ul>
@@ -408,11 +408,12 @@ function OptionsEditor({
               <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-5 text-red-800">
                 {preview.removed.map((r) => (
                   <li key={r.variant.id}>
-                    {variantName(r.variant, options)} <span className="text-xs">({r.why})</span>
+                    {variantName(r.variant, options)}{" "}
+                    <span className="text-[12.5px]">({r.why})</span>
                   </li>
                 ))}
               </ul>
-              <label className="mt-2 flex items-center gap-2 text-xs font-medium text-red-900">
+              <label className="mt-2 flex items-center gap-2 text-[12.5px] font-medium text-red-900">
                 <input
                   type="checkbox"
                   checked={confirmDelete}
@@ -437,7 +438,7 @@ function OptionsEditor({
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className="mt-3 text-[14px] leading-5 text-red-600">
           {error}
         </p>
       )}

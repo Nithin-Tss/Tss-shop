@@ -148,18 +148,18 @@ function VariantEditor({
 
   const field = (label, key, input, help) => (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold text-slate-700">{label}</span>
+      <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">{label}</span>
       {input}
       {errors[key] ? (
-        <span className="mt-1 block text-xs text-red-600">{errors[key]}</span>
+        <span className="mt-1 block text-[12.5px] text-red-600">{errors[key]}</span>
       ) : (
-        help && <span className="mt-1 block text-xs text-slate-500">{help}</span>
+        help && <span className="mt-1 block text-[12.5px] text-slate-500">{help}</span>
       )}
     </label>
   );
   const disabledField = (label) => (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold text-slate-700">{label}</span>
+      <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">{label}</span>
       <input disabled placeholder={notYet} className={`${cellInput} bg-slate-50 text-slate-400`} />
     </label>
   );
@@ -176,7 +176,9 @@ function VariantEditor({
       footer={
         <>
           {dirty && (
-            <span className="mr-auto text-xs font-medium text-amber-700">● Unsaved changes</span>
+            <span className="mr-auto text-[12.5px] font-medium text-amber-700">
+              ● Unsaved changes
+            </span>
           )}
           <button type="button" onClick={close} disabled={saving} className={ghostButton}>
             Cancel
@@ -213,7 +215,9 @@ function VariantEditor({
                 </select>
               )
             )}
-            {errors.combo && <p className="text-xs text-red-600 sm:col-span-3">{errors.combo}</p>}
+            {errors.combo && (
+              <p className="text-[12.5px] text-red-600 sm:col-span-3">{errors.combo}</p>
+            )}
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -258,7 +262,7 @@ function VariantEditor({
                 inputMode="decimal"
                 className={`${cellInput} pr-12`}
               />
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[14px] leading-5 text-slate-500">
                 {weightUnit}
               </span>
             </div>,
@@ -271,8 +275,8 @@ function VariantEditor({
           {disabledField("Publishing")}
         </div>
         <div className="rounded-xl border border-slate-200 p-4">
-          <p className="text-sm font-semibold text-slate-900">Inventory</p>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-[14px] leading-5 font-semibold text-slate-900">Inventory</p>
+          <p className="mt-0.5 text-[12.5px] text-slate-500">
             {tracked
               ? "Tracked. Changes are recorded in the stock history as corrections."
               : "Not tracked yet. Enter a quantity at a location to start tracking it. Turning tracking off is not available yet."}
@@ -293,14 +297,16 @@ function VariantEditor({
                   />
                 )
               )}
-              {!locations.length && <p className="text-xs text-slate-500">No locations yet.</p>}
+              {!locations.length && (
+                <p className="text-[12.5px] text-slate-500">No locations yet.</p>
+              )}
             </div>
           ) : (
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-[12.5px] text-slate-500">
               Stock is managed by people with inventory access.
             </p>
           )}
-          <label className="mt-3 flex items-center gap-2 text-sm text-slate-800">
+          <label className="mt-3 flex items-center gap-2 text-[14px] leading-5 text-slate-800">
             <input
               type="checkbox"
               checked={form.continueSelling}
@@ -311,7 +317,7 @@ function VariantEditor({
           </label>
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-[14px] leading-5 text-red-600">
             {error}
           </p>
         )}

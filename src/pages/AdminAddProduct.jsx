@@ -86,7 +86,7 @@ function TemplateDropdown({ value, onChange, options, hasError }) {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2 text-sm font-medium transition cursor-pointer shadow-2xs ${
+        className={`inline-flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2 text-[14px] leading-5 font-medium transition cursor-pointer shadow-2xs ${
           hasError
             ? "border-red-400"
             : open
@@ -117,7 +117,7 @@ function TemplateDropdown({ value, onChange, options, hasError }) {
                 onChange(o.value);
                 setOpen(false);
               }}
-              className={`flex w-full items-center rounded-lg px-3 py-2 text-xs sm:text-sm transition cursor-pointer ${
+              className={`flex w-full items-center rounded-lg px-3 py-2 text-[12.5px] sm:text-[14px] leading-5 transition cursor-pointer ${
                 o.value === value
                   ? "bg-orange-50 font-medium text-orange-700"
                   : "text-slate-700 hover:bg-orange-50 hover:text-orange-700"
@@ -992,11 +992,14 @@ export function ProductForm({ productId }) {
           <AdminSidebar />
           <main className="flex-1 min-w-0 bg-white px-4 sm:px-6 py-10 admin-help-pad">
             {loading ? (
-              <p className="text-sm text-slate-500">Loading product...</p>
+              <p className="text-[14px] leading-5 text-slate-500">Loading product...</p>
             ) : (
               <>
-                <p className="text-sm text-red-700">{loadError}</p>
-                <Link to={PRODUCTS_URL} className="mt-3 inline-block text-sm font-medium underline">
+                <p className="text-[14px] leading-5 text-red-700">{loadError}</p>
+                <Link
+                  to={PRODUCTS_URL}
+                  className="mt-3 inline-block text-[14px] leading-5 font-medium underline"
+                >
                   Back to products
                 </Link>
               </>
@@ -1012,7 +1015,7 @@ export function ProductForm({ productId }) {
     <div>
       <label
         htmlFor={`status-${key}`}
-        className="mb-2 block text-[15px] font-semibold text-slate-900"
+        className="mb-2 block text-[15px] font-semibold tracking-[-0.01em] text-slate-900"
       >
         Status
       </label>
@@ -1023,11 +1026,11 @@ export function ProductForm({ productId }) {
           </option>
         ))}
       </ChevronSelect>
-      <p className="mt-2 text-xs text-slate-500">{statusInfo.text}</p>
+      <p className="mt-2 text-[12.5px] text-slate-500">{statusInfo.text}</p>
       {status === "active" && missingForActive.length > 0 && (
         <div
           role="alert"
-          className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+          className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-[12.5px] text-amber-900"
         >
           <p className="font-semibold">
             <Icon name="alert" className="mr-1 inline h-4 w-4" />
@@ -1121,7 +1124,7 @@ export function ProductForm({ productId }) {
   // Label row with a "+" button that opens the shared search popover
   const addRow = (field, label, options, selected) => (
     <div className="relative mb-2 flex items-center justify-between">
-      <span className="text-[15px] font-semibold text-slate-900">{label}</span>
+      <span className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">{label}</span>
       <CircleAddButton
         label={`Add ${label.toLowerCase()}`}
         onClick={() => (adding === field ? closeAdding() : setAdding(field))}
@@ -1156,7 +1159,9 @@ export function ProductForm({ productId }) {
 
       <section className="p-5 xl:border-t xl:border-slate-200">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold text-slate-900">Publishing</h2>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">
+            Publishing
+          </h2>
           <button
             type="button"
             onClick={openChannels}
@@ -1169,7 +1174,7 @@ export function ProductForm({ productId }) {
           </button>
         </div>
         {/* No issue-count badge: the backend doesn't report channel issues */}
-        <p className="flex items-center gap-2 text-sm font-medium text-slate-800">
+        <p className="flex items-center gap-2 text-[14px] leading-5 font-medium text-slate-800">
           <Share2 className="h-4.5 w-4.5" strokeWidth={1.6} aria-hidden="true" />
           {channelSummary}
         </p>
@@ -1177,24 +1182,24 @@ export function ProductForm({ productId }) {
       </section>
 
       <section className="border-t border-slate-200 px-5 py-5">
-        <h2 className="mb-2 text-[15px] font-semibold text-slate-900">Sales</h2>
+        <h2 className="mb-2 text-[15px] font-semibold tracking-[-0.01em] text-slate-900">Sales</h2>
         {!editing ? (
-          <p className="text-sm text-slate-600">No recent sales of this product</p>
+          <p className="text-[14px] leading-5 text-slate-600">No recent sales of this product</p>
         ) : !canSeeSales ? (
-          <p className="text-sm text-slate-500">Your role can't view sales.</p>
+          <p className="text-[14px] leading-5 text-slate-500">Your role can't view sales.</p>
         ) : sales === null ? (
-          <p className="text-sm text-slate-500">Loading sales...</p>
+          <p className="text-[14px] leading-5 text-slate-500">Loading sales...</p>
         ) : sales.error ? (
-          <p className="text-sm text-red-600">{sales.error}</p>
+          <p className="text-[14px] leading-5 text-red-600">{sales.error}</p>
         ) : !salesRow || !Number(salesRow.units) ? (
-          <p className="text-sm text-slate-600">No recent sales of this product</p>
+          <p className="text-[14px] leading-5 text-slate-600">No recent sales of this product</p>
         ) : (
           <>
-            <p className="text-sm text-slate-800">
+            <p className="text-[14px] leading-5 text-slate-800">
               <span className="font-semibold">{salesRow.units}</span> units sold ·{" "}
               <span className="font-semibold">{formatMoney(salesRow.net_sales)}</span> net sales
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[12.5px] text-slate-500">
               Last 30 days. Net sales = gross sales minus discounts.
             </p>
           </>
@@ -1202,7 +1207,7 @@ export function ProductForm({ productId }) {
         {editing && canSeeSales && (
           <Link
             to="/admin/online-store/reports/net-sales-by-product"
-            className="mt-3 inline-block text-sm font-medium text-blue-700 hover:underline"
+            className="mt-3 inline-block text-[14px] leading-5 font-medium text-blue-700 hover:underline"
           >
             View details
           </Link>
@@ -1210,13 +1215,13 @@ export function ProductForm({ productId }) {
       </section>
 
       <section className="space-y-5 border-t border-slate-200 px-5 py-5">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-slate-900">
           Product organization
           <span
             tabIndex={0}
             title="Type, vendor, collections and tags help staff and shoppers find and sort products. Being in a collection doesn't apply a discount."
             aria-label="Type, vendor, collections and tags help staff and shoppers find and sort products. Being in a collection doesn't apply a discount."
-            className="inline-flex h-4.5 w-4.5 cursor-help items-center justify-center rounded-full border-[1.5px] border-slate-600 text-[10px] font-bold text-slate-700"
+            className="inline-flex h-4.5 w-4.5 cursor-help items-center justify-center rounded-full border-[1.5px] border-slate-600 text-[11px] font-bold text-slate-700"
           >
             i
           </span>
@@ -1225,7 +1230,7 @@ export function ProductForm({ productId }) {
         <div>
           <label
             htmlFor="product-category"
-            className="mb-2 block text-[15px] font-semibold text-slate-900"
+            className="mb-2 block text-[15px] font-semibold tracking-[-0.01em] text-slate-900"
           >
             Category
           </label>
@@ -1306,10 +1311,10 @@ export function ProductForm({ productId }) {
             className="w-full max-w-sm rounded-2xl bg-white shadow-xl"
           >
             <div className="border-b border-slate-200 px-5 py-4">
-              <h2 id="channels-title" className="text-base font-semibold text-slate-900">
+              <h2 id="channels-title" className="text-[16px] font-semibold text-slate-900">
                 Manage sales channels
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-[12.5px] text-slate-500">
                 Choosing a channel doesn't change the product's status. A Draft product stays hidden
                 until it's Active.
               </p>
@@ -1318,7 +1323,7 @@ export function ProductForm({ productId }) {
               {displayedChannels.map((ch, i) => (
                 <label
                   key={ch.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-slate-50"
+                  className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-[14px] leading-5 hover:bg-slate-50"
                 >
                   <input
                     type="checkbox"
@@ -1339,14 +1344,14 @@ export function ProductForm({ productId }) {
               <button
                 type="button"
                 onClick={() => setChannelsOpen(false)}
-                className="h-9 rounded-full px-4 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                className="h-9 rounded-full px-4 text-[14px] leading-5 font-medium text-slate-600 hover:bg-slate-100"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={applyChannels}
-                className="h-9 rounded-full px-5 text-sm font-semibold text-white"
+                className="h-9 rounded-full px-5 text-[14px] leading-5 font-semibold text-white"
                 style={{ backgroundColor: NAVY }}
               >
                 Done
@@ -1373,7 +1378,7 @@ export function ProductForm({ productId }) {
                 <button
                   type="button"
                   onClick={backToCustomizer}
-                  className="inline-flex h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700"
+                  className="inline-flex h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-[14px] leading-5 font-semibold text-white hover:bg-slate-700"
                 >
                   <Icon name="arrow-left" className="h-4 w-4" /> Back to customizer
                 </button>
@@ -1393,12 +1398,12 @@ export function ProductForm({ productId }) {
                 <button
                   type="button"
                   onClick={leave}
-                  className="text-sm font-medium text-slate-600 hover:text-orange-600"
+                  className="text-[14px] leading-5 font-medium text-slate-600 hover:text-orange-600"
                 >
                   Products
                 </button>
                 {dirty && (
-                  <span className="hidden md:inline text-xs font-medium text-amber-700">
+                  <span className="hidden md:inline text-[12.5px] font-medium text-amber-700">
                     ● Unsaved changes
                   </span>
                 )}
@@ -1406,7 +1411,7 @@ export function ProductForm({ productId }) {
 
               <div className="flex shrink-0 items-center gap-2">
                 {!canEdit && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-[12.5px] font-semibold text-slate-600">
                     View only
                   </span>
                 )}
@@ -1415,7 +1420,7 @@ export function ProductForm({ productId }) {
                     type="button"
                     onClick={leave}
                     disabled={saving || deleting}
-                    className="h-9 rounded-full px-4 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                    className="h-9 rounded-full px-4 text-[14px] leading-5 font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -1426,7 +1431,7 @@ export function ProductForm({ productId }) {
                       type="button"
                       onClick={handleDelete}
                       disabled={deleting || saving}
-                      className="h-9 rounded-full border border-red-200 px-4 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      className="h-9 rounded-full border border-red-200 px-4 text-[14px] leading-5 font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                     >
                       {deleting ? "Deleting..." : "Delete"}
                     </button>
@@ -1435,7 +1440,7 @@ export function ProductForm({ productId }) {
                   <button
                     type="button"
                     onClick={leave}
-                    className="h-9 rounded-full px-4 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                    className="h-9 rounded-full px-4 text-[14px] leading-5 font-medium text-slate-600 hover:bg-slate-100"
                   >
                     Discard
                   </button>
@@ -1445,7 +1450,7 @@ export function ProductForm({ productId }) {
                     type="button"
                     onClick={handleSave}
                     disabled={saving || deleting}
-                    className="h-9 rounded-full px-5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                    className="h-9 rounded-full px-5 text-[14px] leading-5 font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
                     style={{ backgroundColor: NAVY }}
                   >
                     {saving ? "Saving..." : editing ? "Save changes" : "Save product"}
@@ -1458,17 +1463,17 @@ export function ProductForm({ productId }) {
           <div className="mx-auto max-w-300 px-4 py-6 sm:px-6">
             <div className="mb-6">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="min-w-0 break-words text-[30px] font-semibold leading-tight tracking-tight text-slate-900">
+                <h1 className="min-w-0 break-words text-[26px] font-semibold leading-tight tracking-[-0.02em] text-slate-900">
                   {name.trim() || (editing ? "Product" : "New product")}
                 </h1>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusInfo.badge}`}
+                  className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${statusInfo.badge}`}
                 >
                   {statusInfo.label}
                 </span>
               </div>
               {(!canEdit || !editing) && (
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-[14px] leading-5 text-slate-500">
                   {!canEdit
                     ? "Your role can view this product but not change it."
                     : "Only the title is required. You can come back and fill in the rest later."}
@@ -1477,14 +1482,14 @@ export function ProductForm({ productId }) {
             </div>
 
             {error && (
-              <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[14px] leading-5 text-red-700">
                 {error}
               </div>
             )}
             {savedMessage && (
               <div
                 role="status"
-                className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] leading-5 text-emerald-800"
               >
                 {savedMessage}
               </div>
@@ -1537,7 +1542,7 @@ export function ProductForm({ productId }) {
                         type="button"
                         onClick={() => mainFileInputRef.current?.click()}
                         disabled={saving}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-charcoal-navy shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-charcoal-navy shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Upload className="h-3.5 w-3.5" strokeWidth={2.5} />
                         Add media
@@ -1590,13 +1595,13 @@ export function ProductForm({ productId }) {
                         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
                           <Upload className="h-6 w-6 text-slate-400" strokeWidth={1.7} />
                         </div>
-                        <p className="text-sm font-semibold text-charcoal-navy">
+                        <p className="text-[14px] leading-5 font-semibold text-charcoal-navy">
                           Upload product images
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-[12.5px] text-slate-500">
                           Drag and drop images here, or browse files from your computer
                         </p>
-                        <p className="mt-0.5 text-[11px] text-slate-400">
+                        <p className="mt-0.5 text-[12px] text-slate-400">
                           Accepted formats: JPG, PNG, WEBP • Recommended: 1024 × 1280 px (4:5 ratio,
                           up to 2 MB)
                         </p>
@@ -1604,7 +1609,7 @@ export function ProductForm({ productId }) {
                           type="button"
                           onClick={() => mainFileInputRef.current?.click()}
                           disabled={saving}
-                          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-[12.5px] font-semibold text-white shadow-xs transition hover:bg-brand-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Upload className="h-3.5 w-3.5" strokeWidth={2.5} />
                           Select images
@@ -1635,10 +1640,10 @@ export function ProductForm({ productId }) {
                                     className="mb-1 h-7 w-7 text-slate-300"
                                     strokeWidth={1.5}
                                   />
-                                  <span className="text-[11px] font-medium text-slate-600">
+                                  <span className="text-[12px] font-medium text-slate-600">
                                     Image unavailable
                                   </span>
-                                  <span className="truncate max-w-30 text-[10px] text-slate-400">
+                                  <span className="truncate max-w-30 text-[11px] text-slate-400">
                                     {photo.name}
                                   </span>
                                 </div>
@@ -1656,23 +1661,23 @@ export function ProductForm({ productId }) {
                               {isUploading && (
                                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/60 text-white backdrop-blur-2xs">
                                   <Loader2 className="mb-1.5 h-6 w-6 animate-spin text-white" />
-                                  <span className="text-[11px] font-semibold">Uploading…</span>
+                                  <span className="text-[12px] font-semibold">Uploading…</span>
                                 </div>
                               )}
 
                               {/* Top Badges */}
                               <div className="absolute left-2 top-2 z-10 flex flex-wrap gap-1.5 pointer-events-none">
                                 {isCover && (
-                                  <span className="rounded-md bg-orange-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                                  <span className="rounded-md bg-orange-600 px-2 py-0.5 text-[11px] font-bold text-white shadow-xs">
                                     <Icon name="star" className="inline h-3 w-3" /> Primary
                                   </span>
                                 )}
                                 {photo.isSaved ? (
-                                  <span className="rounded-md border border-emerald-200 bg-white/95 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-2xs">
+                                  <span className="rounded-md border border-emerald-200 bg-white/95 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 shadow-2xs">
                                     Saved
                                   </span>
                                 ) : (
-                                  <span className="rounded-md bg-violet-600 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-xs">
+                                  <span className="rounded-md bg-violet-600 px-1.5 py-0.5 text-[11px] font-semibold text-white shadow-xs">
                                     New preview
                                   </span>
                                 )}
@@ -1687,7 +1692,7 @@ export function ProductForm({ productId }) {
                                     setInspectingPhotoId(photo.id);
                                   }}
                                   disabled={saving}
-                                  className="rounded-md bg-white/95 hover:bg-white px-2 py-1 text-[10px] font-semibold text-slate-800 shadow-sm transition disabled:opacity-50 inline-flex items-center gap-1"
+                                  className="rounded-md bg-white/95 hover:bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 shadow-sm transition disabled:opacity-50 inline-flex items-center gap-1"
                                   title="View image details and metadata"
                                 >
                                   <Info className="h-3 w-3" strokeWidth={2} />
@@ -1701,7 +1706,7 @@ export function ProductForm({ productId }) {
                                       makeCover(photo.id);
                                     }}
                                     disabled={saving}
-                                    className="rounded-md bg-white/95 hover:bg-white px-2 py-1 text-[10px] font-semibold text-charcoal-navy shadow-sm transition disabled:opacity-50"
+                                    className="rounded-md bg-white/95 hover:bg-white px-2 py-1 text-[11px] font-semibold text-charcoal-navy shadow-sm transition disabled:opacity-50"
                                     title="Set as primary product image"
                                   >
                                     Make primary
@@ -1714,7 +1719,7 @@ export function ProductForm({ productId }) {
                                     handleStartReplace(photo.id);
                                   }}
                                   disabled={saving}
-                                  className="rounded-md bg-white/95 hover:bg-white px-2 py-1 text-[10px] font-semibold text-slate-800 shadow-sm transition disabled:opacity-50"
+                                  className="rounded-md bg-white/95 hover:bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 shadow-sm transition disabled:opacity-50"
                                   title="Replace with another image"
                                 >
                                   Replace
@@ -1726,7 +1731,7 @@ export function ProductForm({ productId }) {
                                     removePhoto(photo.id);
                                   }}
                                   disabled={saving}
-                                  className="rounded-md bg-red-600/95 hover:bg-red-600 px-2 py-1 text-[10px] font-semibold text-white shadow-sm transition disabled:opacity-50"
+                                  className="rounded-md bg-red-600/95 hover:bg-red-600 px-2 py-1 text-[11px] font-semibold text-white shadow-sm transition disabled:opacity-50"
                                   title="Remove this image"
                                 >
                                   Remove
@@ -1760,10 +1765,10 @@ export function ProductForm({ productId }) {
                           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200/80 text-charcoal-navy">
                             <Plus className="h-4 w-4" strokeWidth={2.5} />
                           </div>
-                          <span className="text-xs font-semibold text-charcoal-navy">
+                          <span className="text-[12.5px] font-semibold text-charcoal-navy">
                             Add image
                           </span>
-                          <span className="text-[10px] text-slate-400">or drop here</span>
+                          <span className="text-[11px] text-slate-400">or drop here</span>
                         </div>
                       </div>
                     )}
@@ -1772,7 +1777,7 @@ export function ProductForm({ productId }) {
                     {photoErrors.length > 0 && (
                       <div
                         role="alert"
-                        className="mt-3 flex items-start justify-between rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                        className="mt-3 flex items-start justify-between rounded-lg border border-red-200 bg-red-50 p-3 text-[14px] leading-5 text-red-700"
                       >
                         <div>
                           <p className="font-semibold text-red-800">
@@ -1780,7 +1785,7 @@ export function ProductForm({ productId }) {
                               ? "1 file could not be added:"
                               : `${photoErrors.length} files could not be added:`}
                           </p>
-                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[12.5px]">
                             {photoErrors.map((item, i) => (
                               <li key={`${item.name}-${i}`}>
                                 <span className="font-medium break-all">{item.name}</span>:{" "}
@@ -1841,7 +1846,7 @@ export function ProductForm({ productId }) {
                                 setInspectingPhotoId(null);
                                 removePhoto(idToRemove);
                               }}
-                              className="h-8 rounded-full border border-red-200 bg-white px-3.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                              className="h-8 rounded-full border border-red-200 bg-white px-3.5 text-[12.5px] font-semibold text-red-600 hover:bg-red-50"
                             >
                               Remove
                             </button>
@@ -1868,17 +1873,17 @@ export function ProductForm({ productId }) {
                           </div>
                           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                             {photos[0]?.id === inspectingPhoto.id && (
-                              <span className="inline-flex items-center rounded-md bg-orange-600 px-2.5 py-0.5 text-xs font-bold text-white shadow-xs">
+                              <span className="inline-flex items-center rounded-md bg-orange-600 px-2.5 py-0.5 text-[12.5px] font-bold text-white shadow-xs">
                                 <Star className="inline-block h-3.5 w-3.5 mr-1 fill-current" />
                                 Primary Cover
                               </span>
                             )}
                             {inspectingPhoto.isSaved ? (
-                              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[12.5px] font-semibold text-emerald-700">
                                 Saved on server
                               </span>
                             ) : (
-                              <span className="rounded-md bg-violet-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs">
+                              <span className="rounded-md bg-violet-600 px-2.5 py-0.5 text-[12.5px] font-semibold text-white shadow-xs">
                                 New Upload
                               </span>
                             )}
@@ -1888,10 +1893,10 @@ export function ProductForm({ productId }) {
                         {/* Right Column: Metadata Details */}
                         <div className="flex flex-col justify-between space-y-4 md:col-span-6">
                           <div>
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                            <h3 className="text-[12.5px] font-bold uppercase tracking-wider text-slate-500">
                               File Metadata
                             </h3>
-                            <div className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60 text-xs">
+                            <div className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60 text-[12.5px]">
                               {/* File Name */}
                               <div className="flex items-center justify-between px-3.5 py-2.5">
                                 <span className="font-medium text-slate-500">File Name</span>
@@ -1917,7 +1922,7 @@ export function ProductForm({ productId }) {
                                         ? "Stored on server"
                                         : "Unknown"}
                                   </span>
-                                  <span className="block text-[10px] text-slate-400">
+                                  <span className="block text-[11px] text-slate-400">
                                     Max recommended: 2 MB
                                   </span>
                                 </div>
@@ -1937,7 +1942,7 @@ export function ProductForm({ productId }) {
                                       <span className="text-slate-400">Unavailable</span>
                                     )}
                                   </span>
-                                  <span className="block text-[10px] text-slate-400">
+                                  <span className="block text-[11px] text-slate-400">
                                     Recommended: 1024 × 1280 px
                                   </span>
                                 </div>
@@ -1966,7 +1971,7 @@ export function ProductForm({ productId }) {
                                         ? "Calculating…"
                                         : "—")}
                                   </span>
-                                  <span className="block text-[10px] text-slate-400">
+                                  <span className="block text-[11px] text-slate-400">
                                     Recommended: 4:5
                                   </span>
                                 </div>
@@ -2016,7 +2021,7 @@ export function ProductForm({ productId }) {
                             <span
                               title="To show a reduced price, move the product's original price into Compare-at price. Enter a lower value into Price."
                               aria-label="To show a reduced price, move the product's original price into Compare-at price. Enter a lower value into Price."
-                              className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-400 text-[10px] font-bold text-slate-500"
+                              className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-400 text-[11px] font-bold text-slate-500"
                             >
                               ?
                             </span>
@@ -2032,7 +2037,7 @@ export function ProductForm({ productId }) {
                             compareAt !== "" &&
                             parseFloat(compareAt) >= 0 &&
                             !(parseFloat(compareAt) > (parseFloat(price) || 0)) && (
-                              <span className="mt-1 block text-xs text-amber-600">
+                              <span className="mt-1 block text-[12.5px] text-amber-600">
                                 Compare-at price should be higher than Price to show a discount
                               </span>
                             )}
@@ -2118,7 +2123,7 @@ export function ProductForm({ productId }) {
                       canSeeStock && (
                         <Link
                           to="/admin/online-store/inventory"
-                          className="inline-flex h-8 items-center rounded-full border border-charcoal-navy/20 bg-white px-3.5 text-xs font-semibold text-charcoal-navy hover:bg-orange-600/90 hover:text-white"
+                          className="inline-flex h-8 items-center rounded-full border border-charcoal-navy/20 bg-white px-3.5 text-[12.5px] font-semibold text-charcoal-navy hover:bg-orange-600/90 hover:text-white"
                         >
                           Adjust stock and history
                         </Link>
@@ -2126,7 +2131,7 @@ export function ProductForm({ productId }) {
                     }
                   >
                     {variants.length > 1 && (
-                      <p className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                      <p className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[12.5px] text-slate-600">
                         This product has {variants.length} variants. The SKU, price and stock here
                         are for the first one ({variants[0].sku || "no SKU"}). Each variant keeps
                         its own stock; manage them all in Variants above.
@@ -2163,13 +2168,13 @@ export function ProductForm({ productId }) {
                             placeholder="0"
                             className={`${inputClass} ${withError(fieldErrors.weight)} pr-12`}
                           />
-                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">
+                          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[14px] leading-5 text-slate-500">
                             {storeWeightUnit}
                           </span>
                         </div>
                       </Field>
                       {!canSeeStock ? (
-                        <p className="text-sm text-slate-500 sm:col-span-2 sm:self-end">
+                        <p className="text-[14px] leading-5 text-slate-500 sm:col-span-2 sm:self-end">
                           Stock levels are managed by people with inventory access.
                         </p>
                       ) : (
@@ -2198,7 +2203,7 @@ export function ProductForm({ productId }) {
                               </select>
                             </Field>
                             {!locations.length && !fieldErrors.location && (
-                              <span className="mt-1 block text-xs text-slate-500">
+                              <span className="mt-1 block text-[12.5px] text-slate-500">
                                 Add one under{" "}
                                 <Link
                                   to="/admin/online-store/inventory"
@@ -2236,15 +2241,15 @@ export function ProductForm({ productId }) {
                     {canSeeStock && editing && (
                       <div className="mt-5 border-t border-slate-200 pt-4">
                         {!Object.keys(levels).length ? (
-                          <p className="text-sm text-slate-600">
-                            <span className="mr-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                          <p className="text-[14px] leading-5 text-slate-600">
+                            <span className="mr-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-[12.5px] font-semibold text-slate-700">
                               Not tracked
                             </span>
                             This variant has no stock records yet, so it never blocks a sale. Enter
                             an available quantity and save to start tracking it.
                           </p>
                         ) : !levels[locationId] ? (
-                          <p className="text-sm text-slate-600">
+                          <p className="text-[14px] leading-5 text-slate-600">
                             No stock is kept at this location yet.
                           </p>
                         ) : (
@@ -2263,7 +2268,7 @@ export function ProductForm({ productId }) {
                                       : ["In stock", "bg-emerald-100 text-emerald-800"];
                                 return (
                                   <span
-                                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}
+                                    className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${cls}`}
                                   >
                                     {label}
                                   </span>
@@ -2283,7 +2288,7 @@ export function ProductForm({ productId }) {
                                   className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
                                   title={help}
                                 >
-                                  <dt className="text-[11px] font-medium text-slate-500">
+                                  <dt className="text-[12px] font-medium text-slate-500">
                                     {label}
                                   </dt>
                                   <dd className="text-lg font-bold text-charcoal-navy">
@@ -2292,7 +2297,7 @@ export function ProductForm({ productId }) {
                                 </div>
                               ))}
                             </dl>
-                            <p className="mt-2 text-xs text-slate-500">
+                            <p className="mt-2 text-[12.5px] text-slate-500">
                               On hand = Available + Committed + Unavailable. Incoming isn't counted
                               until it's received. Reorder threshold and target stock: not available
                               yet.
@@ -2332,23 +2337,25 @@ export function ProductForm({ productId }) {
                       <button
                         type="button"
                         onClick={() => setEditingSeo((v) => !v)}
-                        className="h-8 rounded-full border border-charcoal-navy/20 bg-white px-3.5 text-xs font-semibold text-charcoal-navy hover:bg-orange-600/90 hover:text-white"
+                        className="h-8 rounded-full border border-charcoal-navy/20 bg-white px-3.5 text-[12.5px] font-semibold text-charcoal-navy hover:bg-orange-600/90 hover:text-white"
                       >
                         {editingSeo ? "Done" : "Edit"}
                       </button>
                     }
                   >
                     <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                      <p className="text-sm font-semibold uppercase tracking-wide text-slate-800">
+                      <p className="text-[14px] leading-5 font-semibold uppercase tracking-wide text-slate-800">
                         {storeBrand}
                       </p>
-                      <p className="break-all text-xs text-slate-600">
+                      <p className="break-all text-[12.5px] text-slate-600">
                         {storeDomain} › products › {currentHandle}
                       </p>
                       <p className="mt-0.5 truncate text-lg text-[#B08D57]">{shownSeoTitle}</p>
-                      <p className="line-clamp-2 text-sm text-slate-600">{shownSeoDescription}</p>
+                      <p className="line-clamp-2 text-[14px] leading-5 text-slate-600">
+                        {shownSeoDescription}
+                      </p>
                       {price !== "" && !isNaN(Number(price)) && (
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-[12.5px] text-slate-500">
                           {formatStorePrice(price, storeCurrency)}
                         </p>
                       )}
@@ -2393,12 +2400,14 @@ export function ProductForm({ productId }) {
                           <div
                             className={`flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3.5 transition focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-900/10 ${withError(fieldErrors.handle)}`}
                           >
-                            <span className="select-none text-sm text-slate-500">products/</span>
+                            <span className="select-none text-[14px] leading-5 text-slate-500">
+                              products/
+                            </span>
                             <input
                               value={handle}
                               onChange={(e) => setHandle(cleanHandle(e.target.value))}
                               placeholder={slugify(name)}
-                              className="w-full bg-transparent text-sm text-slate-900 outline-none"
+                              className="w-full bg-transparent text-[14px] leading-5 text-slate-900 outline-none"
                             />
                           </div>
                         </Field>
@@ -2427,7 +2436,7 @@ export function ProductForm({ productId }) {
                   {editing && (
                     <>
                       <Card title="Activity">
-                        <dl className="space-y-1 text-xs text-slate-600">
+                        <dl className="space-y-1 text-[12.5px] text-slate-600">
                           <div className="flex justify-between gap-3">
                             <dt>Created</dt>
                             <dd>{formatDate(dates.createdAt)}</dd>
@@ -2437,7 +2446,7 @@ export function ProductForm({ productId }) {
                             <dd>{formatDate(dates.updatedAt)}</dd>
                           </div>
                         </dl>
-                        <p className="mt-3 text-xs text-slate-500">
+                        <p className="mt-3 text-[12.5px] text-slate-500">
                           A detailed history of who changed what is not available on this page yet.
                         </p>
                       </Card>

@@ -2,7 +2,7 @@ export const NAVY = "#111827";
 export const PRODUCTS_URL = "/admin/online-store/products";
 
 export const inputClass =
-  "w-full h-11 rounded-[10px] border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10";
+  "w-full h-11 rounded-[10px] border border-slate-300 bg-white px-3.5 text-[14px] leading-5 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10";
 
 // Photos: JPG, PNG or WEBP, up to 2MB each
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];

@@ -348,11 +348,11 @@ function BulkEditor({
           </>
         }
       >
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-[14px] leading-5 text-slate-600">
           {changes.length} change{changes.length === 1 ? "" : "s"} across{" "}
           {Object.keys(edits).length} variant{Object.keys(edits).length === 1 ? "" : "s"}.
         </p>
-        <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 text-sm">
+        <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 text-[14px] leading-5">
           {changes.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
               <span className="text-slate-700">
@@ -379,11 +379,11 @@ function BulkEditor({
         >
           <Icon name="arrow-left" className="h-3.5 w-3.5" /> Back
         </button>
-        <h2 className="text-sm font-semibold text-slate-900">
+        <h2 className="text-[14px] leading-5 font-semibold text-slate-900">
           Editing {rows.length} variant{rows.length === 1 ? "" : "s"}
         </h2>
         <div className="ml-auto flex items-center gap-3">
-          <span className="text-xs text-slate-500">
+          <span className="text-[12.5px] text-slate-500">
             {changedCount
               ? `${changedCount} changed cell${changedCount === 1 ? "" : "s"}`
               : "No changes yet"}
@@ -412,7 +412,7 @@ function BulkEditor({
                       onChange={(e) => setColumnSearch(e.target.value)}
                       placeholder="Search fields"
                       autoFocus
-                      className="h-9 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
+                      className="h-9 w-full rounded-lg border border-slate-300 px-3 text-[14px] leading-5 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
                     />
                   </div>
                   <div className="flex-1 overflow-y-auto p-2">
@@ -428,13 +428,13 @@ function BulkEditor({
                         return null;
                       return (
                         <div key={group} className="mb-2">
-                          <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase text-slate-400">
+                          <p className="px-2 pb-1 pt-2 text-[12px] font-semibold uppercase text-slate-400">
                             {group}
                           </p>
                           {showTitleRow && (
                             <label className="flex items-center gap-2 rounded-lg px-2 py-1.5 opacity-80">
                               <input type="checkbox" checked disabled className="h-3.5 w-3.5" />
-                              <span className="text-sm text-slate-800">Title</span>
+                              <span className="text-[14px] leading-5 text-slate-800">Title</span>
                             </label>
                           )}
                           {groupColumns.map((c) => (
@@ -454,7 +454,9 @@ function BulkEditor({
                                 }
                                 className="h-3.5 w-3.5 accent-orange-600"
                               />
-                              <span className="text-sm text-slate-800">{c.label}</span>
+                              <span className="text-[14px] leading-5 text-slate-800">
+                                {c.label}
+                              </span>
                             </label>
                           ))}
                           {disabledLabels.map((label) => (
@@ -463,7 +465,7 @@ function BulkEditor({
                               className="flex items-center gap-2 rounded-lg px-2 py-1.5 opacity-50"
                             >
                               <input type="checkbox" disabled className="h-3.5 w-3.5" />
-                              <span className="text-sm text-slate-600">
+                              <span className="text-[14px] leading-5 text-slate-600">
                                 {label} (Not available yet)
                               </span>
                             </label>
@@ -488,12 +490,12 @@ function BulkEditor({
       </div>
 
       {canSetStock && !stockColumns.length && (
-        <p className="border-b border-slate-200 px-4 py-1.5 text-xs text-slate-500">
+        <p className="border-b border-slate-200 px-4 py-1.5 text-[12.5px] text-slate-500">
           No locations to show stock for.
         </p>
       )}
       {problems.length > 0 && (
-        <p className="border-b border-red-200 bg-red-50 px-4 py-1.5 text-xs font-semibold text-red-600">
+        <p className="border-b border-red-200 bg-red-50 px-4 py-1.5 text-[12.5px] font-semibold text-red-600">
           Update the invalid values, then save again.
         </p>
       )}
@@ -504,7 +506,7 @@ function BulkEditor({
         onMouseUp={() => setMouseDown(false)}
       >
         <table
-          className="border-collapse text-sm"
+          className="border-collapse text-[14px] leading-5"
           style={{ width: "max-content", tableLayout: "fixed" }}
         >
           <colgroup>
@@ -623,7 +625,7 @@ function BulkEditor({
                       {edited && !showArrow && (
                         <span
                           aria-hidden
-                          className="pointer-events-none absolute right-1 top-0.5 text-[10px] text-amber-600"
+                          className="pointer-events-none absolute right-1 top-0.5 text-[11px] text-amber-600"
                         >
                           ●
                         </span>
@@ -638,7 +640,7 @@ function BulkEditor({
       </div>
 
       {(problems.length > 0 || result) && (
-        <div className="max-h-40 overflow-y-auto border-t border-slate-200 px-4 py-2 text-xs">
+        <div className="max-h-40 overflow-y-auto border-t border-slate-200 px-4 py-2 text-[12.5px]">
           {problems.length > 0 && (
             <ul role="alert" className="list-disc space-y-0.5 pl-5 text-red-600">
               {problems.map((p) => (
@@ -647,7 +649,7 @@ function BulkEditor({
             </ul>
           )}
           {result && (
-            <div role="status" className="text-sm">
+            <div role="status" className="text-[14px] leading-5">
               <p className="text-emerald-700">
                 {result.saved} variant{result.saved === 1 ? "" : "s"} saved.
               </p>

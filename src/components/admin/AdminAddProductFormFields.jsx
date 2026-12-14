@@ -11,8 +11,12 @@ export function Card({ title, hint, action, children }) {
         {(title || action) && (
           <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              {title && <h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>}
-              {hint && <p className="mt-0.5 text-[13px] leading-snug text-slate-500">{hint}</p>}
+              {title && (
+                <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">
+                  {title}
+                </h2>
+              )}
+              {hint && <p className="mt-0.5 text-[13px] leading-[1.45] text-slate-500">{hint}</p>}
             </div>
             {action && <div className="shrink-0">{action}</div>}
           </header>
@@ -27,19 +31,21 @@ export function Field({ label, help, error, children, className = "", as = "labe
   const Component = as;
   return (
     <Component className={`block ${className}`}>
-      <span className="mb-1.5 block text-[13px] font-medium text-slate-900">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-medium tracking-[-0.003em] text-slate-800">
+        {label}
+      </span>
       {children}
       {error ? (
-        <span className="mt-1 block text-xs text-red-600">{error}</span>
+        <span className="mt-1 block text-[12.5px] text-red-600">{error}</span>
       ) : (
-        help && <span className="mt-1 block text-xs text-slate-500">{help}</span>
+        help && <span className="mt-1 block text-[12.5px] text-slate-500">{help}</span>
       )}
     </Component>
   );
 }
 
 export function FieldError({ message }) {
-  return message ? <span className="mt-1 block text-xs text-red-600">{message}</span> : null;
+  return message ? <span className="mt-1 block text-[12.5px] text-red-600">{message}</span> : null;
 }
 
 export const withError = (error) => (error ? "border-red-400" : "");
@@ -91,7 +97,7 @@ export function MoneyInput({
 
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] leading-5 text-slate-400">
         {symbol}
       </span>
       <input
@@ -137,7 +143,7 @@ export function ChipBox({ values, onRemove, empty }) {
         values.map((v) => (
           <span
             key={v}
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-sm text-slate-800"
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[14px] leading-5 text-slate-800"
           >
             {v}
             {onRemove && (
@@ -153,7 +159,7 @@ export function ChipBox({ values, onRemove, empty }) {
           </span>
         ))
       ) : (
-        <span className="px-1.5 text-sm text-slate-400">{empty}</span>
+        <span className="px-1.5 text-[14px] leading-5 text-slate-400">{empty}</span>
       )}
     </div>
   );
@@ -210,9 +216,9 @@ export function AddValuePopover({
         }}
         placeholder="Search"
         aria-label={`Search ${title.toLowerCase()}`}
-        className="h-9 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
+        className="h-9 w-full rounded-lg border border-slate-300 px-3 text-[14px] leading-5 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
       />
-      <ul className="mt-1 max-h-56 overflow-y-auto text-sm">
+      <ul className="mt-1 max-h-56 overflow-y-auto text-[14px] leading-5">
         {matches.map((o) => (
           <li key={o}>
             <button
@@ -240,7 +246,7 @@ export function AddValuePopover({
           <li className="px-2.5 py-1.5 text-slate-400">No matches</li>
         )}
       </ul>
-      {error && <p className="px-2.5 pb-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="px-2.5 pb-1 text-[12.5px] text-red-600">{error}</p>}
     </div>
   );
 }
@@ -324,7 +330,7 @@ export function OptionPicker({ label, usedNames, onPick }) {
   };
 
   const rowClass = (i) =>
-    `flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-100 ${
+    `flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[14px] leading-5 text-slate-800 hover:bg-slate-100 ${
       i === current ? "bg-slate-100" : ""
     }`;
   const footerIndex = items.length - 1;
@@ -337,7 +343,7 @@ export function OptionPicker({ label, usedNames, onPick }) {
         onClick={() => (open ? close(false) : setOpen(true))}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal-navy hover:underline"
+        className="inline-flex items-center gap-1.5 text-[14px] leading-5 font-semibold text-charcoal-navy hover:underline"
       >
         <PlusCircle className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
         {label}
@@ -368,7 +374,7 @@ export function OptionPicker({ label, usedNames, onPick }) {
                 aria-label="Search options"
                 aria-controls="option-picker-list"
                 aria-activedescendant={`option-picker-${items[current].key}`}
-                className="h-10 w-full rounded-[10px] border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
+                className="h-10 w-full rounded-[10px] border border-slate-300 bg-white pl-9 pr-3 text-[14px] leading-5 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
           </div>
@@ -379,7 +385,10 @@ export function OptionPicker({ label, usedNames, onPick }) {
             className="max-h-64 overflow-y-auto px-2 pb-2"
           >
             {matches.length > 0 && (
-              <li role="presentation" className="px-3 pb-1 pt-1 text-xs font-medium text-slate-500">
+              <li
+                role="presentation"
+                className="px-3 pb-1 pt-1 text-[12.5px] font-medium text-slate-500"
+              >
                 Recommended
               </li>
             )}
@@ -399,7 +408,9 @@ export function OptionPicker({ label, usedNames, onPick }) {
               </li>
             ))}
             {items.length === 1 && (
-              <li className="px-3 py-2 text-sm text-slate-400">No more suggestions</li>
+              <li className="px-3 py-2 text-[14px] leading-5 text-slate-400">
+                No more suggestions
+              </li>
             )}
           </ul>
           <div className="border-t border-slate-200 p-2">
@@ -431,7 +442,7 @@ export function ChevronSelect({ id, value, onChange, label, children }) {
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full appearance-none rounded-[10px] border border-slate-300 bg-white pl-3.5 pr-9 text-sm text-slate-900 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
+        className="h-11 w-full appearance-none rounded-[10px] border border-slate-300 bg-white pl-3.5 pr-9 text-[14px] leading-5 text-slate-900 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
       >
         {children}
       </select>
