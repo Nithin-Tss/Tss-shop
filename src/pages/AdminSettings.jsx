@@ -769,7 +769,7 @@ export default function AdminSettings() {
             STORE CONTACT DETAILS
             ===================================================== */}
 
-        <section className={UI.card}>
+        <section className={UI.card.replace("overflow-hidden", "overflow-visible")}>
           <div className={UI.head}>
             <h2 className={UI.title}>Store contact details</h2>
 
@@ -876,7 +876,7 @@ export default function AdminSettings() {
                           </div>
                         </div>
 
-                        <div className="max-h-64 divide-y divide-slate-50 overflow-y-auto py-1">
+                        <div className="block min-h-0 max-h-64 flex-none overflow-y-auto overscroll-contain scroll-smooth py-1">
                           {filteredPhoneCountries.length === 0 ? (
                             <div className="py-4 text-center text-slate-400">
                               No countries found
@@ -891,7 +891,7 @@ export default function AdminSettings() {
                                   role="option"
                                   aria-selected={isSelected}
                                   onClick={() => handleSelectPhoneCountry(c)}
-                                  className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left transition hover:bg-slate-50 ${
+                                  className={`flex h-10 w-full shrink-0 cursor-pointer items-center justify-between px-3 text-left transition hover:bg-slate-50 ${
                                     isSelected
                                       ? "bg-[#FBF4E8] font-semibold text-[#8F6B32]"
                                       : "text-slate-700"
