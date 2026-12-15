@@ -9,8 +9,44 @@ import AddressModal from "@/components/AddressModal";
 import DeleteAddressModal from "@/components/DeleteAddressModal";
 import Icon from "@/components/Icons";
 
+const OPTIONAL_COLUMNS = [
+  { key: "subscription", label: "Email subscription" },
+  { key: "location", label: "Location" },
+  { key: "orders", label: "Orders" },
+  { key: "amount", label: "Amount spent" },
+  { key: "addresses", label: "Addresses" },
+];
+const COLUMNS_STORAGE_KEY = "admin.customers.hiddenColumns";
+
+function loadHiddenColumns() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COLUMNS_STORAGE_KEY) || "[]");
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export default function AdminCustomers() {
   const navigate = useNavigate();
+  const [hiddenCols, setHiddenCols] = useState(loadHiddenColumns);
+  const [isColumnsMenuOpen, setIsColumnsMenuOpen] = useState(false);
+  const columnsMenuRef = useRef(null);
+  const showCol = (key) => !hiddenCols.has(key);
+  const visibleColCount = 2 + OPTIONAL_COLUMNS.filter((c) => showCol(c.key)).length;
+  const toggleColumn = (key) => {
+    setHiddenCols((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      try {
+        localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify([...next]));
+      } catch {
+        /* ignore storage errors */
+      }
+      return next;
+    });
+  };
   const session = useSession();
   const currentStoreId = session?.storeId;
   const canManage = useCan("customers.manage");
@@ -217,6 +253,9 @@ export default function AdminCustomers() {
       }
       if (selectDropdownRef.current && !selectDropdownRef.current.contains(event.target)) {
         setIsSelectDropdownOpen(false);
+      }
+      if (columnsMenuRef.current && !columnsMenuRef.current.contains(event.target)) {
+        setIsColumnsMenuOpen(false);
       }
     };
 
@@ -539,6 +578,7 @@ export default function AdminCustomers() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search customers"
+                  style={{ outline: "none", boxShadow: "none" }}
                   className="w-full bg-transparent outline-none text-xs sm:text-sm text-ink placeholder:text-slate-400"
                 />
                 {searchQuery && (
@@ -568,13 +608,47 @@ export default function AdminCustomers() {
                       </option>
                     ))}
                 </select>
-                <button
-                  type="button"
-                  title="Table columns"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 transition shrink-0"
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                </button>
+                <div className="relative" ref={columnsMenuRef}>
+                  <button
+                    type="button"
+                    title="Table columns"
+                    aria-label="Table columns"
+                    aria-expanded={isColumnsMenuOpen}
+                    onClick={() => setIsColumnsMenuOpen((prev) => !prev)}
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition shrink-0 ${
+                      isColumnsMenuOpen ? "bg-slate-100" : "bg-white"
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </button>
+                  {isColumnsMenuOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-xl border border-slate-200 bg-white p-1 text-left shadow-lg">
+                      <label className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs sm:text-[13px] text-slate-400">
+                        <input
+                          type="checkbox"
+                          checked
+                          disabled
+                          className="h-4 w-4 shrink-0 accent-orange-600 opacity-60"
+                        />
+                        Customer name
+                      </label>
+                      {OPTIONAL_COLUMNS.map((col) => (
+                        <label
+                          key={col.key}
+                          className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={showCol(col.key)}
+                            onChange={() => toggleColumn(col.key)}
+                            className="h-4 w-4 shrink-0 cursor-pointer accent-orange-600"
+                          />
+                          {col.label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -608,7 +682,7 @@ export default function AdminCustomers() {
                       </th>
 
                       {/* Bulk actions and toggle spanning remaining columns */}
-                      <th colSpan={6} className="py-2 pr-6 font-normal">
+                      <th colSpan={visibleColCount - 1} className="py-2 pr-6 font-normal">
                         <div className="flex items-center justify-between gap-3">
                           {/* Left Action Buttons */}
                           <div className="flex items-center gap-2 flex-wrap">
@@ -793,15 +867,21 @@ export default function AdminCustomers() {
                         </button>
                       </th>
                       <th className="py-3.5 px-3">Customer name</th>
-                      <th className="py-3.5 px-3">Email subscription</th>
-                      <th className="py-3.5 px-3">Location</th>
-                      <th className="py-3.5 px-3">
-                        <span className="inline-flex items-center gap-1 cursor-pointer">
-                          Orders <span className="text-[10px]">↑</span>
-                        </span>
-                      </th>
-                      <th className="py-3.5 px-3">Amount spent</th>
-                      <th className="py-3.5 pl-3 pr-6 text-right">Addresses</th>
+                      {showCol("subscription") && (
+                        <th className="py-3.5 px-3">Email subscription</th>
+                      )}
+                      {showCol("location") && <th className="py-3.5 px-3">Location</th>}
+                      {showCol("orders") && (
+                        <th className="py-3.5 px-3">
+                          <span className="inline-flex items-center gap-1 cursor-pointer">
+                            Orders <span className="text-[10px]">↑</span>
+                          </span>
+                        </th>
+                      )}
+                      {showCol("amount") && <th className="py-3.5 px-3">Amount spent</th>}
+                      {showCol("addresses") && (
+                        <th className="py-3.5 pl-3 pr-6 text-right">Addresses</th>
+                      )}
                     </tr>
                   )}
                 </thead>
@@ -817,18 +897,31 @@ export default function AdminCustomers() {
                         <td className="py-4 px-3">
                           <div className="h-4 w-32 bg-slate-200 rounded" />
                         </td>
-                        <td className="py-4 px-3">
-                          <div className="h-5 w-24 bg-slate-200 rounded-full" />
-                        </td>
-                        <td className="py-4 px-3">
-                          <div className="h-4 w-40 bg-slate-100 rounded" />
-                        </td>
-                        <td className="py-4 px-3">
-                          <div className="h-4 w-6 bg-slate-200 rounded" />
-                        </td>
-                        <td className="py-4 pl-3 pr-6 text-right">
-                          <div className="h-4 w-12 bg-slate-200 rounded ml-auto" />
-                        </td>
+                        {showCol("subscription") && (
+                          <td className="py-4 px-3">
+                            <div className="h-5 w-24 bg-slate-200 rounded-full" />
+                          </td>
+                        )}
+                        {showCol("location") && (
+                          <td className="py-4 px-3">
+                            <div className="h-4 w-40 bg-slate-100 rounded" />
+                          </td>
+                        )}
+                        {showCol("orders") && (
+                          <td className="py-4 px-3">
+                            <div className="h-4 w-6 bg-slate-200 rounded" />
+                          </td>
+                        )}
+                        {showCol("amount") && (
+                          <td className="py-4 px-3">
+                            <div className="h-4 w-12 bg-slate-200 rounded" />
+                          </td>
+                        )}
+                        {showCol("addresses") && (
+                          <td className="py-4 pl-3 pr-6 text-right">
+                            <div className="h-4 w-12 bg-slate-200 rounded ml-auto" />
+                          </td>
+                        )}
                       </tr>
                     ))
                   ) : displayedCustomers.length > 0 ? (
@@ -900,60 +993,73 @@ export default function AdminCustomers() {
                           </td>
 
                           {/* Email subscription */}
-                          <td className="py-3.5 px-3">
-                            {isSubscribed ? (
-                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[rgba(24,24,27,0.22)] text-[#111827]">
-                                Subscribed
-                              </span>
-                            ) : isUnsubscribed ? (
-                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(234,88,12,0.25)] text-[#B08D57]">
-                                Unsubscribed
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(24,24,27,0.06)] text-[rgba(24,24,27,0.78)]">
-                                Not subscribed
-                              </span>
-                            )}
-                          </td>
-
-                          {/* Location */}
-                          <td className="py-3.5 px-3 text-slate-700 text-xs sm:text-sm">
-                            {c.location ||
-                              [c.city, c.state, c.country].filter(Boolean).join(", ") ||
-                              "—"}
-                          </td>
-
-                          {/* Orders count */}
-                          <td className="py-3.5 px-3 text-slate-800">{c.orders_count ?? 0}</td>
-
-                          {/* Amount spent */}
-                          <td className="py-3.5 px-3 font-medium text-slate-900">
-                            {formatAmount(c.amount_spent || 0, storeCurrency)}
-                          </td>
-
-                          {/* Addresses Action */}
-                          <td className="py-3.5 pl-3 pr-6 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleSelectCustomer(c)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-                            >
-                              <NavIcon name="location" className="h-4 w-4" />
-                              <span>Manage addresses</span>
-                              {Array.isArray(c.addresses) && c.addresses.length > 0 && (
-                                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white text-slate-800 font-bold border border-slate-200">
-                                  {c.addresses.length}
+                          {showCol("subscription") && (
+                            <td className="py-3.5 px-3">
+                              {isSubscribed ? (
+                                <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[rgba(24,24,27,0.22)] text-[#111827]">
+                                  Subscribed
+                                </span>
+                              ) : isUnsubscribed ? (
+                                <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(234,88,12,0.25)] text-[#B08D57]">
+                                  Unsubscribed
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(24,24,27,0.06)] text-[rgba(24,24,27,0.78)]">
+                                  Not subscribed
                                 </span>
                               )}
-                            </button>
-                          </td>
+                            </td>
+                          )}
+
+                          {/* Location */}
+                          {showCol("location") && (
+                            <td className="py-3.5 px-3 text-slate-700 text-xs sm:text-sm">
+                              {c.location ||
+                                [c.city, c.state, c.country].filter(Boolean).join(", ") ||
+                                "—"}
+                            </td>
+                          )}
+
+                          {/* Orders count */}
+                          {showCol("orders") && (
+                            <td className="py-3.5 px-3 text-slate-800">{c.orders_count ?? 0}</td>
+                          )}
+
+                          {/* Amount spent */}
+                          {showCol("amount") && (
+                            <td className="py-3.5 px-3 font-medium text-slate-900">
+                              {formatAmount(c.amount_spent || 0, storeCurrency)}
+                            </td>
+                          )}
+
+                          {/* Addresses Action */}
+                          {showCol("addresses") && (
+                            <td className="py-3.5 pl-3 pr-6 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleSelectCustomer(c)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                              >
+                                <NavIcon name="location" className="h-4 w-4" />
+                                <span>Manage addresses</span>
+                                {Array.isArray(c.addresses) && c.addresses.length > 0 && (
+                                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white text-slate-800 font-bold border border-slate-200">
+                                    {c.addresses.length}
+                                  </span>
+                                )}
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       );
                     })
                   ) : (
                     // EMPTY STATE
                     <tr>
-                      <td colSpan={7} className="py-16 text-center text-slate-500">
+                      <td
+                        colSpan={visibleColCount + 1}
+                        className="py-16 text-center text-slate-500"
+                      >
                         <div className="flex flex-col items-center justify-center space-y-2">
                           <NavIcon name="customers" className="h-8 w-8 text-slate-300" />
                           <p className="text-sm font-medium text-slate-700">No customers found</p>
