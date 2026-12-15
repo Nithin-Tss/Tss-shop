@@ -753,7 +753,7 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
   }
 
   return (
-    <label className="group flex h-10 items-center gap-2.5 rounded-xl border border-white/10 bg-ink px-3 text-white/55 shadow-[inset_0_1px_2px_rgba(24,24,27,0.5)] transition focus-within:border-white/30 focus-within:text-white">
+    <label className="group flex h-10 items-center gap-2.5 rounded-xl bg-transparent px-3 text-white/55 transition focus-within:text-white">
       <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <input
         ref={inputRef}
@@ -769,9 +769,25 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
             e.currentTarget.blur();
           }
         }}
+        style={{ outline: "none", boxShadow: "none" }}
         className="w-full min-w-0 bg-transparent text-[15px] text-white outline-none placeholder:text-white/55"
       />
-      <kbd className="shrink-0 font-sans text-[13px] text-[rgba(24,24,27,0.65)]">⌘K</kbd>
+      {query ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          title="Clear search"
+          onClick={() => {
+            setQuery("");
+            inputRef?.current?.focus();
+          }}
+          className="shrink-0 text-white/55 transition hover:text-white"
+        >
+          <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      ) : (
+        <kbd className="shrink-0 font-sans text-[13px] text-[rgba(24,24,27,0.65)]">⌘K</kbd>
+      )}
     </label>
   );
 }
