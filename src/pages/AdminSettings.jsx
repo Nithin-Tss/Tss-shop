@@ -1455,7 +1455,7 @@ export default function AdminSettings() {
                   </div>
 
                   <div className="shrink-0 p-4">
-                    <div className="flex h-10 items-center rounded-lg border border-slate-300 px-3">
+                    <div className="flex h-10 items-center rounded-lg bg-slate-100 px-3">
                       <Search
                         className="mr-2 h-4 w-4 shrink-0 text-slate-500"
                         strokeWidth={1.75}
@@ -1466,8 +1466,20 @@ export default function AdminSettings() {
                         value={settingsSearch}
                         onChange={(e) => setSettingsSearch(e.target.value)}
                         placeholder="Search"
+                        style={{ outline: "none", boxShadow: "none" }}
                         className="w-full bg-transparent text-sm outline-none"
                       />
+                      {settingsSearch && (
+                        <button
+                          type="button"
+                          aria-label="Clear search"
+                          title="Clear search"
+                          onClick={() => setSettingsSearch("")}
+                          className="ml-2 shrink-0 text-xs text-slate-400 hover:text-slate-600"
+                        >
+                          <Icon name="x" className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1522,7 +1534,7 @@ export default function AdminSettings() {
               {/* SETTINGS SEARCH */}
 
               <div className="shrink-0 p-4">
-                <div className="flex h-10 items-center rounded-lg border border-slate-300 px-3">
+                <div className="flex h-10 items-center rounded-lg bg-slate-100 px-3">
                   <Search
                     className="mr-2 h-4 w-4 shrink-0 text-slate-500"
                     strokeWidth={1.75}
@@ -1534,8 +1546,20 @@ export default function AdminSettings() {
                     value={settingsSearch}
                     onChange={(e) => setSettingsSearch(e.target.value)}
                     placeholder="Search"
+                    style={{ outline: "none", boxShadow: "none" }}
                     className="w-full bg-transparent text-sm outline-none"
                   />
+                  {settingsSearch && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      title="Clear search"
+                      onClick={() => setSettingsSearch("")}
+                      className="ml-2 shrink-0 text-xs text-slate-400 hover:text-slate-600"
+                    >
+                      <Icon name="x" className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 
