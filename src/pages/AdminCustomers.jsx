@@ -17,6 +17,62 @@ const OPTIONAL_COLUMNS = [
   { key: "addresses", label: "Addresses" },
 ];
 const COLUMNS_STORAGE_KEY = "admin.customers.hiddenColumns";
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5MB
+const IMPORT_SUBSCRIPTION_STATUSES = ["subscribed", "not_subscribed", "unsubscribed"];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Minimal RFC-4180 style CSV parser (quotes, escaped quotes, CRLF, newlines in cells, BOM).
+function parseCsv(text) {
+  const src = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((c) => c.trim() !== ""));
+}
+
+// "City, State, Country" (the last three parts); anything shorter is too ambiguous to import.
+function parseLocation(value) {
+  const parts = String(value || "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p && p !== "—");
+  if (parts.length < 3) return {};
+  const [city, state, country] = parts.slice(-3);
+  return { city, state, country };
+}
 
 function loadHiddenColumns() {
   try {
@@ -66,6 +122,9 @@ export default function AdminCustomers() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importSummary, setImportSummary] = useState(null); // { created, updated, failed, errors, fatal }
+  const importInputRef = useRef(null);
 
   const moreMenuRef = useRef(null);
   const selectDropdownRef = useRef(null);
@@ -458,7 +517,165 @@ export default function AdminCustomers() {
   };
 
   const handleImport = () => {
-    showToast("Customer import feature ready.");
+    if (!canManage) {
+      showToast("You don't have permission to import customers.");
+      return;
+    }
+    importInputRef.current?.click();
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file
+    if (!file) return;
+
+    if (file.size > MAX_IMPORT_BYTES) {
+      setImportSummary({
+        created: 0,
+        updated: 0,
+        failed: 0,
+        errors: [],
+        fatal: `"${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). The maximum CSV import size is 5MB.`,
+      });
+      return;
+    }
+    if (!/\.csv$/i.test(file.name)) {
+      setImportSummary({
+        created: 0,
+        updated: 0,
+        failed: 0,
+        errors: [],
+        fatal: "Please choose a .csv file.",
+      });
+      return;
+    }
+
+    setImporting(true);
+    setImportSummary(null);
+    const fail = (fatal) => {
+      setImporting(false);
+      setImportSummary({ created: 0, updated: 0, failed: 0, errors: [], fatal });
+    };
+
+    let rows;
+    try {
+      rows = parseCsv(await file.text());
+    } catch {
+      fail("Could not read the file.");
+      return;
+    }
+    if (rows.length < 2) {
+      fail("The CSV has no data rows.");
+      return;
+    }
+
+    const header = rows[0].map((h) => h.trim().toLowerCase());
+    const col = (name) => header.indexOf(name);
+    const idx = {
+      first: col("first name"),
+      last: col("last name"),
+      email: col("email"),
+      status: col("subscription status"),
+      location: col("location"),
+    };
+    if (idx.email === -1) {
+      fail(
+        'The CSV must have an "Email" column (expected: First Name, Last Name, Email, Subscription Status, Location).'
+      );
+      return;
+    }
+    const get = (r, i) => (i === -1 ? "" : (r[i] ?? "").trim());
+
+    // Match against ALL existing customers, not just the currently filtered list.
+    const existingRes = await apiGet("/api/v1/customers/");
+    const existingList = Array.isArray(existingRes.data)
+      ? existingRes.data
+      : Array.isArray(existingRes.data?.results)
+        ? existingRes.data.results
+        : null;
+    if (!existingRes.ok || !existingList) {
+      fail(existingRes.error || "Could not load existing customers to match against.");
+      return;
+    }
+    const byEmail = new Map(
+      existingList.filter((c) => c.email).map((c) => [c.email.trim().toLowerCase(), c])
+    );
+
+    let created = 0;
+    let updated = 0;
+    const errors = [];
+    const seen = new Set();
+
+    for (let n = 1; n < rows.length; n++) {
+      const r = rows[n];
+      const line = n + 1;
+      const email = get(r, idx.email).toLowerCase();
+      if (!email) {
+        errors.push(`Row ${line}: email is missing.`);
+        continue;
+      }
+      if (!EMAIL_PATTERN.test(email)) {
+        errors.push(`Row ${line}: "${email}" is not a valid email.`);
+        continue;
+      }
+      if (seen.has(email)) {
+        errors.push(`Row ${line}: duplicate email "${email}" in file.`);
+        continue;
+      }
+      seen.add(email);
+
+      let status = get(r, idx.status)
+        .toLowerCase()
+        .replace(/[\s-]+/g, "_");
+      if (status && !IMPORT_SUBSCRIPTION_STATUSES.includes(status)) {
+        errors.push(`Row ${line}: unknown subscription status "${get(r, idx.status)}".`);
+        continue;
+      }
+
+      // Orders / Amount Spent are computed and intentionally ignored.
+      const fields = {
+        first_name: get(r, idx.first),
+        last_name: get(r, idx.last),
+        ...parseLocation(get(r, idx.location)),
+      };
+      if (status) fields.email_subscription_status = status;
+
+      const existing = byEmail.get(email);
+      let res;
+      if (existing) {
+        // Only overwrite with non-empty values so blank cells never wipe data.
+        const payload = Object.fromEntries(Object.entries(fields).filter(([, v]) => v));
+        if (Object.keys(payload).length === 0) {
+          updated++;
+          continue;
+        }
+        res = await apiPatch(`/api/v1/customers/${existing.id}/`, payload);
+      } else {
+        res = await apiPost("/api/v1/customers/", {
+          ...fields,
+          email,
+          email_subscription_status: status || "not_subscribed",
+        });
+      }
+
+      if (res.ok) {
+        if (existing) updated++;
+        else created++;
+      } else {
+        errors.push(
+          `Row ${line} (${email}): ${
+            res.formError ||
+            (res.fieldErrors && Object.values(res.fieldErrors)[0]) ||
+            res.error ||
+            "Failed to save."
+          }`
+        );
+      }
+    }
+
+    setImporting(false);
+    setImportSummary({ created, updated, failed: errors.length, errors, fatal: "" });
+    if (created + updated > 0) fetchCustomers(searchQuery);
   };
 
   const handleConfirmDeleteCustomers = async () => {
@@ -580,12 +797,20 @@ export default function AdminCustomers() {
               >
                 Export
               </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={handleImportFile}
+              />
               <button
                 type="button"
                 onClick={handleImport}
-                className="rounded-lg bg-white border border-slate-300 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+                disabled={importing}
+                className="rounded-lg bg-white border border-slate-300 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-2xs disabled:opacity-50"
               >
-                Import
+                {importing ? "Importing..." : "Import"}
               </button>
               {canManage && (
                 <Link
@@ -1559,6 +1784,75 @@ export default function AdminCustomers() {
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm text-white shadow-xl animate-in slide-in-from-bottom duration-200">
           <Icon name="check" className="h-3.5 w-3.5" />
           <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* IMPORT SUMMARY MODAL */}
+      {importSummary && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-bold text-slate-900">Import customers</h3>
+              <button
+                type="button"
+                onClick={() => setImportSummary(null)}
+                aria-label="Close"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+              >
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+
+            {importSummary.fatal ? (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                {importSummary.fatal}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div className="text-lg font-bold text-slate-900">{importSummary.created}</div>
+                    <div className="text-[11px] text-slate-500">Created</div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div className="text-lg font-bold text-slate-900">{importSummary.updated}</div>
+                    <div className="text-[11px] text-slate-500">Updated</div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div
+                      className={`text-lg font-bold ${
+                        importSummary.failed ? "text-red-600" : "text-slate-900"
+                      }`}
+                    >
+                      {importSummary.failed}
+                    </div>
+                    <div className="text-[11px] text-slate-500">Skipped (errors)</div>
+                  </div>
+                </div>
+                {importSummary.errors.length > 0 && (
+                  <ul className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                    {importSummary.errors.map((msg, i) => (
+                      <li key={i}>{msg}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setImportSummary(null)}
+                className="px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-600/90 rounded-lg transition"
+              >
+                Done
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
