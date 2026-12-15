@@ -564,6 +564,7 @@ export default function AdminOrders() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search and filter"
+                    style={{ outline: "none", boxShadow: "none" }}
                     className="w-full bg-transparent outline-none text-xs sm:text-sm text-charcoal-navy placeholder:text-slate-400"
                   />
                   {searchQuery && (
