@@ -79,6 +79,13 @@ export default function AdminCustomers() {
   const [tagSaving, setTagSaving] = useState(false);
   const [tagError, setTagError] = useState("");
 
+  // Bulk edit (subscription / tax exempt)
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkSubscription, setBulkSubscription] = useState(""); // "" = no change
+  const [bulkTaxExempt, setBulkTaxExempt] = useState(""); // "" | "true" | "false"
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState("");
+
   // Customer Address Management State
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerAddresses, setCustomerAddresses] = useState([]);
@@ -304,7 +311,14 @@ export default function AdminCustomers() {
     const count = selectedIds.size;
     const s = count > 1 ? "customers" : "customer";
     if (actionName === "Bulk edit") {
-      showToast(`Bulk edit for ${count} ${s} triggered.`);
+      if (!canManage) {
+        showToast("You don't have permission to edit customers.");
+        return;
+      }
+      setBulkSubscription("");
+      setBulkTaxExempt("");
+      setBulkError("");
+      setBulkEditOpen(true);
     } else if (actionName === "Merge customer") {
       showToast(`Merge action for ${count} ${s} triggered.`);
     } else if (actionName === "Add tags" || actionName === "Remove tags") {
@@ -366,6 +380,42 @@ export default function AdminCustomers() {
       showToast(isAdd ? "Tags added." : "Tags removed.");
     } else {
       setTagError(`Failed for ${failed} of ${selectedCustomers.length} customers: ${lastError}`);
+    }
+  };
+
+  const handleConfirmBulkEdit = async () => {
+    const payload = {};
+    if (bulkSubscription) payload.email_subscription_status = bulkSubscription;
+    if (bulkTaxExempt) payload.tax_exempt = bulkTaxExempt === "true";
+    if (Object.keys(payload).length === 0) {
+      setBulkError("Choose at least one field to change.");
+      return;
+    }
+    setBulkSaving(true);
+    setBulkError("");
+
+    let failed = 0;
+    let lastError = "";
+    for (const c of selectedCustomers) {
+      const res = await apiPatch(`/api/v1/customers/${c.id}/`, payload);
+      if (!res.ok) {
+        failed++;
+        lastError =
+          res.formError ||
+          (res.fieldErrors && Object.values(res.fieldErrors)[0]) ||
+          res.error ||
+          "Failed to update customer.";
+      }
+    }
+
+    setBulkSaving(false);
+    await fetchCustomers(searchQuery);
+    if (failed === 0) {
+      setBulkEditOpen(false);
+      const n = selectedCustomers.length;
+      showToast(`Updated ${n} ${n > 1 ? "customers" : "customer"}.`);
+    } else {
+      setBulkError(`Failed for ${failed} of ${selectedCustomers.length} customers: ${lastError}`);
     }
   };
 
@@ -1509,6 +1559,108 @@ export default function AdminCustomers() {
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm text-white shadow-xl animate-in slide-in-from-bottom duration-200">
           <Icon name="check" className="h-3.5 w-3.5" />
           <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* BULK EDIT MODAL */}
+      {bulkEditOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-edit-title"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+              <div>
+                <h3 id="bulk-edit-title" className="text-sm font-bold text-slate-900">
+                  Bulk edit customers
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {selectedIds.size} {selectedIds.size > 1 ? "customers" : "customer"} selected
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={() => setBulkEditOpen(false)}
+                aria-label="Close"
+                className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              <p className="text-xs text-slate-500">
+                Only the fields you change will be applied to the selected customers.
+              </p>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="bulk-subscription"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Email subscription
+                </label>
+                <select
+                  id="bulk-subscription"
+                  value={bulkSubscription}
+                  onChange={(e) => setBulkSubscription(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-slate-400"
+                >
+                  <option value="">No change</option>
+                  <option value="subscribed">Subscribed</option>
+                  <option value="not_subscribed">Not subscribed</option>
+                  <option value="unsubscribed">Unsubscribed</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="bulk-tax-exempt"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Tax exempt
+                </label>
+                <select
+                  id="bulk-tax-exempt"
+                  value={bulkTaxExempt}
+                  onChange={(e) => setBulkTaxExempt(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-slate-400"
+                >
+                  <option value="">No change</option>
+                  <option value="true">Tax exempt</option>
+                  <option value="false">Collect tax</option>
+                </select>
+              </div>
+
+              {bulkError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  {bulkError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-3">
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={() => setBulkEditOpen(false)}
+                className="rounded-lg px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={handleConfirmBulkEdit}
+                className="rounded-lg bg-orange-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-orange-600/90 disabled:opacity-50"
+              >
+                {bulkSaving ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
