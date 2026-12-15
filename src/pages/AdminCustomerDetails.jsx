@@ -283,8 +283,7 @@ export default function AdminCustomerDetails() {
           setNotes(savedNotes);
           setNotesInput(savedNotes);
 
-          const savedTags = JSON.parse(localStorage.getItem(`vendra_tags_${custData.id}`) || "[]");
-          setTags(savedTags);
+          setTags(Array.isArray(custData.tags) ? custData.tags : []);
         } catch {
           // ignore
         }
@@ -488,23 +487,29 @@ export default function AdminCustomerDetails() {
   };
 
   // Handle Add/Remove Tag
+  const saveTags = async (nextTags) => {
+    const prevTags = tags;
+    setTags(nextTags);
+    const res = await apiPatch(`/api/v1/customers/${customer.id}/`, { tags: nextTags });
+    if (!res.ok) {
+      setTags(prevTags);
+      showToast(res.formError || res.fieldErrors?.tags || "Failed to save tags.");
+    }
+  };
+
   const handleAddTag = (e) => {
     if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
       e.preventDefault();
       const clean = tagInput.trim().replace(/^,|,$/g, "");
       if (clean && !tags.includes(clean)) {
-        const nextTags = [...tags, clean];
-        setTags(nextTags);
-        localStorage.setItem(`vendra_tags_${customer.id}`, JSON.stringify(nextTags));
+        saveTags([...tags, clean]);
       }
       setTagInput("");
     }
   };
 
   const handleRemoveTag = (t) => {
-    const nextTags = tags.filter((item) => item !== t);
-    setTags(nextTags);
-    localStorage.setItem(`vendra_tags_${customer.id}`, JSON.stringify(nextTags));
+    saveTags(tags.filter((item) => item !== t));
   };
 
   // Handle Post Comment

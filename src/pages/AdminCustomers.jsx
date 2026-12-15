@@ -34,6 +34,15 @@ export default function AdminCustomers() {
   const moreMenuRef = useRef(null);
   const selectDropdownRef = useRef(null);
 
+  // Tags: filter + bulk add/remove
+  const [tagFilter, setTagFilter] = useState("");
+  const [knownTags, setKnownTags] = useState([]);
+  const [tagModal, setTagModal] = useState(null); // "add" | "remove" | null
+  const [tagInput, setTagInput] = useState("");
+  const [tagsToRemove, setTagsToRemove] = useState(new Set());
+  const [tagSaving, setTagSaving] = useState(false);
+  const [tagError, setTagError] = useState("");
+
   // Customer Address Management State
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerAddresses, setCustomerAddresses] = useState([]);
@@ -172,18 +181,23 @@ export default function AdminCustomers() {
 
   const fetchCustomers = async (search = "") => {
     setLoading(true);
-    const url = search.trim()
-      ? `/api/v1/customers/?search=${encodeURIComponent(search.trim())}`
-      : "/api/v1/customers/";
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (tagFilter) params.set("tag", tagFilter);
+    const qs = params.toString();
+    const url = qs ? `/api/v1/customers/?${qs}` : "/api/v1/customers/";
 
     const res = await apiGet(url);
+    let list = [];
     if (res.ok && Array.isArray(res.data)) {
-      setCustomers(res.data);
+      list = res.data;
     } else if (res.ok && Array.isArray(res.data?.results)) {
-      setCustomers(res.data.results);
-    } else {
-      setCustomers([]);
+      list = res.data.results;
     }
+    setCustomers(list);
+    // Remember every tag seen so the filter dropdown doesn't shrink while filtering
+    const seen = list.flatMap((c) => (Array.isArray(c.tags) ? c.tags : []));
+    if (seen.length) setKnownTags((prev) => Array.from(new Set([...prev, ...seen])).sort());
     setLoading(false);
   };
 
@@ -194,7 +208,7 @@ export default function AdminCustomers() {
       fetchCustomers(searchQuery);
     }, 250);
     return () => clearTimeout(timer);
-  }, [searchQuery, currentStoreId]);
+  }, [searchQuery, tagFilter, currentStoreId]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -254,12 +268,65 @@ export default function AdminCustomers() {
       showToast(`Bulk edit for ${count} ${s} triggered.`);
     } else if (actionName === "Merge customer") {
       showToast(`Merge action for ${count} ${s} triggered.`);
-    } else if (actionName === "Add tags") {
-      showToast(`Add tags for ${count} ${s} triggered.`);
-    } else if (actionName === "Remove tags") {
-      showToast(`Remove tags for ${count} ${s} triggered.`);
+    } else if (actionName === "Add tags" || actionName === "Remove tags") {
+      if (!canManage) {
+        showToast("You don't have permission to edit customers.");
+        return;
+      }
+      setTagInput("");
+      setTagsToRemove(new Set());
+      setTagError("");
+      setTagModal(actionName === "Add tags" ? "add" : "remove");
     } else if (actionName === "Add to company") {
       showToast(`Add ${count} ${s} to company triggered.`);
+    }
+  };
+
+  const selectedCustomers = customers.filter((c) => selectedIds.has(c.id));
+  const selectedTagOptions = Array.from(
+    new Set(selectedCustomers.flatMap((c) => (Array.isArray(c.tags) ? c.tags : [])))
+  ).sort();
+  const pendingNewTags = Array.from(
+    new Set(
+      tagInput
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    )
+  );
+
+  const handleConfirmTagChange = async () => {
+    const isAdd = tagModal === "add";
+    const delta = isAdd ? pendingNewTags : Array.from(tagsToRemove);
+    if (delta.length === 0) {
+      setTagError(isAdd ? "Enter at least one tag." : "Select at least one tag to remove.");
+      return;
+    }
+    setTagSaving(true);
+    setTagError("");
+
+    let failed = 0;
+    let lastError = "";
+    for (const c of selectedCustomers) {
+      const current = Array.isArray(c.tags) ? c.tags : [];
+      const next = isAdd
+        ? Array.from(new Set([...current, ...delta]))
+        : current.filter((t) => !delta.includes(t));
+      if (next.length === current.length && next.every((t, i) => t === current[i])) continue;
+      const res = await apiPatch(`/api/v1/customers/${c.id}/`, { tags: next });
+      if (!res.ok) {
+        failed++;
+        lastError = res.formError || res.fieldErrors?.tags || res.error || "Failed to update tags.";
+      }
+    }
+
+    setTagSaving(false);
+    await fetchCustomers(searchQuery);
+    if (failed === 0) {
+      setTagModal(null);
+      showToast(isAdd ? "Tags added." : "Tags removed.");
+    } else {
+      setTagError(`Failed for ${failed} of ${selectedCustomers.length} customers: ${lastError}`);
     }
   };
 
@@ -485,13 +552,30 @@ export default function AdminCustomers() {
                 )}
               </div>
 
-              <button
-                type="button"
-                title="Table columns"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 transition shrink-0"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <select
+                  value={tagFilter}
+                  onChange={(e) => setTagFilter(e.target.value)}
+                  aria-label="Filter by tag"
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-slate-400"
+                >
+                  <option value="">All tags</option>
+                  {Array.from(new Set([...knownTags, ...(tagFilter ? [tagFilter] : [])]))
+                    .sort()
+                    .map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  title="Table columns"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 transition shrink-0"
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             {/* RESPONSIVE TABLE */}
@@ -800,6 +884,18 @@ export default function AdminCustomers() {
                             </button>
                             {c.email && c.email !== fullName && (
                               <div className="text-[11px] text-slate-400">{c.email}</div>
+                            )}
+                            {Array.isArray(c.tags) && c.tags.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {c.tags.map((t) => (
+                                  <span
+                                    key={t}
+                                    className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600"
+                                  >
+                                    {t}
+                                  </span>
+                                ))}
+                              </div>
                             )}
                           </td>
 
@@ -1307,6 +1403,111 @@ export default function AdminCustomers() {
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm text-white shadow-xl animate-in slide-in-from-bottom duration-200">
           <Icon name="check" className="h-3.5 w-3.5" />
           <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* BULK ADD / REMOVE TAGS MODAL */}
+      {tagModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-bold text-slate-900">
+                {tagModal === "add" ? "Add tags" : "Remove tags"}
+                <span className="ml-2 text-xs font-normal text-slate-500">
+                  {selectedIds.size} {selectedIds.size > 1 ? "customers" : "customer"}
+                </span>
+              </h3>
+              <button
+                type="button"
+                disabled={tagSaving}
+                onClick={() => setTagModal(null)}
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+              >
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+
+            {tagModal === "add" ? (
+              <div className="space-y-2 text-xs">
+                <label className="block font-medium text-slate-700">
+                  Tag names (separate with commas)
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleConfirmTagChange();
+                    }
+                  }}
+                  placeholder="e.g. vip, wholesale"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-slate-500 text-sm"
+                />
+                {pendingNewTags.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {pendingNewTags.map((t) => (
+                      <span
+                        key={t}
+                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : selectedTagOptions.length === 0 ? (
+              <p className="text-xs text-slate-500">The selected customers have no tags.</p>
+            ) : (
+              <div className="space-y-1.5 text-sm max-h-60 overflow-y-auto">
+                {selectedTagOptions.map((t) => (
+                  <label key={t} className="flex items-center gap-2 text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={tagsToRemove.has(t)}
+                      onChange={() =>
+                        setTagsToRemove((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(t)) next.delete(t);
+                          else next.add(t);
+                          return next;
+                        })
+                      }
+                    />
+                    {t}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {tagError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                {tagError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={tagSaving}
+                onClick={() => setTagModal(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={tagSaving}
+                onClick={handleConfirmTagChange}
+                className="px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-600/90 rounded-lg transition disabled:opacity-50"
+              >
+                {tagSaving ? "Saving..." : tagModal === "add" ? "Add tags" : "Remove tags"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
