@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Settings,
   Search,
+  Check,
+  ChevronDown,
   Layers,
   Receipt,
   Users,
@@ -25,8 +27,6 @@ import {
   Languages,
   Lock,
   FileText,
-  Check,
-  ChevronDown,
 } from "lucide-react";
 import {
   ALL_COUNTRIES,
@@ -66,6 +66,243 @@ import SalesChannelsSettings from "@/components/SalesChannelsSettings";
 import Icon from "@/components/Icons";
 
 // [IANA name, label]; the backend validates the name
+/**
+ * Themed replacement for a native <select>.
+ *
+ * A simple dropdown: the list opens directly below its trigger and closes when an option is picked
+ * or when clicking outside. The selected row uses the admin gold (#B08D57).
+ *
+ * options: [{ value, label, leading?, hint?, badge?, searchText? }]
+ *   leading    - node shown before the label (e.g. a flag)
+ *   hint       - small muted text after the label
+ *   badge      - small chip on the right (e.g. a calling code)
+ *   searchText - extra text matched by the search box
+ *
+ * filterFn(query, options) - optional custom search; returns the matching options in display order.
+ *
+ * renderTrigger(selectedOption) - optional custom content for the closed box.
+ */
+function ThemedSelect({
+  value,
+  onChange,
+  options,
+  searchable = false,
+  searchPlaceholder = "Search...",
+  filterFn,
+  placeholder = "Select",
+  ariaLabel,
+  id,
+  disabled = false,
+  renderTrigger,
+  menuWidth,
+  className = "",
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(-1);
+
+  const wrapRef = useRef(null);
+  const triggerRef = useRef(null);
+  const searchRef = useRef(null);
+  const listRef = useRef(null);
+
+  const selected = options.find((o) => o.value === value);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!searchable || !q) return options;
+    if (filterFn) return filterFn(q, options);
+    return options.filter((o) =>
+      `${o.label} ${o.hint ?? ""} ${o.badge ?? ""} ${o.searchText ?? ""} ${o.value}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [options, query, searchable, filterFn]);
+
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
+  const choose = (opt) => {
+    onChange(opt.value);
+    close();
+    triggerRef.current?.focus();
+  };
+
+  // Click outside closes.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (wrapRef.current?.contains(e.target)) return;
+      setOpen(false);
+      setQuery("");
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  // On open: focus search, start keyboard highlight on the selected row and scroll it into view.
+  useEffect(() => {
+    if (!open) return;
+    setActive(options.findIndex((o) => o.value === value));
+    if (searchable) searchRef.current?.focus();
+    requestAnimationFrame(() => {
+      listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "center" });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Reset highlight to the first match while searching.
+  useEffect(() => {
+    if (open && query) setActive(filtered.length ? 0 : -1);
+  }, [query, filtered.length, open]);
+
+  const move = (delta) => {
+    if (!filtered.length) return;
+    const next = (active + delta + filtered.length) % filtered.length;
+    setActive(next);
+    listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      else move(1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      else move(-1);
+    } else if (e.key === "Enter" && open) {
+      e.preventDefault();
+      const opt = filtered[active >= 0 ? active : 0];
+      if (opt) choose(opt);
+    } else if (e.key === "Escape" && open) {
+      e.preventDefault();
+      close();
+      triggerRef.current?.focus();
+    }
+  };
+
+  const triggerClass =
+    className ||
+    "flex h-10 w-full items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-left text-sm text-ink outline-none transition hover:border-[#B08D57]/60 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 focus-visible:outline-none! disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
+
+  return (
+    <div ref={wrapRef} className="relative w-full">
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((p) => !p)}
+        onKeyDown={onKeyDown}
+        className={triggerClass}
+      >
+        {renderTrigger ? (
+          renderTrigger(selected)
+        ) : (
+          <span className={`min-w-0 flex-1 truncate ${selected ? "" : "text-slate-400"}`}>
+            {selected ? selected.label : placeholder}
+          </span>
+        )}
+        <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={2} />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label={ariaLabel}
+          style={{ minWidth: menuWidth }}
+          className="absolute left-0 top-full z-50 mt-1.5 w-full max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white font-sans text-sm shadow-xl"
+        >
+          {searchable && (
+            <div className="border-b border-slate-100 bg-slate-50 p-2">
+              <div className="relative flex items-center">
+                <Search
+                  className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
+                  strokeWidth={2}
+                />
+                <input
+                  ref={searchRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  placeholder={searchPlaceholder}
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-sm text-ink placeholder:text-slate-400 outline-none focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 focus-visible:outline-none!"
+                />
+              </div>
+            </div>
+          )}
+
+          <div ref={listRef} className="max-h-64 overflow-y-auto overscroll-contain py-1">
+            {filtered.length === 0 ? (
+              <div className="py-4 text-center text-slate-400">No results found</div>
+            ) : (
+              filtered.map((o, i) => {
+                const isSelected = o.value === value;
+                const isActive = i === active;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => choose(o)}
+                    onMouseEnter={() => setActive(i)}
+                    className={`flex h-10 w-full shrink-0 cursor-pointer items-center justify-between gap-2 px-3 text-left text-sm font-medium leading-5 tracking-[0.005em] transition-colors ${
+                      isSelected
+                        ? "bg-[#B08D57] font-semibold text-white"
+                        : isActive
+                          ? "bg-[#B08D57]/15 text-[#8F6B32]"
+                          : "text-ink"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      {o.leading != null && (
+                        <span className="shrink-0 text-base leading-none">{o.leading}</span>
+                      )}
+                      <span className="truncate">{o.label}</span>
+                      {o.hint && (
+                        <span
+                          className={`shrink-0 text-[11px] font-normal uppercase ${
+                            isSelected ? "text-white/80" : "text-slate-400"
+                          }`}
+                        >
+                          ({o.hint})
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {o.badge && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-xs font-medium ${
+                            isSelected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {o.badge}
+                        </span>
+                      )}
+                      {isSelected && (
+                        <Check className="h-3.5 w-3.5 text-white" strokeWidth={2.25} />
+                      )}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const TIME_ZONES = [
   ["Asia/Kolkata", "(GMT+05:30) Chennai, Kolkata, Mumbai, New Delhi"],
   ["Australia/Melbourne", "(GMT+10:00) Canberra, Melbourne"],
@@ -335,10 +572,6 @@ export default function AdminSettings() {
   const [phone, setPhone] = useState("");
   const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
   const [phoneError, setPhoneError] = useState("");
-  const [isPhoneCountryOpen, setIsPhoneCountryOpen] = useState(false);
-  const [phoneCountrySearch, setPhoneCountrySearch] = useState("");
-  const phoneCountryRef = useRef(null);
-  const phoneCountrySearchRef = useRef(null);
 
   const [address, setAddress] = useState("");
 
@@ -413,55 +646,54 @@ export default function AdminSettings() {
     };
   }, [storeId]);
 
-  useEffect(() => {
-    if (!isPhoneCountryOpen) return undefined;
-    const handleOutside = (e) => {
-      if (phoneCountryRef.current && !phoneCountryRef.current.contains(e.target)) {
-        setIsPhoneCountryOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [isPhoneCountryOpen]);
+  // Search keeps the original country matching (names, ISO code, +dial code, usa/uk/uae aliases).
+  const filterPhoneCountryOptions = useMemo(
+    () => (rawQuery, opts) => {
+      const q = rawQuery.trim().toLowerCase();
+      const cleanQ = q.startsWith("+") ? q : `+${q}`;
+      return opts
+        .filter(
+          ({ country: c }) =>
+            c.name.toLowerCase().includes(q) ||
+            c.code.toLowerCase() === q ||
+            c.callingCode === cleanQ ||
+            c.callingCode.includes(q) ||
+            (q === "usa" && c.code === "US") ||
+            (q === "uk" && c.code === "GB") ||
+            (q === "uae" && c.code === "AE")
+        )
+        .sort(({ country: a }, { country: b }) => {
+          const isAlias = (c) =>
+            (q === "usa" && c.code === "US") ||
+            (q === "uk" && c.code === "GB") ||
+            (q === "uae" && c.code === "AE");
+          if (isAlias(a) && !isAlias(b)) return -1;
+          if (!isAlias(a) && isAlias(b)) return 1;
+          if (a.code.toLowerCase() === q && b.code.toLowerCase() !== q) return -1;
+          if (b.code.toLowerCase() === q && a.code.toLowerCase() !== q) return 1;
+          if (a.callingCode === cleanQ && b.callingCode !== cleanQ) return -1;
+          if (b.callingCode === cleanQ && a.callingCode !== cleanQ) return 1;
+          return a.name.localeCompare(b.name);
+        });
+    },
+    []
+  );
 
-  useEffect(() => {
-    if (isPhoneCountryOpen && phoneCountrySearchRef.current) {
-      phoneCountrySearchRef.current.focus();
-    }
-  }, [isPhoneCountryOpen]);
-
-  const filteredPhoneCountries = useMemo(() => {
-    if (!phoneCountrySearch.trim()) return ALL_COUNTRIES;
-    const q = phoneCountrySearch.trim().toLowerCase();
-    const cleanQ = q.startsWith("+") ? q : `+${q}`;
-    return ALL_COUNTRIES.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.code.toLowerCase() === q ||
-        c.callingCode === cleanQ ||
-        c.callingCode.includes(q) ||
-        (q === "usa" && c.code === "US") ||
-        (q === "uk" && c.code === "GB") ||
-        (q === "uae" && c.code === "AE")
-    ).sort((a, b) => {
-      const isAlias = (c) =>
-        (q === "usa" && c.code === "US") ||
-        (q === "uk" && c.code === "GB") ||
-        (q === "uae" && c.code === "AE");
-      if (isAlias(a) && !isAlias(b)) return -1;
-      if (!isAlias(a) && isAlias(b)) return 1;
-      if (a.code.toLowerCase() === q && b.code.toLowerCase() !== q) return -1;
-      if (b.code.toLowerCase() === q && a.code.toLowerCase() !== q) return 1;
-      if (a.callingCode === cleanQ && b.callingCode !== cleanQ) return -1;
-      if (b.callingCode === cleanQ && a.callingCode !== cleanQ) return 1;
-      return a.name.localeCompare(b.name);
-    });
-  }, [phoneCountrySearch]);
+  const phoneCountryOptions = useMemo(
+    () =>
+      ALL_COUNTRIES.map((c) => ({
+        value: c.code,
+        label: c.name,
+        leading: c.flag,
+        hint: c.code,
+        badge: c.callingCode,
+        country: c,
+      })),
+    []
+  );
 
   const handleSelectPhoneCountry = (country) => {
     setPhoneCountry(country);
-    setIsPhoneCountryOpen(false);
-    setPhoneCountrySearch("");
     if (phone.trim()) {
       const check = validatePhone(phone, country.code);
       setPhoneError(check.isValid ? "" : check.error);
@@ -665,6 +897,8 @@ export default function AdminSettings() {
 
   const UI = {
     card: "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm",
+    // Same as card but without clipping, so dropdown lists can extend past the card edge.
+    cardOpen: "rounded-2xl border border-slate-200 bg-white shadow-sm",
     head: "border-b border-slate-200 px-5 py-4 sm:px-6",
     body: "p-5 sm:px-6",
     title: "text-base font-semibold leading-6 text-ink",
@@ -769,7 +1003,7 @@ export default function AdminSettings() {
             STORE CONTACT DETAILS
             ===================================================== */}
 
-        <section className={UI.card.replace("overflow-hidden", "overflow-visible")}>
+        <section className={UI.cardOpen}>
           <div className={UI.head}>
             <h2 className={UI.title}>Store contact details</h2>
 
@@ -827,103 +1061,29 @@ export default function AdminSettings() {
 
               <div className={`min-w-0 ${UI.field}`}>
                 <div className="flex items-stretch gap-2">
-                  <div className="relative shrink-0" ref={phoneCountryRef}>
-                    <button
-                      type="button"
-                      aria-label="Phone country code"
-                      aria-haspopup="listbox"
-                      aria-expanded={isPhoneCountryOpen}
-                      onClick={() => setIsPhoneCountryOpen((prev) => !prev)}
-                      className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 transition outline-none hover:bg-slate-50 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                    >
-                      <span className="text-base leading-none">{phoneCountry.flag}</span>
-                      <span className="font-mono text-xs font-medium text-slate-700">
-                        {phoneCountry.callingCode}
-                      </span>
-                      <ChevronDown className="h-3.5 w-3.5 text-slate-400" strokeWidth={2} />
-                    </button>
-
-                    {isPhoneCountryOpen && (
-                      <div
-                        role="listbox"
-                        aria-label="Select country dialing code"
-                        className="absolute left-0 top-full z-50 mt-1.5 flex max-h-80 w-72 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-xs shadow-xl"
-                      >
-                        <div className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50 p-2">
-                          <div className="relative flex items-center">
-                            <Search
-                              className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
-                              strokeWidth={2}
-                            />
-                            <input
-                              ref={phoneCountrySearchRef}
-                              type="text"
-                              value={phoneCountrySearch}
-                              onChange={(e) => setPhoneCountrySearch(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  if (filteredPhoneCountries.length > 0) {
-                                    handleSelectPhoneCountry(filteredPhoneCountries[0]);
-                                  }
-                                } else if (e.key === "Escape") {
-                                  setIsPhoneCountryOpen(false);
-                                }
-                              }}
-                              placeholder="Search country or code..."
-                              className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 outline-none focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="block min-h-0 max-h-64 flex-none overflow-y-auto overscroll-contain scroll-smooth py-1">
-                          {filteredPhoneCountries.length === 0 ? (
-                            <div className="py-4 text-center text-slate-400">
-                              No countries found
-                            </div>
-                          ) : (
-                            filteredPhoneCountries.map((c) => {
-                              const isSelected = c.code === phoneCountry.code;
-                              return (
-                                <button
-                                  key={c.code}
-                                  type="button"
-                                  role="option"
-                                  aria-selected={isSelected}
-                                  onClick={() => handleSelectPhoneCountry(c)}
-                                  className={`flex h-10 w-full shrink-0 cursor-pointer items-center justify-between px-3 text-left transition hover:bg-slate-50 ${
-                                    isSelected
-                                      ? "bg-[#FBF4E8] font-semibold text-[#8F6B32]"
-                                      : "text-slate-700"
-                                  }`}
-                                >
-                                  <div className="flex min-w-0 items-center gap-2 pr-2">
-                                    <span className="shrink-0 text-base leading-none">
-                                      {c.flag}
-                                    </span>
-                                    <span className="truncate">{c.name}</span>
-                                    <span className="shrink-0 text-[10px] uppercase text-slate-400">
-                                      ({c.code})
-                                    </span>
-                                  </div>
-                                  <div className="flex shrink-0 items-center gap-1.5">
-                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
-                                      {c.callingCode}
-                                    </span>
-                                    {isSelected && (
-                                      <Check
-                                        className="h-3.5 w-3.5 text-[#8F6B32]"
-                                        strokeWidth={2.25}
-                                      />
-                                    )}
-                                  </div>
-                                </button>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
-                    )}
+                  <div className="shrink-0">
+                    <ThemedSelect
+                      ariaLabel="Phone country code"
+                      value={phoneCountry.code}
+                      onChange={(code) => {
+                        const c = ALL_COUNTRIES.find((x) => x.code === code);
+                        if (c) handleSelectPhoneCountry(c);
+                      }}
+                      options={phoneCountryOptions}
+                      searchable
+                      searchPlaceholder="Search country or code..."
+                      filterFn={filterPhoneCountryOptions}
+                      menuWidth={288}
+                      className="flex h-10 min-w-[6.5rem] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-ink outline-none transition hover:border-[#B08D57]/60 focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 focus-visible:outline-none!"
+                      renderTrigger={() => (
+                        <>
+                          <span className="text-base leading-none">{phoneCountry.flag}</span>
+                          <span className="font-mono text-xs font-medium text-slate-700">
+                            {phoneCountry.callingCode}
+                          </span>
+                        </>
+                      )}
+                    />
                   </div>
 
                   <input
@@ -979,7 +1139,7 @@ export default function AdminSettings() {
             STORE DEFAULTS
             ===================================================== */}
 
-        <section className={UI.card}>
+        <section className={UI.cardOpen}>
           <div className={UI.head}>
             <h2 className={UI.title}>Store defaults</h2>
 
@@ -995,20 +1155,17 @@ export default function AdminSettings() {
                 title: "Currency display",
                 help: "Choose the currencies shoppers can switch to below.",
                 children: (
-                  <select
+                  <ThemedSelect
+                    ariaLabel="Currency"
                     value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className={UI.input}
-                  >
-                    {(currencyList.length
+                    onChange={setCurrency}
+                    searchable
+                    searchPlaceholder="Search currency..."
+                    options={(currencyList.length
                       ? currencyList.map((c) => [c.code, `${c.name} (${c.code} ${c.symbol})`])
                       : CURRENCIES
-                    ).map(([code, label]) => (
-                      <option key={code} value={code}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                    ).map(([code, label]) => ({ value: code, label }))}
+                  />
                 ),
               })}
 
@@ -1028,17 +1185,15 @@ export default function AdminSettings() {
               title: "Backup region",
               help: "Determines settings for customers outside your markets.",
               children: (
-                <select
+                <ThemedSelect
+                  ariaLabel="Backup region"
                   value={backupRegion}
-                  onChange={(e) => setBackupRegion(e.target.value)}
-                  className={UI.input}
-                >
-                  <option value="">Not set</option>
-
-                  {REGIONS.map((region) => (
-                    <option key={region}>{region}</option>
-                  ))}
-                </select>
+                  onChange={setBackupRegion}
+                  options={[
+                    { value: "", label: "Not set" },
+                    ...REGIONS.map((region) => ({ value: region, label: region })),
+                  ]}
+                />
               ),
             })}
 
@@ -1049,15 +1204,15 @@ export default function AdminSettings() {
               title: "Unit system",
               help: "Used to display measurements across your store.",
               children: (
-                <select
+                <ThemedSelect
+                  ariaLabel="Unit system"
                   value={unitSystem}
-                  onChange={(e) => setUnitSystem(e.target.value)}
-                  className={UI.input}
-                >
-                  <option value="metric">Metric system</option>
-
-                  <option value="imperial">Imperial system</option>
-                </select>
+                  onChange={setUnitSystem}
+                  options={[
+                    { value: "metric", label: "Metric system" },
+                    { value: "imperial", label: "Imperial system" },
+                  ]}
+                />
               ),
             })}
 
@@ -1068,19 +1223,17 @@ export default function AdminSettings() {
               title: "Default weight unit",
               help: "Used to calculate shipping rates and product weights.",
               children: (
-                <select
+                <ThemedSelect
+                  ariaLabel="Default weight unit"
                   value={weightUnit}
-                  onChange={(e) => setWeightUnit(e.target.value)}
-                  className={UI.input}
-                >
-                  <option value="kg">Kilogram (kg)</option>
-
-                  <option value="g">Gram (g)</option>
-
-                  <option value="lb">Pound (lb)</option>
-
-                  <option value="oz">Ounce (oz)</option>
-                </select>
+                  onChange={setWeightUnit}
+                  options={[
+                    { value: "kg", label: "Kilogram (kg)" },
+                    { value: "g", label: "Gram (g)" },
+                    { value: "lb", label: "Pound (lb)" },
+                    { value: "oz", label: "Ounce (oz)" },
+                  ]}
+                />
               ),
             })}
 
@@ -1091,17 +1244,14 @@ export default function AdminSettings() {
               title: "Time zone",
               help: "Sets the time for when orders and analytics are recorded.",
               children: (
-                <select
+                <ThemedSelect
+                  ariaLabel="Time zone"
                   value={timeZone}
-                  onChange={(e) => setTimeZone(e.target.value)}
-                  className={UI.input}
-                >
-                  {TIME_ZONES.map(([zone, label]) => (
-                    <option key={zone} value={zone}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setTimeZone}
+                  searchable
+                  searchPlaceholder="Search time zone..."
+                  options={TIME_ZONES.map(([zone, label]) => ({ value: zone, label }))}
+                />
               ),
             })}
           </div>
