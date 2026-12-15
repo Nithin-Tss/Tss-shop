@@ -16,6 +16,7 @@ import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useCan } from "@/lib/auth";
 
 const CATALOGUES = "/api/v1/catalog/catalogues/";
+const PAGE_SIZE = 50;
 const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR"];
 
 export default function AdminAddCatalogue() {
@@ -147,6 +148,44 @@ export default function AdminAddCatalogue() {
     excluded,
     autoIncludeNewProducts,
   ]);
+
+  // Pagination: back to page 1 whenever the filter / tab / sort changes
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, activeTab, sortBy, sortDirection]);
+
+  const pageCount = Math.max(1, Math.ceil(visibleProducts.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pagedProducts = visibleProducts.slice(pageStart, pageStart + PAGE_SIZE);
+
+  // Page numbers: first, last, and a window around the current page
+  const pageNumbers = [];
+  for (let n = 1; n <= pageCount; n++) {
+    if (n === 1 || n === pageCount || Math.abs(n - currentPage) <= 1) pageNumbers.push(n);
+    else if (pageNumbers[pageNumbers.length - 1] !== "…") pageNumbers.push("…");
+  }
+
+  // "Select all" applies to every product matching the current filter, across all pages
+  const allVisibleIncluded =
+    visibleProducts.length > 0 && visibleProducts.every((p) => isIncluded(p.id));
+  const someVisibleIncluded = !allVisibleIncluded && visibleProducts.some((p) => isIncluded(p.id));
+  const toggleSelectAll = () => {
+    const nextPicked = new Set(picked);
+    const nextExcluded = new Set(excluded);
+    visibleProducts.forEach((p) => {
+      if (allVisibleIncluded) {
+        nextPicked.delete(p.id);
+        nextExcluded.add(p.id);
+      } else {
+        nextExcluded.delete(p.id);
+        nextPicked.add(p.id);
+      }
+    });
+    setPicked(nextPicked);
+    setExcluded(nextExcluded);
+  };
 
   // The product's base price with this catalog's percentage applied
   const adjustedPrice = (price) => {
@@ -762,8 +801,13 @@ export default function AdminAddCatalogue() {
                       <th className="w-10 px-4 py-3">
                         <input
                           type="checkbox"
-                          disabled
-                          className="h-4 w-4 rounded border-slate-300 text-ink focus:ring-black cursor-not-allowed opacity-50"
+                          checked={allVisibleIncluded}
+                          ref={(el) => {
+                            if (el) el.indeterminate = someVisibleIncluded;
+                          }}
+                          onChange={toggleSelectAll}
+                          disabled={!visibleProducts.length}
+                          className="h-4 w-4 rounded border-slate-300 text-ink"
                           aria-label="Select all products"
                         />
                       </th>
@@ -779,7 +823,7 @@ export default function AdminAddCatalogue() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleProducts.map((p) => (
+                    {pagedProducts.map((p) => (
                       <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-100">
                         <td className="w-10 px-4 py-3">
                           <input
@@ -816,6 +860,56 @@ export default function AdminAddCatalogue() {
                   </tbody>
                 </table>
               </div>
+
+              {visibleProducts.length > PAGE_SIZE && (
+                <nav
+                  aria-label="Pagination"
+                  className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600"
+                >
+                  <span>
+                    {`${pageStart + 1}-${Math.min(pageStart + PAGE_SIZE, visibleProducts.length)} of ${visibleProducts.length}`}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPage(currentPage - 1)}
+                      disabled={currentPage <= 1}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-charcoal-navy hover:border-orange-600 transition disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    {pageNumbers.map((n, i) =>
+                      n === "…" ? (
+                        <span key={`gap-${i}`} className="px-1">
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setPage(n)}
+                          aria-current={n === currentPage ? "page" : undefined}
+                          className={`rounded-lg border px-3 py-1.5 font-medium transition ${
+                            n === currentPage
+                              ? "border-orange-600 bg-slate-100 text-ink"
+                              : "border-slate-200 bg-white text-charcoal-navy hover:border-orange-600"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPage(currentPage + 1)}
+                      disabled={currentPage >= pageCount}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-charcoal-navy hover:border-orange-600 transition disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </nav>
+              )}
             </section>
           </div>
         </main>
