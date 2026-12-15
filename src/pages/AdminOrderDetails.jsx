@@ -163,6 +163,9 @@ export default function AdminOrderDetails() {
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [showCustomerMenu, setShowCustomerMenu] = useState(false);
   const [showShippingMenu, setShowShippingMenu] = useState(false);
+  const [showBillingMenu, setShowBillingMenu] = useState(false);
+  const [addressEdit, setAddressEdit] = useState(null); // { kind: "shipping_address" | "billing_address", form, error }
+  const [addressSaving, setAddressSaving] = useState(false);
 
   // Action feedback
   const [actionLoading, setActionLoading] = useState(false);
@@ -387,6 +390,52 @@ export default function AdminOrderDetails() {
       setFulfillModalError("Error creating fulfillment.");
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const openAddressEdit = (kind) => {
+    const a = (kind === "billing_address" ? order?.billing_address : order?.shipping_address) || {};
+    setAddressEdit({
+      kind,
+      error: "",
+      form: {
+        first_name: a.first_name || "",
+        last_name: a.last_name || "",
+        company: a.company || "",
+        address1: a.address1 || a.address_line_1 || "",
+        address2: a.address2 || a.address_line_2 || "",
+        city: a.city || "",
+        state: a.state || a.province || "",
+        postal_code: a.postal_code || "",
+        country: a.country || "",
+        phone: a.phone || "",
+      },
+    });
+  };
+
+  const handleSaveAddress = async () => {
+    if (!order || !addressEdit) return;
+    const { kind, form } = addressEdit;
+    if (!form.address1.trim() || !form.city.trim() || !form.country.trim()) {
+      setAddressEdit((p) => ({ ...p, error: "Address line 1, city and country are required." }));
+      return;
+    }
+    setAddressSaving(true);
+    try {
+      const res = await apiPatch(`/api/v1/orders/${order.id}/address/`, { [kind]: form });
+      if (res.ok) {
+        setAddressEdit(null);
+        showToast(
+          kind === "billing_address" ? "Billing address updated." : "Shipping address updated."
+        );
+        fetchOrderDetails(true);
+      } else {
+        setAddressEdit((p) => ({ ...p, error: apiErrorMessage(res, "Failed to update address.") }));
+      }
+    } catch {
+      setAddressEdit((p) => ({ ...p, error: "Error updating address." }));
+    } finally {
+      setAddressSaving(false);
     }
   };
 
@@ -1540,29 +1589,27 @@ export default function AdminOrderDetails() {
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-bold text-slate-900">Shipping address</h3>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setShowShippingMenu((prev) => !prev)}
-                      className="text-slate-400 hover:text-orange-600 transition text-sm font-bold p-1"
+                  <button
+                    type="button"
+                    onClick={() => openAddressEdit("shipping_address")}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+                  >
+                    <svg
+                      className="w-3.5 h-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
                     >
-                      •••
-                    </button>
-                    {showShippingMenu && (
-                      <div className="absolute right-0 mt-1 w-36 rounded-xl border border-slate-200 bg-white py-1 shadow-lg z-20 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowShippingMenu(false);
-                            showToast("Address edit opened.");
-                          }}
-                          className="w-full text-left px-3 py-1.5 text-slate-700 hover:bg-slate-100"
-                        >
-                          Edit address
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"
+                      />
+                    </svg>
+                    Edit
+                  </button>
                 </div>
 
                 {shippingAddr ? (
@@ -1622,7 +1669,30 @@ export default function AdminOrderDetails() {
 
               {/* BILLING ADDRESS CARD */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <h3 className="text-sm font-bold text-slate-900 mb-3">Billing address</h3>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-slate-900">Billing address</h3>
+                  <button
+                    type="button"
+                    onClick={() => openAddressEdit("billing_address")}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+                  >
+                    <svg
+                      className="w-3.5 h-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"
+                      />
+                    </svg>
+                    Edit
+                  </button>
+                </div>
                 {billingAddr && JSON.stringify(billingAddr) !== JSON.stringify(shippingAddr) ? (
                   <div className="space-y-0.5 text-xs sm:text-sm text-slate-700">
                     {(billingAddr.first_name || billingAddr.last_name) && (
@@ -2352,6 +2422,77 @@ export default function AdminOrderDetails() {
                 className="px-4 py-2 rounded-lg bg-orange-600 text-white text-xs font-semibold hover:bg-orange-600/90"
               >
                 Save notes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT ADDRESS MODAL */}
+      {addressEdit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-lg w-full shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+              <h3 className="text-base font-bold text-slate-900">
+                {addressEdit.kind === "billing_address"
+                  ? "Edit billing address"
+                  : "Edit shipping address"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAddressEdit(null)}
+                className="text-slate-400 hover:text-slate-700 text-lg leading-none"
+              >
+                ×
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              {[
+                ["first_name", "First name", false],
+                ["last_name", "Last name", false],
+                ["company", "Company", true],
+                ["address1", "Address line 1", true],
+                ["address2", "Address line 2", true],
+                ["city", "City", false],
+                ["state", "State / Province", false],
+                ["postal_code", "Postcode", false],
+                ["country", "Country", false],
+                ["phone", "Phone", false],
+              ].map(([field, label, full]) => (
+                <label key={field} className={`block ${full ? "col-span-2" : ""}`}>
+                  <span className="block text-xs font-medium text-slate-600 mb-1">{label}</span>
+                  <input
+                    type="text"
+                    value={addressEdit.form[field]}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setAddressEdit((p) => ({
+                        ...p,
+                        error: "",
+                        form: { ...p.form, [field]: value },
+                      }));
+                    }}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
+                  />
+                </label>
+              ))}
+            </div>
+            {addressEdit.error && <p className="mt-3 text-xs text-red-600">{addressEdit.error}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAddressEdit(null)}
+                className="px-4 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveAddress}
+                disabled={addressSaving}
+                className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium hover:bg-orange-700 disabled:opacity-50"
+              >
+                {addressSaving ? "Saving..." : "Save"}
               </button>
             </div>
           </div>
