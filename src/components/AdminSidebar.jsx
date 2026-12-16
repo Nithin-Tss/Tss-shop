@@ -62,6 +62,33 @@ import { useAppsCatalog } from "@/lib/featureFlags";
 
 const BASE = "/admin/online-store";
 
+// Settings sections reachable from the search box (mirrors settingsMenu in AdminSettings.jsx)
+const SETTINGS_SEARCH_SECTIONS = [
+  "General",
+  "Plan",
+  "Billing",
+  "Users",
+  "Roles",
+  "Audit log",
+  "Payments",
+  "Checkout",
+  "Customer accounts",
+  "Shipping and delivery",
+  "Taxes and duties",
+  "Locations",
+  "Markets",
+  "Apps",
+  "API keys",
+  "Sales channels",
+  "Domains",
+  "Customer events",
+  "Notifications",
+  "Metafields and metaobjects",
+  "Languages",
+  "Customer privacy",
+  "Policies",
+];
+
 // Line icons (shapes from the Lucide set, ISC licence), all drawn at one size, stroke and colour.
 // Exported so page titles, breadcrumbs and empty states use the exact same icon as the sidebar item.
 export const navIcons = {
@@ -726,7 +753,7 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
   }
 
   return (
-    <label className="group flex h-10 items-center gap-2.5 rounded-xl border border-white/10 bg-ink px-3 text-white/55 shadow-[inset_0_1px_2px_rgba(24,24,27,0.5)] transition focus-within:border-white/30 focus-within:text-white">
+    <label className="group flex h-10 items-center gap-2.5 rounded-xl bg-transparent px-3 text-white/55 transition focus-within:text-white">
       <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <input
         ref={inputRef}
@@ -742,9 +769,25 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
             e.currentTarget.blur();
           }
         }}
+        style={{ outline: "none", boxShadow: "none" }}
         className="w-full min-w-0 bg-transparent text-[15px] text-white outline-none placeholder:text-white/55"
       />
-      <kbd className="shrink-0 font-sans text-[13px] text-[rgba(24,24,27,0.65)]">⌘K</kbd>
+      {query ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          title="Clear search"
+          onClick={() => {
+            setQuery("");
+            inputRef?.current?.focus();
+          }}
+          className="shrink-0 text-white/55 transition hover:text-white"
+        >
+          <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      ) : (
+        <kbd className="shrink-0 font-sans text-[13px] text-[rgba(24,24,27,0.65)]">⌘K</kbd>
+      )}
     </label>
   );
 }
@@ -830,7 +873,15 @@ export default function AdminSidebar() {
     ...onlineStoreItems
       .filter((item) => item.href && allowed(item))
       .map((item) => ({ label: item.label, icon: item.icon, href: item.href })),
+    { label: "Apps", icon: "apps", href: "/admin/apps" },
+    { label: "Browse apps", icon: "apps", href: "/admin/apps" },
+    ...installedApps.map((app) => ({ label: app.name, icon: "apps", href: "/admin/apps" })),
     { label: "Settings", icon: "settings", href: `${BASE}/settings` },
+    ...SETTINGS_SEARCH_SECTIONS.map((name) => ({
+      label: `Settings: ${name}`,
+      icon: "settings",
+      href: `${BASE}/settings?section=${encodeURIComponent(name)}`,
+    })),
   ];
   const needle = query.trim().toLowerCase();
   const results = needle ? searchable.filter((r) => r.label.toLowerCase().includes(needle)) : null;

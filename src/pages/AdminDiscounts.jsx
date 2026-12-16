@@ -853,6 +853,7 @@ export default function DiscountsPage() {
                     value={searchQuery}
                     onChange={handleSearchChange}
                     placeholder="Search and filter"
+                    style={{ outline: "none", boxShadow: "none" }}
                     className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500 text-slate-900"
                   />
                   {searchQuery && (

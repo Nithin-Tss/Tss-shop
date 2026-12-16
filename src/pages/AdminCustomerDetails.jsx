@@ -283,8 +283,7 @@ export default function AdminCustomerDetails() {
           setNotes(savedNotes);
           setNotesInput(savedNotes);
 
-          const savedTags = JSON.parse(localStorage.getItem(`vendra_tags_${custData.id}`) || "[]");
-          setTags(savedTags);
+          setTags(Array.isArray(custData.tags) ? custData.tags : []);
         } catch {
           // ignore
         }
@@ -488,23 +487,29 @@ export default function AdminCustomerDetails() {
   };
 
   // Handle Add/Remove Tag
+  const saveTags = async (nextTags) => {
+    const prevTags = tags;
+    setTags(nextTags);
+    const res = await apiPatch(`/api/v1/customers/${customer.id}/`, { tags: nextTags });
+    if (!res.ok) {
+      setTags(prevTags);
+      showToast(res.formError || res.fieldErrors?.tags || "Failed to save tags.");
+    }
+  };
+
   const handleAddTag = (e) => {
     if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
       e.preventDefault();
       const clean = tagInput.trim().replace(/^,|,$/g, "");
       if (clean && !tags.includes(clean)) {
-        const nextTags = [...tags, clean];
-        setTags(nextTags);
-        localStorage.setItem(`vendra_tags_${customer.id}`, JSON.stringify(nextTags));
+        saveTags([...tags, clean]);
       }
       setTagInput("");
     }
   };
 
   const handleRemoveTag = (t) => {
-    const nextTags = tags.filter((item) => item !== t);
-    setTags(nextTags);
-    localStorage.setItem(`vendra_tags_${customer.id}`, JSON.stringify(nextTags));
+    saveTags(tags.filter((item) => item !== t));
   };
 
   // Handle Post Comment
@@ -567,7 +572,10 @@ export default function AdminCustomerDetails() {
     null;
 
   // Most recent order
-  const latestOrder = orders.length > 0 ? orders[0] : null;
+  const latestOrder =
+    orders.length > 0
+      ? [...orders].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0]
+      : null;
 
   // Customer Name / Heading
   const customerName = customer
@@ -939,13 +947,50 @@ export default function AdminCustomerDetails() {
                               >
                                 #{latestOrder.order_number}
                               </Link>
+                              {/* Canceled badge */}
+                              {String(latestOrder.status || "")
+                                .toLowerCase()
+                                .startsWith("cancel") && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+                                  Canceled
+                                </span>
+                              )}
                               {/* Payment badge */}
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-charcoal-navy">
-                                <span className="w-1.5 h-1.5 rounded-full bg-charcoal-navy" />
-                                {latestOrder.payment_status === "paid" ? "Paid" : "Paid"}
-                              </span>
+                              {(() => {
+                                const ps = String(
+                                  latestOrder.payment_status || "pending"
+                                ).toLowerCase();
+                                const labels = {
+                                  paid: "Paid",
+                                  partially_paid: "Partially paid",
+                                  partially_refunded: "Partially refunded",
+                                  refunded: "Refunded",
+                                };
+                                const label = labels[ps] || "Payment pending";
+                                const pending = !labels[ps];
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                      pending
+                                        ? "bg-orange-50 text-orange-700 border border-orange-200"
+                                        : "bg-slate-100 text-charcoal-navy"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        pending ? "bg-orange-700" : "bg-charcoal-navy"
+                                      }`}
+                                    />
+                                    {label}
+                                  </span>
+                                );
+                              })()}
                               {/* Fulfillment badge */}
-                              {latestOrder.fulfillment_status === "fulfilled" ? (
+                              {String(latestOrder.status || "")
+                                .toLowerCase()
+                                .startsWith("cancel") ? null : latestOrder.fulfillment_status ===
+                                "fulfilled" ? (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-charcoal-navy">
                                   <span className="w-1.5 h-1.5 rounded-full bg-charcoal-navy" />
                                   Fulfilled

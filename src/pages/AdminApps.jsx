@@ -10,6 +10,11 @@ import { loadApps, setAppInstalled, useAppsCatalog } from "@/lib/featureFlags";
 
 // green #ECFDF3/#067647/#12B76A and red #D92D20 below are inline styles, not Tailwind classes:
 // this project's CSS overrides Tailwind's green/red utilities (see the sidebar wordmark).
+// Install progress timeline: move to the hold point, pause there, then finish.
+const INSTALL_HOLD_PCT = 65;
+const INSTALL_RUN1_MS = 1200;
+const INSTALL_HOLD_MS = 3000;
+const INSTALL_RUN2_MS = 800;
 const INSTALLED_PILL_BG = "#ECFDF3";
 const INSTALLED_PILL_TEXT = "#067647";
 const INSTALLED_PILL_DOT = "#12B76A";
@@ -93,6 +98,42 @@ function ButtonSpinner({ className = "h-3.5 w-3.5", color = "currentColor" }) {
   );
 }
 
+// Plain "Installing..." loading text (spinner + label + green bar beside it, no button styling).
+function InstallingStatus({ progress, textClass = "text-xs" }) {
+  return (
+    <div className="flex items-center gap-2.5 py-2.5">
+      <ButtonSpinner color="#64748b" />
+      <span className={`whitespace-nowrap font-medium text-slate-600 ${textClass}`}>
+        Installing...
+      </span>
+      <InstallBar progress={progress} />
+    </div>
+  );
+}
+
+// Small green progress bar shown beside the "Installing..." text.
+function InstallBar({ progress }) {
+  if (!progress) return null;
+  return (
+    <span
+      className="block h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-slate-200"
+      role="progressbar"
+      aria-valuenow={progress.pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <span
+        className="block h-full rounded-full"
+        style={{
+          backgroundColor: "#12B76A",
+          width: `${progress.pct}%`,
+          transition: `width ${progress.ms}ms ease-out`,
+        }}
+      />
+    </span>
+  );
+}
+
 // One card of the "Installed apps" / "Recommended apps" panels. Only one card's "..." menu is ever
 // open at a time (see AdminApps's openMenuKey state), so menuRef only needs to attach there.
 function AppRow({
@@ -101,6 +142,7 @@ function AppRow({
   menuOpen,
   menuRef,
   installing,
+  installProgress,
   installError,
   onToggleMenu,
   onOpenDetail,
@@ -200,22 +242,24 @@ function AppRow({
           </>
         ) : canManage ? (
           <div className="flex min-w-0 flex-col gap-1.5">
-            <button
-              type="button"
-              disabled={installing}
-              onClick={() => onInstall(app.key)}
-              onMouseEnter={(e) => {
-                if (!installing) e.currentTarget.style.backgroundColor = "#97733E";
-              }}
-              onMouseLeave={(e) => {
-                if (!installing) e.currentTarget.style.backgroundColor = "#B08D57";
-              }}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-xs font-bold text-white disabled:opacity-60"
-              style={{ backgroundColor: "#B08D57", borderRadius: 9999, padding: "10px 28px" }}
-            >
-              {installing && <ButtonSpinner color="#ffffff" />}
-              {installing ? "Installing..." : "Install"}
-            </button>
+            {installing ? (
+              <InstallingStatus progress={installProgress} />
+            ) : (
+              <button
+                type="button"
+                onClick={() => onInstall(app.key)}
+                onMouseEnter={(e) => {
+                  if (!installing) e.currentTarget.style.backgroundColor = "#97733E";
+                }}
+                onMouseLeave={(e) => {
+                  if (!installing) e.currentTarget.style.backgroundColor = "#B08D57";
+                }}
+                className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-xs font-bold text-white disabled:opacity-60"
+                style={{ backgroundColor: "#B08D57", borderRadius: 9999, padding: "10px 28px" }}
+              >
+                Install
+              </button>
+            )}
             {installError && !installing && (
               <p className="text-xs font-medium" style={{ color: DANGER_TEXT }}>
                 {installError}
@@ -238,6 +282,7 @@ function AppsPanel({
   openMenuKey,
   menuRef,
   installingKey,
+  installProgress,
   installError,
   onToggleMenu,
   onOpenDetail,
@@ -260,6 +305,7 @@ function AppsPanel({
             menuOpen={openMenuKey === app.key}
             menuRef={menuRef}
             installing={installingKey === app.key}
+            installProgress={installingKey === app.key ? installProgress : null}
             installError={installError?.key === app.key ? installError.message : undefined}
             onToggleMenu={onToggleMenu}
             onOpenDetail={onOpenDetail}
@@ -291,6 +337,7 @@ export default function AdminApps() {
   const [statsLoading, setStatsLoading] = useState(false);
   const [installingKey, setInstallingKey] = useState(null);
   const [installError, setInstallError] = useState(null); // { key, message } | null
+  const [installProgress, setInstallProgress] = useState(null); // { pct, ms } | null
   const mountedRef = useRef(true);
   const [deleteDataOnUninstall, setDeleteDataOnUninstall] = useState(false);
 
@@ -365,9 +412,23 @@ export default function AdminApps() {
   async function runInstall(key, appName) {
     setInstallError(null);
     setInstallingKey(key);
+    setInstallProgress({ pct: 0, ms: 0 });
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    const res = await apiPost(`/api/v1/apps/${key}/install/`, {});
+    // Fake-but-realistic progress: run to the hold point, pause, then finish.
+    const animate = (async () => {
+      await wait(50);
+      if (!mountedRef.current) return;
+      setInstallProgress({ pct: INSTALL_HOLD_PCT, ms: INSTALL_RUN1_MS });
+      await wait(INSTALL_RUN1_MS + INSTALL_HOLD_MS);
+      if (!mountedRef.current) return;
+      setInstallProgress({ pct: 100, ms: INSTALL_RUN2_MS });
+      await wait(INSTALL_RUN2_MS);
+    })();
+
+    const [res] = await Promise.all([apiPost(`/api/v1/apps/${key}/install/`, {}), animate]);
     if (!mountedRef.current) return;
+    setInstallProgress(null);
     setInstallingKey(null);
 
     if (!res.ok) {
@@ -596,28 +657,30 @@ export default function AdminApps() {
                   <div className="mt-6 border-t border-slate-100 pt-5">
                     {canManage ? (
                       <div className="flex flex-col items-start gap-2">
-                        <button
-                          type="button"
-                          disabled={installingKey === selected.key}
-                          onClick={() => openConfirm("install")}
-                          onMouseEnter={(e) => {
-                            if (installingKey !== selected.key)
-                              e.currentTarget.style.backgroundColor = "#97733E";
-                          }}
-                          onMouseLeave={(e) => {
-                            if (installingKey !== selected.key)
-                              e.currentTarget.style.backgroundColor = "#B08D57";
-                          }}
-                          className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-bold text-white disabled:opacity-60"
-                          style={{
-                            backgroundColor: "#B08D57",
-                            borderRadius: 9999,
-                            padding: "10px 28px",
-                          }}
-                        >
-                          {installingKey === selected.key && <ButtonSpinner color="#ffffff" />}
-                          {installingKey === selected.key ? "Installing..." : "Install"}
-                        </button>
+                        {installingKey === selected.key ? (
+                          <InstallingStatus progress={installProgress} textClass="text-sm" />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openConfirm("install")}
+                            onMouseEnter={(e) => {
+                              if (installingKey !== selected.key)
+                                e.currentTarget.style.backgroundColor = "#97733E";
+                            }}
+                            onMouseLeave={(e) => {
+                              if (installingKey !== selected.key)
+                                e.currentTarget.style.backgroundColor = "#B08D57";
+                            }}
+                            className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-bold text-white disabled:opacity-60"
+                            style={{
+                              backgroundColor: "#B08D57",
+                              borderRadius: 9999,
+                              padding: "10px 28px",
+                            }}
+                          >
+                            Install
+                          </button>
+                        )}
                         {installError?.key === selected.key && installingKey !== selected.key && (
                           <p className="text-xs font-medium" style={{ color: DANGER_TEXT }}>
                             {installError.message}
@@ -642,6 +705,7 @@ export default function AdminApps() {
                   openMenuKey={openMenuKey}
                   menuRef={menuRef}
                   installingKey={installingKey}
+                  installProgress={installProgress}
                   installError={installError}
                   onToggleMenu={toggleMenu}
                   onOpenDetail={openDetail}
@@ -656,6 +720,7 @@ export default function AdminApps() {
                   openMenuKey={openMenuKey}
                   menuRef={menuRef}
                   installingKey={installingKey}
+                  installProgress={installProgress}
                   installError={installError}
                   onToggleMenu={toggleMenu}
                   onOpenDetail={openDetail}

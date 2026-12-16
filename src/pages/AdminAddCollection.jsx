@@ -616,6 +616,9 @@ export default function AdminAddCollection() {
   const [errors, setErrors] = useState({}); // field -> message
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
+  const [linkedRemoval, setLinkedRemoval] = useState(null); // product awaiting the "this / both" choice
+  const [alsoRemove, setAlsoRemove] = useState([]); // [{id, sourceId}] to take out of linked collections on Save
+  const [undo, setUndo] = useState(null); // last linked removal, while its message is showing
 
   const [handleTouched, setHandleTouched] = useState(editing);
   const [seoOpen, setSeoOpen] = useState(false);
@@ -711,15 +714,78 @@ export default function AdminAddCollection() {
       return;
     }
     setForm(initial);
+    setAlsoRemove([]);
+    setUndo(null);
     setErrors({});
     setFormError("");
   };
 
   useEffect(() => {
     if (!notice) return undefined;
-    const t = setTimeout(() => setNotice(""), 4000);
+    // A message with an Undo button stays a little longer
+    const t = setTimeout(
+      () => {
+        setNotice("");
+        setUndo(null);
+      },
+      undo ? 8000 : 4000
+    );
     return () => clearTimeout(t);
-  }, [notice]);
+  }, [notice, undo]);
+
+  // ---- removing a product that comes from a linked collection
+
+  // "this collection only": hide it here, the linked collection keeps it.
+  // "both": hide it here and take it out of the linked collection when this page is saved.
+  const confirmLinkedRemoval = (product, scope) => {
+    const sourceId = product.from_collection?.id;
+    const already = form.excluded_products.includes(product.id);
+    setForm((f) => ({
+      ...f,
+      excluded_products: already ? f.excluded_products : [...f.excluded_products, product.id],
+    }));
+    if (scope === "both" && sourceId)
+      setAlsoRemove((list) => [
+        ...list.filter((a) => a.id !== product.id),
+        { id: product.id, sourceId },
+      ]);
+    setLinkedRemoval(null);
+    setUndo({ id: product.id, wasExcluded: already });
+    setNotice("Product removed from collection");
+  };
+
+  const undoRemoval = () => {
+    if (!undo) return;
+    if (!undo.wasExcluded)
+      setForm((f) => ({
+        ...f,
+        excluded_products: f.excluded_products.filter((id) => id !== undo.id),
+      }));
+    setAlsoRemove((list) => list.filter((a) => a.id !== undo.id));
+    setUndo(null);
+    setNotice("");
+  };
+
+  // Takes the product out of a linked collection and of the collections that one includes
+  const removeFromLinked = async (collId, productId, seen = new Set()) => {
+    if (seen.has(collId) || seen.size >= 10) return true;
+    seen.add(collId);
+    const url = `/api/v1/catalog/collections/${collId}/`;
+    const res = await apiGet(url);
+    if (!res.ok) return false;
+    const c = res.data;
+    let ok = true;
+    if (c.type === "manual") {
+      if ((c.products || []).includes(productId))
+        ok = (await apiPatch(url, { products: c.products.filter((id) => id !== productId) })).ok;
+    } else if (!(c.excluded_products || []).includes(productId)) {
+      ok = (await apiPatch(url, { excluded_products: [...(c.excluded_products || []), productId] }))
+        .ok;
+    }
+    for (const child of c.include_collections || [])
+      ok = (await removeFromLinked(child, productId, seen)) && ok;
+    return ok;
+  };
 
   // ---- title -> handle (until the handle is typed by hand)
 
@@ -808,14 +874,18 @@ export default function AdminAddCollection() {
     ? { ...fetchedIncluded, loading: fetchedIncluded.key !== includedKey }
     : { loading: false, count: 0, products: [] };
 
+  // Removed/excluded products are hidden at once; the server preview catches up a moment later
+  const hidden = new Set(form.excluded_products);
+  const previewShown = preview.products.filter((p) => !hidden.has(p.id));
   const ownItems =
+    form.type === "automated" ? previewShown : form.products.map((id) => byId[id]).filter(Boolean);
+  const ownCount =
     form.type === "automated"
-      ? preview.products
-      : form.products.map((id) => byId[id]).filter(Boolean);
-  const ownCount = form.type === "automated" ? preview.count : ownItems.length;
+      ? Math.max(0, preview.count - (preview.products.length - previewShown.length))
+      : ownItems.length;
   // Own products first; a product the collection already holds is not listed again as an included one
   const ownIds = new Set(ownItems.map((p) => p.id));
-  const includedItems = included.products.filter((p) => !ownIds.has(p.id));
+  const includedItems = included.products.filter((p) => !ownIds.has(p.id) && !hidden.has(p.id));
   const items = [...ownItems, ...includedItems];
   const itemCount = ownCount + (included.count - (included.products.length - includedItems.length));
   const countLoading = (form.type === "automated" && preview.loading) || included.loading;
@@ -888,8 +958,22 @@ export default function AdminAddCollection() {
     }
 
     setSaving(true);
+    let excludedForSave = form.excluded_products;
+    if (alsoRemove.length) {
+      let allOk = true;
+      for (const item of alsoRemove)
+        allOk = (await removeFromLinked(item.sourceId, item.id)) && allOk;
+      if (!allOk) {
+        setSaving(false);
+        setFormError("Couldn't remove a product from its linked collection. Try saving again.");
+        return;
+      }
+      // Gone from the linked collection, so the hiding entry here is no longer needed
+      excludedForSave = excludedForSave.filter((id) => !alsoRemove.some((a) => a.id === id));
+    }
     const body = {
       ...form,
+      excluded_products: excludedForSave,
       name: form.name.trim(),
       // A new collection whose address wasn't typed by hand: the server picks the next free one
       // (whisky, whisky-1, ...) since titles may repeat
@@ -923,6 +1007,7 @@ export default function AdminAddCollection() {
       handle: c.handle,
       rules: (c.rules || []).map(({ field, operator, value }) => ({ field, operator, value })),
       products: form.type === "manual" ? c.products : form.products,
+      excluded_products: excludedForSave,
       include_collections: c.include_collections || [],
       sales_channels: (c.sales_channels || []).map((ch) => ch.id),
     };
@@ -930,8 +1015,14 @@ export default function AdminAddCollection() {
     setInitial(saved);
     setHandleTouched(true);
     setErrors({});
-    if (editing) setNotice("Collection saved");
-    else
+    setAlsoRemove([]);
+    setUndo(null);
+    if (editing) {
+      const removedProduct =
+        form.type === "manual" &&
+        (initial.products || []).some((id) => !(saved.products || []).includes(id));
+      setNotice(removedProduct ? "Product removed from collection" : "Collection saved");
+    } else
       navigate(`${LIST_PATH}/${c.id}`, { replace: true, state: { notice: "Collection created" } });
   };
 
@@ -1002,19 +1093,31 @@ export default function AdminAddCollection() {
           {/* Messages */}
           <div aria-live="polite">
             {notice && (
-              <div className="mb-5 flex items-center justify-between rounded-xl border border-slate-300 bg-white px-4 py-3 text-[14px] shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <LineIcon name="check" className="h-3.5 w-3.5" />
-                  {notice}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setNotice("")}
-                  className={iconButton}
-                  aria-label="Dismiss"
-                >
-                  <Icon d={ICONS.x} />
-                </button>
+              // Floats at the bottom of the viewport so it's seen wherever the page is scrolled
+              <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+                <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-slate-300 bg-white py-2.5 pl-4 pr-2 text-[14px] shadow-lg">
+                  <span className="inline-flex items-center gap-1.5">
+                    <LineIcon name="check" className="h-3.5 w-3.5" />
+                    {notice}
+                  </span>
+                  {undo && (
+                    <button
+                      type="button"
+                      onClick={undoRemoval}
+                      className="font-semibold text-orange-600 hover:text-orange-700"
+                    >
+                      Undo
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setNotice("")}
+                    className={iconButton}
+                    aria-label="Dismiss"
+                  >
+                    <Icon d={ICONS.x} />
+                  </button>
+                </div>
               </div>
             )}
             {formError && (
@@ -1270,9 +1373,13 @@ export default function AdminAddCollection() {
                               from {p.from_collection.name}
                             </p>
                           )}
-                          {!p.from_collection && (
-                            <ItemAction product={p} type={form.type} form={form} set={set} />
-                          )}
+                          <ItemAction
+                            product={p}
+                            type={form.type}
+                            form={form}
+                            set={set}
+                            onLinked={setLinkedRemoval}
+                          />
                         </li>
                       ))}
                     </ul>
@@ -1298,9 +1405,14 @@ export default function AdminAddCollection() {
                           <span className="w-20 text-right text-[13px] text-slate-600">
                             {formatPrice(p.price) || "—"}
                           </span>
-                          {!p.from_collection && (
-                            <ItemAction product={p} type={form.type} form={form} set={set} inline />
-                          )}
+                          <ItemAction
+                            product={p}
+                            type={form.type}
+                            form={form}
+                            set={set}
+                            onLinked={setLinkedRemoval}
+                            inline
+                          />
                         </li>
                       ))}
                     </ul>
@@ -1682,6 +1794,15 @@ export default function AdminAddCollection() {
         </main>
       </div>
 
+      {linkedRemoval && (
+        <LinkedRemovalDialog
+          product={linkedRemoval}
+          thisName={form.name.trim() || "this collection"}
+          onCancel={() => setLinkedRemoval(null)}
+          onConfirm={(scope) => confirmLinkedRemoval(linkedRemoval, scope)}
+        />
+      )}
+
       {picker && (
         <ProductPicker
           title={picker === "include" ? "Add products" : "Exclude products"}
@@ -1698,18 +1819,85 @@ export default function AdminAddCollection() {
   );
 }
 
+// Asks how to remove a product that this collection shows through a linked collection
+function LinkedRemovalDialog({ product, thisName, onCancel, onConfirm }) {
+  const [scope, setScope] = useState("this");
+  const linkedName = product.from_collection?.name || "the linked collection";
+  const titleId = useId();
+  const choices = [
+    { value: "this", label: `Remove from this collection only (it stays in ${linkedName})` },
+    { value: "both", label: `Remove from both ${thisName} and ${linkedName}` },
+  ];
+
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-navy/30 p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl"
+      >
+        <h2 id={titleId} className={cardTitle}>
+          Remove {product.title}?
+        </h2>
+        <div className="mt-4 space-y-2" role="radiogroup" aria-labelledby={titleId}>
+          {choices.map((c) => (
+            <label
+              key={c.value}
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5 text-[14px] hover:bg-slate-50"
+            >
+              <input
+                type="radio"
+                name="linked-removal-scope"
+                checked={scope === c.value}
+                onChange={() => setScope(c.value)}
+                className="mt-0.5 h-4 w-4 accent-orange-600"
+              />
+              <span>{c.label}</span>
+            </label>
+          ))}
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className={subtleButton}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => onConfirm(scope)}
+            className="rounded-lg bg-orange-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-orange-600/90"
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Remove (manual) or exclude (automated) one product, from its card or row
-function ItemAction({ product, type, form, set, inline = false }) {
-  const manual = type === "manual";
+function ItemAction({ product, type, form, set, onLinked, inline = false }) {
+  const linked = Boolean(product.from_collection);
+  const manual = type === "manual" || linked;
   const label = manual ? `Remove ${product.title}` : `Exclude ${product.title}`;
   const run = useCallback(() => {
-    if (manual)
+    // A product that comes from a linked collection: ask whether to keep it there
+    if (linked) onLinked?.(product);
+    else if (manual)
       set(
         "products",
         form.products.filter((id) => id !== product.id)
       );
     else set("excluded_products", [...form.excluded_products, product.id]);
-  }, [manual, form.products, form.excluded_products, product.id, set]);
+  }, [linked, onLinked, product, manual, form.products, form.excluded_products, set]);
 
   return (
     <button

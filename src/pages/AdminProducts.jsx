@@ -946,6 +946,7 @@ export default function ProductsPage() {
                     }}
                     placeholder="Search products"
                     aria-label="Search products"
+                    style={{ outline: "none", boxShadow: "none" }}
                     className="w-full bg-transparent outline-none text-xs text-ink placeholder:text-slate-400"
                   />
                   {searchQuery && (

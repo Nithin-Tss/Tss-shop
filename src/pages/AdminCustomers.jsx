@@ -9,8 +9,100 @@ import AddressModal from "@/components/AddressModal";
 import DeleteAddressModal from "@/components/DeleteAddressModal";
 import Icon from "@/components/Icons";
 
+const OPTIONAL_COLUMNS = [
+  { key: "subscription", label: "Email subscription" },
+  { key: "location", label: "Location" },
+  { key: "orders", label: "Orders" },
+  { key: "amount", label: "Amount spent" },
+  { key: "addresses", label: "Addresses" },
+];
+const COLUMNS_STORAGE_KEY = "admin.customers.hiddenColumns";
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5MB
+const IMPORT_SUBSCRIPTION_STATUSES = ["subscribed", "not_subscribed", "unsubscribed"];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Minimal RFC-4180 style CSV parser (quotes, escaped quotes, CRLF, newlines in cells, BOM).
+function parseCsv(text) {
+  const src = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((c) => c.trim() !== ""));
+}
+
+// "City, State, Country" (the last three parts); anything shorter is too ambiguous to import.
+function parseLocation(value) {
+  const parts = String(value || "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p && p !== "—");
+  if (parts.length < 3) return {};
+  const [city, state, country] = parts.slice(-3);
+  return { city, state, country };
+}
+
+function loadHiddenColumns() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COLUMNS_STORAGE_KEY) || "[]");
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export default function AdminCustomers() {
   const navigate = useNavigate();
+  const [hiddenCols, setHiddenCols] = useState(loadHiddenColumns);
+  const [isColumnsMenuOpen, setIsColumnsMenuOpen] = useState(false);
+  const columnsMenuRef = useRef(null);
+  const showCol = (key) => !hiddenCols.has(key);
+  const visibleColCount = 2 + OPTIONAL_COLUMNS.filter((c) => showCol(c.key)).length;
+  const toggleColumn = (key) => {
+    setHiddenCols((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      try {
+        localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify([...next]));
+      } catch {
+        /* ignore storage errors */
+      }
+      return next;
+    });
+  };
   const session = useSession();
   const currentStoreId = session?.storeId;
   const canManage = useCan("customers.manage");
@@ -30,9 +122,28 @@ export default function AdminCustomers() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importSummary, setImportSummary] = useState(null); // { created, updated, failed, errors, fatal }
+  const importInputRef = useRef(null);
 
   const moreMenuRef = useRef(null);
   const selectDropdownRef = useRef(null);
+
+  // Tags: filter + bulk add/remove
+  const [tagFilter, setTagFilter] = useState("");
+  const [knownTags, setKnownTags] = useState([]);
+  const [tagModal, setTagModal] = useState(null); // "add" | "remove" | null
+  const [tagInput, setTagInput] = useState("");
+  const [tagsToRemove, setTagsToRemove] = useState(new Set());
+  const [tagSaving, setTagSaving] = useState(false);
+  const [tagError, setTagError] = useState("");
+
+  // Bulk edit (subscription / tax exempt)
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkSubscription, setBulkSubscription] = useState(""); // "" = no change
+  const [bulkTaxExempt, setBulkTaxExempt] = useState(""); // "" | "true" | "false"
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState("");
 
   // Customer Address Management State
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -172,18 +283,23 @@ export default function AdminCustomers() {
 
   const fetchCustomers = async (search = "") => {
     setLoading(true);
-    const url = search.trim()
-      ? `/api/v1/customers/?search=${encodeURIComponent(search.trim())}`
-      : "/api/v1/customers/";
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (tagFilter) params.set("tag", tagFilter);
+    const qs = params.toString();
+    const url = qs ? `/api/v1/customers/?${qs}` : "/api/v1/customers/";
 
     const res = await apiGet(url);
+    let list = [];
     if (res.ok && Array.isArray(res.data)) {
-      setCustomers(res.data);
+      list = res.data;
     } else if (res.ok && Array.isArray(res.data?.results)) {
-      setCustomers(res.data.results);
-    } else {
-      setCustomers([]);
+      list = res.data.results;
     }
+    setCustomers(list);
+    // Remember every tag seen so the filter dropdown doesn't shrink while filtering
+    const seen = list.flatMap((c) => (Array.isArray(c.tags) ? c.tags : []));
+    if (seen.length) setKnownTags((prev) => Array.from(new Set([...prev, ...seen])).sort());
     setLoading(false);
   };
 
@@ -194,7 +310,7 @@ export default function AdminCustomers() {
       fetchCustomers(searchQuery);
     }, 250);
     return () => clearTimeout(timer);
-  }, [searchQuery, currentStoreId]);
+  }, [searchQuery, tagFilter, currentStoreId]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -203,6 +319,9 @@ export default function AdminCustomers() {
       }
       if (selectDropdownRef.current && !selectDropdownRef.current.contains(event.target)) {
         setIsSelectDropdownOpen(false);
+      }
+      if (columnsMenuRef.current && !columnsMenuRef.current.contains(event.target)) {
+        setIsColumnsMenuOpen(false);
       }
     };
 
@@ -251,15 +370,111 @@ export default function AdminCustomers() {
     const count = selectedIds.size;
     const s = count > 1 ? "customers" : "customer";
     if (actionName === "Bulk edit") {
-      showToast(`Bulk edit for ${count} ${s} triggered.`);
+      if (!canManage) {
+        showToast("You don't have permission to edit customers.");
+        return;
+      }
+      setBulkSubscription("");
+      setBulkTaxExempt("");
+      setBulkError("");
+      setBulkEditOpen(true);
     } else if (actionName === "Merge customer") {
       showToast(`Merge action for ${count} ${s} triggered.`);
-    } else if (actionName === "Add tags") {
-      showToast(`Add tags for ${count} ${s} triggered.`);
-    } else if (actionName === "Remove tags") {
-      showToast(`Remove tags for ${count} ${s} triggered.`);
+    } else if (actionName === "Add tags" || actionName === "Remove tags") {
+      if (!canManage) {
+        showToast("You don't have permission to edit customers.");
+        return;
+      }
+      setTagInput("");
+      setTagsToRemove(new Set());
+      setTagError("");
+      setTagModal(actionName === "Add tags" ? "add" : "remove");
     } else if (actionName === "Add to company") {
       showToast(`Add ${count} ${s} to company triggered.`);
+    }
+  };
+
+  const selectedCustomers = customers.filter((c) => selectedIds.has(c.id));
+  const selectedTagOptions = Array.from(
+    new Set(selectedCustomers.flatMap((c) => (Array.isArray(c.tags) ? c.tags : [])))
+  ).sort();
+  const pendingNewTags = Array.from(
+    new Set(
+      tagInput
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    )
+  );
+
+  const handleConfirmTagChange = async () => {
+    const isAdd = tagModal === "add";
+    const delta = isAdd ? pendingNewTags : Array.from(tagsToRemove);
+    if (delta.length === 0) {
+      setTagError(isAdd ? "Enter at least one tag." : "Select at least one tag to remove.");
+      return;
+    }
+    setTagSaving(true);
+    setTagError("");
+
+    let failed = 0;
+    let lastError = "";
+    for (const c of selectedCustomers) {
+      const current = Array.isArray(c.tags) ? c.tags : [];
+      const next = isAdd
+        ? Array.from(new Set([...current, ...delta]))
+        : current.filter((t) => !delta.includes(t));
+      if (next.length === current.length && next.every((t, i) => t === current[i])) continue;
+      const res = await apiPatch(`/api/v1/customers/${c.id}/`, { tags: next });
+      if (!res.ok) {
+        failed++;
+        lastError = res.formError || res.fieldErrors?.tags || res.error || "Failed to update tags.";
+      }
+    }
+
+    setTagSaving(false);
+    await fetchCustomers(searchQuery);
+    if (failed === 0) {
+      setTagModal(null);
+      showToast(isAdd ? "Tags added." : "Tags removed.");
+    } else {
+      setTagError(`Failed for ${failed} of ${selectedCustomers.length} customers: ${lastError}`);
+    }
+  };
+
+  const handleConfirmBulkEdit = async () => {
+    const payload = {};
+    if (bulkSubscription) payload.email_subscription_status = bulkSubscription;
+    if (bulkTaxExempt) payload.tax_exempt = bulkTaxExempt === "true";
+    if (Object.keys(payload).length === 0) {
+      setBulkError("Choose at least one field to change.");
+      return;
+    }
+    setBulkSaving(true);
+    setBulkError("");
+
+    let failed = 0;
+    let lastError = "";
+    for (const c of selectedCustomers) {
+      const res = await apiPatch(`/api/v1/customers/${c.id}/`, payload);
+      if (!res.ok) {
+        failed++;
+        lastError =
+          res.formError ||
+          (res.fieldErrors && Object.values(res.fieldErrors)[0]) ||
+          res.error ||
+          "Failed to update customer.";
+      }
+    }
+
+    setBulkSaving(false);
+    await fetchCustomers(searchQuery);
+    if (failed === 0) {
+      setBulkEditOpen(false);
+      const n = selectedCustomers.length;
+      showToast(`Updated ${n} ${n > 1 ? "customers" : "customer"}.`);
+    } else {
+      setBulkError(`Failed for ${failed} of ${selectedCustomers.length} customers: ${lastError}`);
     }
   };
 
@@ -302,7 +517,165 @@ export default function AdminCustomers() {
   };
 
   const handleImport = () => {
-    showToast("Customer import feature ready.");
+    if (!canManage) {
+      showToast("You don't have permission to import customers.");
+      return;
+    }
+    importInputRef.current?.click();
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file
+    if (!file) return;
+
+    if (file.size > MAX_IMPORT_BYTES) {
+      setImportSummary({
+        created: 0,
+        updated: 0,
+        failed: 0,
+        errors: [],
+        fatal: `"${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). The maximum CSV import size is 5MB.`,
+      });
+      return;
+    }
+    if (!/\.csv$/i.test(file.name)) {
+      setImportSummary({
+        created: 0,
+        updated: 0,
+        failed: 0,
+        errors: [],
+        fatal: "Please choose a .csv file.",
+      });
+      return;
+    }
+
+    setImporting(true);
+    setImportSummary(null);
+    const fail = (fatal) => {
+      setImporting(false);
+      setImportSummary({ created: 0, updated: 0, failed: 0, errors: [], fatal });
+    };
+
+    let rows;
+    try {
+      rows = parseCsv(await file.text());
+    } catch {
+      fail("Could not read the file.");
+      return;
+    }
+    if (rows.length < 2) {
+      fail("The CSV has no data rows.");
+      return;
+    }
+
+    const header = rows[0].map((h) => h.trim().toLowerCase());
+    const col = (name) => header.indexOf(name);
+    const idx = {
+      first: col("first name"),
+      last: col("last name"),
+      email: col("email"),
+      status: col("subscription status"),
+      location: col("location"),
+    };
+    if (idx.email === -1) {
+      fail(
+        'The CSV must have an "Email" column (expected: First Name, Last Name, Email, Subscription Status, Location).'
+      );
+      return;
+    }
+    const get = (r, i) => (i === -1 ? "" : (r[i] ?? "").trim());
+
+    // Match against ALL existing customers, not just the currently filtered list.
+    const existingRes = await apiGet("/api/v1/customers/");
+    const existingList = Array.isArray(existingRes.data)
+      ? existingRes.data
+      : Array.isArray(existingRes.data?.results)
+        ? existingRes.data.results
+        : null;
+    if (!existingRes.ok || !existingList) {
+      fail(existingRes.error || "Could not load existing customers to match against.");
+      return;
+    }
+    const byEmail = new Map(
+      existingList.filter((c) => c.email).map((c) => [c.email.trim().toLowerCase(), c])
+    );
+
+    let created = 0;
+    let updated = 0;
+    const errors = [];
+    const seen = new Set();
+
+    for (let n = 1; n < rows.length; n++) {
+      const r = rows[n];
+      const line = n + 1;
+      const email = get(r, idx.email).toLowerCase();
+      if (!email) {
+        errors.push(`Row ${line}: email is missing.`);
+        continue;
+      }
+      if (!EMAIL_PATTERN.test(email)) {
+        errors.push(`Row ${line}: "${email}" is not a valid email.`);
+        continue;
+      }
+      if (seen.has(email)) {
+        errors.push(`Row ${line}: duplicate email "${email}" in file.`);
+        continue;
+      }
+      seen.add(email);
+
+      let status = get(r, idx.status)
+        .toLowerCase()
+        .replace(/[\s-]+/g, "_");
+      if (status && !IMPORT_SUBSCRIPTION_STATUSES.includes(status)) {
+        errors.push(`Row ${line}: unknown subscription status "${get(r, idx.status)}".`);
+        continue;
+      }
+
+      // Orders / Amount Spent are computed and intentionally ignored.
+      const fields = {
+        first_name: get(r, idx.first),
+        last_name: get(r, idx.last),
+        ...parseLocation(get(r, idx.location)),
+      };
+      if (status) fields.email_subscription_status = status;
+
+      const existing = byEmail.get(email);
+      let res;
+      if (existing) {
+        // Only overwrite with non-empty values so blank cells never wipe data.
+        const payload = Object.fromEntries(Object.entries(fields).filter(([, v]) => v));
+        if (Object.keys(payload).length === 0) {
+          updated++;
+          continue;
+        }
+        res = await apiPatch(`/api/v1/customers/${existing.id}/`, payload);
+      } else {
+        res = await apiPost("/api/v1/customers/", {
+          ...fields,
+          email,
+          email_subscription_status: status || "not_subscribed",
+        });
+      }
+
+      if (res.ok) {
+        if (existing) updated++;
+        else created++;
+      } else {
+        errors.push(
+          `Row ${line} (${email}): ${
+            res.formError ||
+            (res.fieldErrors && Object.values(res.fieldErrors)[0]) ||
+            res.error ||
+            "Failed to save."
+          }`
+        );
+      }
+    }
+
+    setImporting(false);
+    setImportSummary({ created, updated, failed: errors.length, errors, fatal: "" });
+    if (created + updated > 0) fetchCustomers(searchQuery);
   };
 
   const handleConfirmDeleteCustomers = async () => {
@@ -424,12 +797,20 @@ export default function AdminCustomers() {
               >
                 Export
               </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={handleImportFile}
+              />
               <button
                 type="button"
                 onClick={handleImport}
-                className="rounded-lg bg-white border border-slate-300 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+                disabled={importing}
+                className="rounded-lg bg-white border border-slate-300 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-2xs disabled:opacity-50"
               >
-                Import
+                {importing ? "Importing..." : "Import"}
               </button>
               {canManage && (
                 <Link
@@ -472,6 +853,7 @@ export default function AdminCustomers() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search customers"
+                  style={{ outline: "none", boxShadow: "none" }}
                   className="w-full bg-transparent outline-none text-xs sm:text-sm text-ink placeholder:text-slate-400"
                 />
                 {searchQuery && (
@@ -485,13 +867,64 @@ export default function AdminCustomers() {
                 )}
               </div>
 
-              <button
-                type="button"
-                title="Table columns"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 transition shrink-0"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <select
+                  value={tagFilter}
+                  onChange={(e) => setTagFilter(e.target.value)}
+                  aria-label="Filter by tag"
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-slate-400"
+                >
+                  <option value="">All tags</option>
+                  {Array.from(new Set([...knownTags, ...(tagFilter ? [tagFilter] : [])]))
+                    .sort()
+                    .map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                </select>
+                <div className="relative" ref={columnsMenuRef}>
+                  <button
+                    type="button"
+                    title="Table columns"
+                    aria-label="Table columns"
+                    aria-expanded={isColumnsMenuOpen}
+                    onClick={() => setIsColumnsMenuOpen((prev) => !prev)}
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition shrink-0 ${
+                      isColumnsMenuOpen ? "bg-slate-100" : "bg-white"
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </button>
+                  {isColumnsMenuOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-xl border border-slate-200 bg-white p-1 text-left shadow-lg">
+                      <label className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs sm:text-[13px] text-slate-400">
+                        <input
+                          type="checkbox"
+                          checked
+                          disabled
+                          className="h-4 w-4 shrink-0 accent-orange-600 opacity-60"
+                        />
+                        Customer name
+                      </label>
+                      {OPTIONAL_COLUMNS.map((col) => (
+                        <label
+                          key={col.key}
+                          className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs sm:text-[13px] text-slate-700 transition-colors hover:bg-slate-100"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={showCol(col.key)}
+                            onChange={() => toggleColumn(col.key)}
+                            className="h-4 w-4 shrink-0 cursor-pointer accent-orange-600"
+                          />
+                          {col.label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* RESPONSIVE TABLE */}
@@ -524,7 +957,7 @@ export default function AdminCustomers() {
                       </th>
 
                       {/* Bulk actions and toggle spanning remaining columns */}
-                      <th colSpan={6} className="py-2 pr-6 font-normal">
+                      <th colSpan={visibleColCount - 1} className="py-2 pr-6 font-normal">
                         <div className="flex items-center justify-between gap-3">
                           {/* Left Action Buttons */}
                           <div className="flex items-center gap-2 flex-wrap">
@@ -709,15 +1142,21 @@ export default function AdminCustomers() {
                         </button>
                       </th>
                       <th className="py-3.5 px-3">Customer name</th>
-                      <th className="py-3.5 px-3">Email subscription</th>
-                      <th className="py-3.5 px-3">Location</th>
-                      <th className="py-3.5 px-3">
-                        <span className="inline-flex items-center gap-1 cursor-pointer">
-                          Orders <span className="text-[10px]">↑</span>
-                        </span>
-                      </th>
-                      <th className="py-3.5 px-3">Amount spent</th>
-                      <th className="py-3.5 pl-3 pr-6 text-right">Addresses</th>
+                      {showCol("subscription") && (
+                        <th className="py-3.5 px-3">Email subscription</th>
+                      )}
+                      {showCol("location") && <th className="py-3.5 px-3">Location</th>}
+                      {showCol("orders") && (
+                        <th className="py-3.5 px-3">
+                          <span className="inline-flex items-center gap-1 cursor-pointer">
+                            Orders <span className="text-[10px]">↑</span>
+                          </span>
+                        </th>
+                      )}
+                      {showCol("amount") && <th className="py-3.5 px-3">Amount spent</th>}
+                      {showCol("addresses") && (
+                        <th className="py-3.5 pl-3 pr-6 text-right">Addresses</th>
+                      )}
                     </tr>
                   )}
                 </thead>
@@ -733,18 +1172,31 @@ export default function AdminCustomers() {
                         <td className="py-4 px-3">
                           <div className="h-4 w-32 bg-slate-200 rounded" />
                         </td>
-                        <td className="py-4 px-3">
-                          <div className="h-5 w-24 bg-slate-200 rounded-full" />
-                        </td>
-                        <td className="py-4 px-3">
-                          <div className="h-4 w-40 bg-slate-100 rounded" />
-                        </td>
-                        <td className="py-4 px-3">
-                          <div className="h-4 w-6 bg-slate-200 rounded" />
-                        </td>
-                        <td className="py-4 pl-3 pr-6 text-right">
-                          <div className="h-4 w-12 bg-slate-200 rounded ml-auto" />
-                        </td>
+                        {showCol("subscription") && (
+                          <td className="py-4 px-3">
+                            <div className="h-5 w-24 bg-slate-200 rounded-full" />
+                          </td>
+                        )}
+                        {showCol("location") && (
+                          <td className="py-4 px-3">
+                            <div className="h-4 w-40 bg-slate-100 rounded" />
+                          </td>
+                        )}
+                        {showCol("orders") && (
+                          <td className="py-4 px-3">
+                            <div className="h-4 w-6 bg-slate-200 rounded" />
+                          </td>
+                        )}
+                        {showCol("amount") && (
+                          <td className="py-4 px-3">
+                            <div className="h-4 w-12 bg-slate-200 rounded" />
+                          </td>
+                        )}
+                        {showCol("addresses") && (
+                          <td className="py-4 pl-3 pr-6 text-right">
+                            <div className="h-4 w-12 bg-slate-200 rounded ml-auto" />
+                          </td>
+                        )}
                       </tr>
                     ))
                   ) : displayedCustomers.length > 0 ? (
@@ -801,63 +1253,88 @@ export default function AdminCustomers() {
                             {c.email && c.email !== fullName && (
                               <div className="text-[11px] text-slate-400">{c.email}</div>
                             )}
-                          </td>
-
-                          {/* Email subscription */}
-                          <td className="py-3.5 px-3">
-                            {isSubscribed ? (
-                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[rgba(24,24,27,0.22)] text-[#111827]">
-                                Subscribed
-                              </span>
-                            ) : isUnsubscribed ? (
-                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(234,88,12,0.25)] text-[#B08D57]">
-                                Unsubscribed
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(24,24,27,0.06)] text-[rgba(24,24,27,0.78)]">
-                                Not subscribed
-                              </span>
+                            {Array.isArray(c.tags) && c.tags.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {c.tags.map((t) => (
+                                  <span
+                                    key={t}
+                                    className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600"
+                                  >
+                                    {t}
+                                  </span>
+                                ))}
+                              </div>
                             )}
                           </td>
 
-                          {/* Location */}
-                          <td className="py-3.5 px-3 text-slate-700 text-xs sm:text-sm">
-                            {c.location ||
-                              [c.city, c.state, c.country].filter(Boolean).join(", ") ||
-                              "—"}
-                          </td>
-
-                          {/* Orders count */}
-                          <td className="py-3.5 px-3 text-slate-800">{c.orders_count ?? 0}</td>
-
-                          {/* Amount spent */}
-                          <td className="py-3.5 px-3 font-medium text-slate-900">
-                            {formatAmount(c.amount_spent || 0, storeCurrency)}
-                          </td>
-
-                          {/* Addresses Action */}
-                          <td className="py-3.5 pl-3 pr-6 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleSelectCustomer(c)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-                            >
-                              <NavIcon name="location" className="h-4 w-4" />
-                              <span>Manage addresses</span>
-                              {Array.isArray(c.addresses) && c.addresses.length > 0 && (
-                                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white text-slate-800 font-bold border border-slate-200">
-                                  {c.addresses.length}
+                          {/* Email subscription */}
+                          {showCol("subscription") && (
+                            <td className="py-3.5 px-3">
+                              {isSubscribed ? (
+                                <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[rgba(24,24,27,0.22)] text-[#111827]">
+                                  Subscribed
+                                </span>
+                              ) : isUnsubscribed ? (
+                                <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(234,88,12,0.25)] text-[#B08D57]">
+                                  Unsubscribed
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-medium bg-[rgba(24,24,27,0.06)] text-[rgba(24,24,27,0.78)]">
+                                  Not subscribed
                                 </span>
                               )}
-                            </button>
-                          </td>
+                            </td>
+                          )}
+
+                          {/* Location */}
+                          {showCol("location") && (
+                            <td className="py-3.5 px-3 text-slate-700 text-xs sm:text-sm">
+                              {c.location ||
+                                [c.city, c.state, c.country].filter(Boolean).join(", ") ||
+                                "—"}
+                            </td>
+                          )}
+
+                          {/* Orders count */}
+                          {showCol("orders") && (
+                            <td className="py-3.5 px-3 text-slate-800">{c.orders_count ?? 0}</td>
+                          )}
+
+                          {/* Amount spent */}
+                          {showCol("amount") && (
+                            <td className="py-3.5 px-3 font-medium text-slate-900">
+                              {formatAmount(c.amount_spent || 0, storeCurrency)}
+                            </td>
+                          )}
+
+                          {/* Addresses Action */}
+                          {showCol("addresses") && (
+                            <td className="py-3.5 pl-3 pr-6 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleSelectCustomer(c)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                              >
+                                <NavIcon name="location" className="h-4 w-4" />
+                                <span>Manage addresses</span>
+                                {Array.isArray(c.addresses) && c.addresses.length > 0 && (
+                                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-white text-slate-800 font-bold border border-slate-200">
+                                    {c.addresses.length}
+                                  </span>
+                                )}
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       );
                     })
                   ) : (
                     // EMPTY STATE
                     <tr>
-                      <td colSpan={7} className="py-16 text-center text-slate-500">
+                      <td
+                        colSpan={visibleColCount + 1}
+                        className="py-16 text-center text-slate-500"
+                      >
                         <div className="flex flex-col items-center justify-center space-y-2">
                           <NavIcon name="customers" className="h-8 w-8 text-slate-300" />
                           <p className="text-sm font-medium text-slate-700">No customers found</p>
@@ -1307,6 +1784,282 @@ export default function AdminCustomers() {
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm text-white shadow-xl animate-in slide-in-from-bottom duration-200">
           <Icon name="check" className="h-3.5 w-3.5" />
           <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* IMPORT SUMMARY MODAL */}
+      {importSummary && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-bold text-slate-900">Import customers</h3>
+              <button
+                type="button"
+                onClick={() => setImportSummary(null)}
+                aria-label="Close"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+              >
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+
+            {importSummary.fatal ? (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                {importSummary.fatal}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div className="text-lg font-bold text-slate-900">{importSummary.created}</div>
+                    <div className="text-[11px] text-slate-500">Created</div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div className="text-lg font-bold text-slate-900">{importSummary.updated}</div>
+                    <div className="text-[11px] text-slate-500">Updated</div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <div
+                      className={`text-lg font-bold ${
+                        importSummary.failed ? "text-red-600" : "text-slate-900"
+                      }`}
+                    >
+                      {importSummary.failed}
+                    </div>
+                    <div className="text-[11px] text-slate-500">Skipped (errors)</div>
+                  </div>
+                </div>
+                {importSummary.errors.length > 0 && (
+                  <ul className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                    {importSummary.errors.map((msg, i) => (
+                      <li key={i}>{msg}</li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setImportSummary(null)}
+                className="px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-600/90 rounded-lg transition"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BULK EDIT MODAL */}
+      {bulkEditOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-edit-title"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+              <div>
+                <h3 id="bulk-edit-title" className="text-sm font-bold text-slate-900">
+                  Bulk edit customers
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {selectedIds.size} {selectedIds.size > 1 ? "customers" : "customer"} selected
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={() => setBulkEditOpen(false)}
+                aria-label="Close"
+                className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              <p className="text-xs text-slate-500">
+                Only the fields you change will be applied to the selected customers.
+              </p>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="bulk-subscription"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Email subscription
+                </label>
+                <select
+                  id="bulk-subscription"
+                  value={bulkSubscription}
+                  onChange={(e) => setBulkSubscription(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-slate-400"
+                >
+                  <option value="">No change</option>
+                  <option value="subscribed">Subscribed</option>
+                  <option value="not_subscribed">Not subscribed</option>
+                  <option value="unsubscribed">Unsubscribed</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="bulk-tax-exempt"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Tax exempt
+                </label>
+                <select
+                  id="bulk-tax-exempt"
+                  value={bulkTaxExempt}
+                  onChange={(e) => setBulkTaxExempt(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none focus:border-slate-400"
+                >
+                  <option value="">No change</option>
+                  <option value="true">Tax exempt</option>
+                  <option value="false">Collect tax</option>
+                </select>
+              </div>
+
+              {bulkError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  {bulkError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-3">
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={() => setBulkEditOpen(false)}
+                className="rounded-lg px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={handleConfirmBulkEdit}
+                className="rounded-lg bg-orange-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-orange-600/90 disabled:opacity-50"
+              >
+                {bulkSaving ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BULK ADD / REMOVE TAGS MODAL */}
+      {tagModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-bold text-slate-900">
+                {tagModal === "add" ? "Add tags" : "Remove tags"}
+                <span className="ml-2 text-xs font-normal text-slate-500">
+                  {selectedIds.size} {selectedIds.size > 1 ? "customers" : "customer"}
+                </span>
+              </h3>
+              <button
+                type="button"
+                disabled={tagSaving}
+                onClick={() => setTagModal(null)}
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+              >
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            </div>
+
+            {tagModal === "add" ? (
+              <div className="space-y-2 text-xs">
+                <label className="block font-medium text-slate-700">
+                  Tag names (separate with commas)
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleConfirmTagChange();
+                    }
+                  }}
+                  placeholder="e.g. vip, wholesale"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-slate-500 text-sm"
+                />
+                {pendingNewTags.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {pendingNewTags.map((t) => (
+                      <span
+                        key={t}
+                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : selectedTagOptions.length === 0 ? (
+              <p className="text-xs text-slate-500">The selected customers have no tags.</p>
+            ) : (
+              <div className="space-y-1.5 text-sm max-h-60 overflow-y-auto">
+                {selectedTagOptions.map((t) => (
+                  <label key={t} className="flex items-center gap-2 text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={tagsToRemove.has(t)}
+                      onChange={() =>
+                        setTagsToRemove((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(t)) next.delete(t);
+                          else next.add(t);
+                          return next;
+                        })
+                      }
+                    />
+                    {t}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {tagError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                {tagError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={tagSaving}
+                onClick={() => setTagModal(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={tagSaving}
+                onClick={handleConfirmTagChange}
+                className="px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-600/90 rounded-lg transition disabled:opacity-50"
+              >
+                {tagSaving ? "Saving..." : tagModal === "add" ? "Add tags" : "Remove tags"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

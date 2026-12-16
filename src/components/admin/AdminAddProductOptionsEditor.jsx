@@ -19,7 +19,15 @@ import {
   formatStorePrice,
 } from "./AdminAddProductVariantUtils";
 
-function OptionsEditor({ productId, options, variants, startWithNew, onClose, onApplied }) {
+function OptionsEditor({
+  productId,
+  options,
+  variants,
+  startWithNew,
+  onlyOption,
+  onClose,
+  onApplied,
+}) {
   const storeCurrency = useStoreCurrency();
   const [opts, setOpts] = useState(() => [
     ...options.map((o) => ({
@@ -211,151 +219,154 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
     >
       {step === "edit" ? (
         <div className="space-y-4">
-          {opts.map((o, oi) => (
-            <div key={o.id} className="rounded-xl border border-slate-200 p-4">
-              <div className="flex items-end gap-2">
-                <label className="block flex-1">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Option name
-                  </span>
-                  <input
-                    value={o.name}
-                    onChange={(e) => update(o.id, () => ({ name: e.target.value }))}
-                    placeholder="e.g. Pack size"
-                    autoFocus={o.focus === "name"}
-                    className={cellInput}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setOpts((prev) => prev.filter((x) => x.id !== o.id))}
-                  className="h-9 rounded-full px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
-                >
-                  Remove option
-                </button>
-              </div>
-              <p className="mt-3 mb-1 text-xs font-semibold text-slate-700">
-                Values{" "}
-                <span className="font-normal text-slate-500">
-                  (drag, or use the arrows or Alt+↑/↓, to reorder)
-                </span>
-              </p>
-              <ul className="space-y-1.5">
-                {o.values.map((v, vi) => (
-                  <li
-                    key={v.id}
-                    draggable
-                    onDragStart={() => setDragging({ optionId: o.id, index: vi })}
-                    onDragOver={(e) => dragging?.optionId === o.id && e.preventDefault()}
-                    onDrop={() => {
-                      if (dragging?.optionId === o.id) moveValue(o.id, dragging.index, vi);
-                      setDragging(null);
-                    }}
-                    onDragEnd={() => setDragging(null)}
-                    className="flex items-center gap-1.5"
-                  >
-                    <span aria-hidden className="cursor-grab select-none px-1 text-slate-400">
-                      ⋮⋮
+          {/* onlyOption: "Edit" on one option shows just that option; the rest stay untouched in the data */}
+          {opts.map((o, oi) =>
+            onlyOption != null && o.original !== onlyOption && o.original != null ? null : (
+              <div key={o.id} className="rounded-xl border border-slate-200 p-4">
+                <div className="flex items-end gap-2">
+                  <label className="block flex-1">
+                    <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">
+                      Option name
                     </span>
                     <input
-                      value={v.value}
-                      aria-label={`${o.name || `Option ${oi + 1}`} value ${vi + 1}`}
-                      autoFocus={o.focus === "value" && vi === 0}
-                      onChange={(e) =>
-                        update(o.id, (opt) => ({
-                          values: opt.values.map((x) =>
-                            x.id === v.id ? { ...x, value: e.target.value } : x
-                          ),
-                        }))
-                      }
-                      onKeyDown={(e) => {
-                        if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-                          e.preventDefault();
-                          moveValue(o.id, vi, vi + (e.key === "ArrowUp" ? -1 : 1));
-                        }
-                      }}
+                      value={o.name}
+                      onChange={(e) => update(o.id, () => ({ name: e.target.value }))}
+                      placeholder="e.g. Pack size"
+                      autoFocus={o.focus === "name"}
                       className={cellInput}
                     />
-                    <button
-                      type="button"
-                      onClick={() => moveValue(o.id, vi, vi - 1)}
-                      disabled={vi === 0}
-                      aria-label={`Move ${v.value || "value"} up`}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
-                    >
-                      <Icon name="arrow-up" className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveValue(o.id, vi, vi + 1)}
-                      disabled={vi === o.values.length - 1}
-                      aria-label={`Move ${v.value || "value"} down`}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
-                    >
-                      <Icon name="arrow-down" className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        update(o.id, (opt) => ({
-                          values: opt.values.filter((x) => x.id !== v.id),
-                          defaultValue: opt.defaultValue === v.id ? "" : opt.defaultValue,
-                        }))
-                      }
-                      aria-label={`Remove ${v.value || "value"}`}
-                      className="h-8 w-8 rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() =>
-                  update(o.id, (opt) => ({
-                    values: [...opt.values, { id: draftId(), value: "", original: null }],
-                  }))
-                }
-                className="mt-2 text-xs font-semibold text-charcoal-navy hover:underline"
-              >
-                + Add value
-              </button>
-              {o.original == null && variants.length > 0 && (
-                <label className="mt-3 block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Value for the {variants.length} existing variant
-                    {variants.length === 1 ? "" : "s"}
-                  </span>
-                  <select
-                    value={o.defaultValue}
-                    onChange={(e) => update(o.id, () => ({ defaultValue: e.target.value }))}
-                    className={cellInput}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setOpts((prev) => prev.filter((x) => x.id !== o.id))}
+                    className="h-9 rounded-full px-3 text-[12.5px] font-semibold text-red-700 hover:bg-red-50"
                   >
-                    <option value="">Choose a value</option>
-                    {o.values
-                      .filter((v) => v.value.trim())
-                      .map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.value.trim()}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          ))}
+                    Remove option
+                  </button>
+                </div>
+                <p className="mt-3 mb-1 text-[12.5px] font-semibold text-slate-700">
+                  Values{" "}
+                  <span className="font-normal text-slate-500">
+                    (drag, or use the arrows or Alt+↑/↓, to reorder)
+                  </span>
+                </p>
+                <ul className="space-y-1.5">
+                  {o.values.map((v, vi) => (
+                    <li
+                      key={v.id}
+                      draggable
+                      onDragStart={() => setDragging({ optionId: o.id, index: vi })}
+                      onDragOver={(e) => dragging?.optionId === o.id && e.preventDefault()}
+                      onDrop={() => {
+                        if (dragging?.optionId === o.id) moveValue(o.id, dragging.index, vi);
+                        setDragging(null);
+                      }}
+                      onDragEnd={() => setDragging(null)}
+                      className="flex items-center gap-1.5"
+                    >
+                      <span aria-hidden className="cursor-grab select-none px-1 text-slate-400">
+                        ⋮⋮
+                      </span>
+                      <input
+                        value={v.value}
+                        aria-label={`${o.name || `Option ${oi + 1}`} value ${vi + 1}`}
+                        autoFocus={o.focus === "value" && vi === 0}
+                        onChange={(e) =>
+                          update(o.id, (opt) => ({
+                            values: opt.values.map((x) =>
+                              x.id === v.id ? { ...x, value: e.target.value } : x
+                            ),
+                          }))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                            e.preventDefault();
+                            moveValue(o.id, vi, vi + (e.key === "ArrowUp" ? -1 : 1));
+                          }
+                        }}
+                        className={cellInput}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => moveValue(o.id, vi, vi - 1)}
+                        disabled={vi === 0}
+                        aria-label={`Move ${v.value || "value"} up`}
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                      >
+                        <Icon name="arrow-up" className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveValue(o.id, vi, vi + 1)}
+                        disabled={vi === o.values.length - 1}
+                        aria-label={`Move ${v.value || "value"} down`}
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                      >
+                        <Icon name="arrow-down" className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update(o.id, (opt) => ({
+                            values: opt.values.filter((x) => x.id !== v.id),
+                            defaultValue: opt.defaultValue === v.id ? "" : opt.defaultValue,
+                          }))
+                        }
+                        aria-label={`Remove ${v.value || "value"}`}
+                        className="h-8 w-8 rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update(o.id, (opt) => ({
+                      values: [...opt.values, { id: draftId(), value: "", original: null }],
+                    }))
+                  }
+                  className="mt-2 text-[12.5px] font-semibold text-charcoal-navy hover:underline"
+                >
+                  + Add value
+                </button>
+                {o.original == null && variants.length > 0 && (
+                  <label className="mt-3 block">
+                    <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">
+                      Value for the {variants.length} existing variant
+                      {variants.length === 1 ? "" : "s"}
+                    </span>
+                    <select
+                      value={o.defaultValue}
+                      onChange={(e) => update(o.id, () => ({ defaultValue: e.target.value }))}
+                      className={cellInput}
+                    >
+                      <option value="">Choose a value</option>
+                      {o.values
+                        .filter((v) => v.value.trim())
+                        .map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.value.trim()}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )
+          )}
           {opts.length < MAX_PRODUCT_OPTIONS && (
             <button
               type="button"
               onClick={() => setOpts((prev) => [...prev, blankOption()])}
-              className="text-sm font-semibold text-charcoal-navy hover:underline"
+              className="text-[14px] leading-5 font-semibold text-charcoal-navy hover:underline"
             >
               + Add another option
             </button>
           )}
           {problems.length > 0 && changed && (
-            <ul role="alert" className="list-disc space-y-0.5 pl-5 text-xs text-red-600">
+            <ul role="alert" className="list-disc space-y-0.5 pl-5 text-[12.5px] text-red-600">
               {[...new Set(problems)].map((p) => (
                 <li key={p}>{p}</li>
               ))}
@@ -363,7 +374,7 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
           )}
         </div>
       ) : (
-        <div className="space-y-4 text-sm">
+        <div className="space-y-4 text-[14px] leading-5">
           <p className="text-slate-600">
             {preview.kept.length} variant{preview.kept.length === 1 ? "" : "s"} keep their ID, price
             and stock.
@@ -374,7 +385,7 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
                 {preview.created.length} variant{preview.created.length === 1 ? "" : "s"} will be
                 created
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-[12.5px] text-slate-500">
                 Each gets the first variant's price ({formatStorePrice(basePrice, storeCurrency)})
                 and the SKU shown, which you can change later. They start as Not tracked.
               </p>
@@ -382,7 +393,7 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
                 {preview.created.map((c) => (
                   <li key={c.sku}>
                     {Object.values(c.values).join(" / ") || "Default variant"}{" "}
-                    <span className="text-xs text-slate-500">({c.sku})</span>
+                    <span className="text-[12.5px] text-slate-500">({c.sku})</span>
                   </li>
                 ))}
               </ul>
@@ -397,11 +408,12 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
               <ul className="mt-1 max-h-40 list-disc overflow-y-auto pl-5 text-red-800">
                 {preview.removed.map((r) => (
                   <li key={r.variant.id}>
-                    {variantName(r.variant, options)} <span className="text-xs">({r.why})</span>
+                    {variantName(r.variant, options)}{" "}
+                    <span className="text-[12.5px]">({r.why})</span>
                   </li>
                 ))}
               </ul>
-              <label className="mt-2 flex items-center gap-2 text-xs font-medium text-red-900">
+              <label className="mt-2 flex items-center gap-2 text-[12.5px] font-medium text-red-900">
                 <input
                   type="checkbox"
                   checked={confirmDelete}
@@ -426,7 +438,7 @@ function OptionsEditor({ productId, options, variants, startWithNew, onClose, on
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className="mt-3 text-[14px] leading-5 text-red-600">
           {error}
         </p>
       )}
