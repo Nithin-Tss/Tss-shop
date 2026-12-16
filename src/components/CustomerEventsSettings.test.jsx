@@ -37,7 +37,12 @@ afterEach(() => {
 });
 
 function mockCustomerEventsApis({
-  liveData = { visitors_now: 4, total_sessions: 42, total_orders: 3, refreshed_at: new Date().toISOString() },
+  liveData = {
+    visitors_now: 4,
+    total_sessions: 42,
+    total_orders: 3,
+    refreshed_at: new Date().toISOString(),
+  },
   endpoints = [{ id: "ep1", is_active: true, events: ["orders/create"] }],
   eventTypes = ["orders/create", "customers/create"],
 } = {}) {

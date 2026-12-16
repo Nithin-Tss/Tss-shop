@@ -325,7 +325,9 @@ function IntegrationConfigModal({ integration, onClose, onSave }) {
                 id="integration-config-modal-title"
                 className="text-[15px] font-semibold text-gray-900"
               >
-                {integration.configured ? `Edit ${integration.name}` : `Configure ${integration.name}`}
+                {integration.configured
+                  ? `Edit ${integration.name}`
+                  : `Configure ${integration.name}`}
               </h3>
               <p className="mt-0.5 text-[12px] text-gray-500">{integration.description}</p>
             </div>
@@ -359,9 +361,7 @@ function IntegrationConfigModal({ integration, onClose, onSave }) {
               placeholder={integration.fieldPlaceholder || "Enter identifier"}
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-[13px] text-gray-900 outline-none transition focus:border-[#B08D57]"
             />
-            {validationError && (
-              <p className="mt-1 text-[11px] text-red-600">{validationError}</p>
-            )}
+            {validationError && <p className="mt-1 text-[11px] text-red-600">{validationError}</p>}
           </div>
 
           <div>
@@ -477,7 +477,9 @@ function EventActivityDetailsDrawer({ event, onClose }) {
           {event.isPreview && (
             <div className="flex items-start gap-2 rounded-xl border border-[#EAECEF] bg-[#FAFAFB] px-3 py-2.5 text-[12px] text-gray-600">
               <Info size={14} className="mt-0.5 shrink-0" style={{ color: GOLD_TEXT }} />
-              <span>UI Preview event sample. Live event payload inspection requires backend event logs.</span>
+              <span>
+                UI Preview event sample. Live event payload inspection requires backend event logs.
+              </span>
             </div>
           )}
 
@@ -496,7 +498,9 @@ function EventActivityDetailsDrawer({ event, onClose }) {
               </div>
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[12px]">
                 <span className="text-gray-500">Event timestamp</span>
-                <span className="font-medium text-gray-900">{formatTimestamp(event.timestamp)}</span>
+                <span className="font-medium text-gray-900">
+                  {formatTimestamp(event.timestamp)}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[12px]">
                 <span className="text-gray-500">Event source</span>
@@ -512,7 +516,9 @@ function EventActivityDetailsDrawer({ event, onClose }) {
             <div className="divide-y divide-[#EAECEF] rounded-xl border border-[#EAECEF]">
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[12px]">
                 <span className="text-gray-500">Name</span>
-                <span className="font-medium text-gray-900">{event.customer?.name || "Guest Visitor"}</span>
+                <span className="font-medium text-gray-900">
+                  {event.customer?.name || "Guest Visitor"}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[12px]">
                 <span className="text-gray-500">Email</span>
@@ -520,7 +526,9 @@ function EventActivityDetailsDrawer({ event, onClose }) {
               </div>
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[12px]">
                 <span className="text-gray-500">Customer ID</span>
-                <span className="font-mono font-medium text-gray-900">{event.customer?.id || "—"}</span>
+                <span className="font-mono font-medium text-gray-900">
+                  {event.customer?.id || "—"}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[12px]">
                 <span className="text-gray-500">Customer type</span>
@@ -737,8 +745,7 @@ export default function CustomerEventsSettings({ onOpenSection }) {
 
   const setCustomerIntegrations = (updater) => {
     setIntegrationsState((prev) => {
-      const currentItems =
-        prev.storeId === storeId ? prev.items : loadStoreIntegrations(storeId);
+      const currentItems = prev.storeId === storeId ? prev.items : loadStoreIntegrations(storeId);
       const nextItems = typeof updater === "function" ? updater(currentItems) : updater;
       saveStoreIntegrations(storeId, nextItems);
       return { storeId, items: nextItems };
@@ -898,17 +905,12 @@ export default function CustomerEventsSettings({ onOpenSection }) {
 
       return true;
     });
-    },
-    [previewEvents, searchQuery, dateFilter, eventTypeFilter, statusFilter, referenceNow]
-  );
+  }, [previewEvents, searchQuery, dateFilter, eventTypeFilter, statusFilter, referenceNow]);
 
   const PAGE_SIZE = 5;
   const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedEvents = filteredEvents.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
-  );
+  const paginatedEvents = filteredEvents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
@@ -1050,9 +1052,7 @@ export default function CustomerEventsSettings({ onOpenSection }) {
           <section aria-label="Event tracking dashboard" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-[14px] font-semibold text-gray-900">
-                  Event tracking overview
-                </h3>
+                <h3 className="text-[14px] font-semibold text-gray-900">Event tracking overview</h3>
                 <p className="text-[12px] text-gray-500">
                   Summary of active tracking integrations and event delivery
                 </p>
@@ -1091,8 +1091,8 @@ export default function CustomerEventsSettings({ onOpenSection }) {
                   {activeIntegrationsCount}
                 </p>
                 <p className="mt-1 text-[11px] text-gray-500">
-                  {activeCustomIntegrationCount} pixel{activeCustomIntegrationCount === 1 ? "" : "s"} ·{" "}
-                  {activeBuiltInCount} built-in
+                  {activeCustomIntegrationCount} pixel
+                  {activeCustomIntegrationCount === 1 ? "" : "s"} · {activeBuiltInCount} built-in
                 </p>
               </div>
 
@@ -1116,9 +1116,7 @@ export default function CustomerEventsSettings({ onOpenSection }) {
                   <span className="text-[12px] font-medium text-gray-500">Failed Events</span>
                   <AlertTriangle
                     size={16}
-                    className={
-                      dashboardMetrics.failedEvents > 0 ? "text-red-600" : "text-gray-400"
-                    }
+                    className={dashboardMetrics.failedEvents > 0 ? "text-red-600" : "text-gray-400"}
                   />
                 </div>
                 <p className="mt-2 text-[22px] font-semibold text-gray-900">
@@ -1133,11 +1131,10 @@ export default function CustomerEventsSettings({ onOpenSection }) {
           <div className="rounded-2xl border border-[#EAECEF] bg-white shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECEF] px-5 py-4">
               <div>
-                <h3 className="text-[14px] font-semibold text-gray-900">
-                  Integration management
-                </h3>
+                <h3 className="text-[14px] font-semibold text-gray-900">Integration management</h3>
                 <p className="mt-0.5 text-[12px] text-gray-500">
-                  Configure client-side marketing pixels and custom tracking integrations for this store
+                  Configure client-side marketing pixels and custom tracking integrations for this
+                  store
                 </p>
               </div>
 
@@ -1309,7 +1306,8 @@ export default function CustomerEventsSettings({ onOpenSection }) {
                   </span>
                 </div>
                 <p className="mt-0.5 text-[12px] text-gray-500">
-                  Recent customer events and delivery status (preview dataset shown while backend event logs are unavailable)
+                  Recent customer events and delivery status (preview dataset shown while backend
+                  event logs are unavailable)
                 </p>
               </div>
 
@@ -1495,10 +1493,7 @@ export default function CustomerEventsSettings({ onOpenSection }) {
                           </td>
                           <td className="px-4 py-3.5 text-gray-700">{evt.source}</td>
                           <td className="px-4 py-3.5">
-                            <StatusBadge
-                              label={evt.status}
-                              tone={getEventStatusTone(evt.status)}
-                            />
+                            <StatusBadge label={evt.status} tone={getEventStatusTone(evt.status)} />
                           </td>
                           <td className="px-5 py-3.5 text-right">
                             <button
@@ -1687,10 +1682,7 @@ export default function CustomerEventsSettings({ onOpenSection }) {
         confirmText="Delete integration"
       />
 
-      <EventActivityDetailsDrawer
-        event={selectedEvent}
-        onClose={() => setSelectedEvent(null)}
-      />
+      <EventActivityDetailsDrawer event={selectedEvent} onClose={() => setSelectedEvent(null)} />
     </div>
   );
 }

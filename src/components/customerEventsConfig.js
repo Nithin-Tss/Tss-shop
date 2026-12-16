@@ -7,7 +7,8 @@ export const DEFAULT_CUSTOMER_INTEGRATIONS = [
   {
     id: "ga4",
     name: "Google Analytics 4",
-    description: "Track storefront pageviews, product views, checkout funnels, and purchase events.",
+    description:
+      "Track storefront pageviews, product views, checkout funnels, and purchase events.",
     fieldLabel: "Measurement ID",
     fieldPlaceholder: "G-XXXXXXXXXX",
     trackingId: "",
