@@ -1379,22 +1379,6 @@ export default function AdminCustomerDetails() {
                     <p className="text-xs text-slate-700">Collect tax</p>
                   </div>
 
-                  {/* CARD 5: STORE CREDIT */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Store credit</h2>
-                      <button
-                        type="button"
-                        onClick={() => showToast("Store credit balance is $0.00.")}
-                        className="text-slate-400 hover:text-slate-700 transition"
-                        title="Edit store credit"
-                      >
-                        <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
-                      </button>
-                    </div>
-                    <p className="text-xs text-slate-500">None</p>
-                  </div>
-
                   {/* CARD 6: TAGS */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-3">
                     <div className="flex items-center justify-between">
