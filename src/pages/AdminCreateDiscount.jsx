@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import AdminSidebar, { AdminHeader } from "@/components/AdminSidebar";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import { ALL_COUNTRIES } from "@/lib/countries";
 import Icon from "@/components/Icons";
 import {
@@ -17,11 +17,14 @@ import { ItemPickerModal } from "@/components/admin/AdminCreateDiscountItemPicke
 export default function AdminCreateDiscount({ initialType }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { discountType: routeParamType } = useParams();
+  const { discountType: routeParamType, discountId } = useParams();
+  const isEdit = Boolean(discountId);
+  const [editType, setEditType] = useState("");
   const [searchParams] = useSearchParams();
 
   // Resolve discount type
   const resolvedType = useMemo(() => {
+    if (isEdit && editType) return editType;
     const raw = initialType || routeParamType || searchParams.get("type") || "";
     if (raw.includes("buy-x") || raw.includes("buy_x")) return "buy-x-get-y";
     if (raw.includes("order")) return "amount-off-order";
@@ -31,7 +34,7 @@ export default function AdminCreateDiscount({ initialType }) {
     if (location.pathname.includes("amount-off-order")) return "amount-off-order";
     if (location.pathname.includes("free-shipping")) return "free-shipping";
     return "amount-off-products";
-  }, [initialType, routeParamType, searchParams, location.pathname]);
+  }, [isEdit, editType, initialType, routeParamType, searchParams, location.pathname]);
 
   const typeConfig = TYPE_CONFIG[resolvedType] || TYPE_CONFIG["amount-off-products"];
 
@@ -196,6 +199,68 @@ export default function AdminCreateDiscount({ initialType }) {
     };
   }, [loadCatalog]);
 
+  // Edit mode: load the existing discount and prefill the form
+  const [loadingDiscount, setLoadingDiscount] = useState(isEdit);
+  useEffect(() => {
+    if (!isEdit) return undefined;
+    let active = true;
+    (async () => {
+      setLoadingDiscount(true);
+      const res = await apiGet(`/api/v1/discounts/${discountId}/`);
+      if (!active) return;
+      setLoadingDiscount(false);
+      if (!res.ok || !res.data) {
+        setServerMessage({ type: "error", text: "Could not load this discount." });
+        return;
+      }
+      const d = res.data;
+      const stubs = (ids) =>
+        (Array.isArray(ids) ? ids : []).map((p) => (typeof p === "object" ? p : { id: p }));
+      const hasCodes = Array.isArray(d.codes) && d.codes.length > 0;
+      const products = stubs(d.products);
+      const numericValue = Number(d.value) || 0;
+
+      if (d.discount_type === "buy_x_get_y") setEditType("buy-x-get-y");
+      else if (d.discount_type === "fixed_amount" && numericValue === 0)
+        setEditType("free-shipping");
+      else if (products.length > 0) setEditType("amount-off-products");
+      else setEditType("amount-off-order");
+
+      setMethod(hasCodes ? "code" : "automatic");
+      setCode(hasCodes ? d.codes[0] : "");
+      setTitle(hasCodes ? "" : d.name || "");
+      setValueType(d.discount_type === "fixed_amount" ? "fixed_amount" : "percentage");
+      setDiscountValue(numericValue ? String(numericValue) : "");
+      setSelectedProducts(products);
+      setBuyRequirementValue(String(d.buy_quantity || 1));
+      setGetYQuantity(String(d.get_quantity || 1));
+      setBuySelectedProducts(stubs(d.buy_products));
+      setGetYSelectedProducts(stubs(d.get_products));
+      if (d.minimum_order_amount) {
+        setMinRequirement("amount");
+        setMinAmount(String(Number(d.minimum_order_amount)));
+      }
+      if (d.usage_limit) {
+        setLimitTotalUses(true);
+        setTotalUsesLimit(String(d.usage_limit));
+      }
+      setLimitOnePerCustomer(Boolean(d.per_customer_limit));
+      if (d.starts_at) {
+        setStartDate(d.starts_at.slice(0, 10));
+        setStartTime(d.starts_at.slice(11, 16) || "00:00");
+      }
+      if (d.ends_at) {
+        setHasEndDate(true);
+        setEndDate(d.ends_at.slice(0, 10));
+        setEndTime(d.ends_at.slice(11, 16) || "23:59");
+      }
+      loadCatalog(); // resolve product titles for the prefilled ids
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isEdit, discountId, loadCatalog]);
+
   // Tag chip handler
   const handleAddTag = (e) => {
     if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
@@ -309,7 +374,7 @@ export default function AdminCreateDiscount({ initialType }) {
       name: finalName,
       discount_type: backendDiscountType,
       value: numericValue,
-      is_active: true,
+      ...(isEdit ? {} : { is_active: true }),
       codes: finalCodes,
       products: targetProductIds,
       usage_limit: limitTotalUses && totalUsesLimit ? Number(totalUsesLimit) : null,
@@ -333,7 +398,9 @@ export default function AdminCreateDiscount({ initialType }) {
     };
 
     try {
-      const res = await apiPost("/api/v1/discounts/", payload);
+      const res = isEdit
+        ? await apiPatch(`/api/v1/discounts/${discountId}/`, payload)
+        : await apiPost("/api/v1/discounts/", payload);
       if (res.ok) {
         setServerMessage({
           type: "success",
@@ -532,7 +599,9 @@ export default function AdminCreateDiscount({ initialType }) {
               </Link>
               <div>
                 <h1 className="text-xl font-semibold text-charcoal-navy">{typeConfig.title}</h1>
-                <p className="text-xs text-slate-500">Create discount</p>
+                <p className="text-xs text-slate-500">
+                  {isEdit ? "Edit discount" : "Create discount"}
+                </p>
               </div>
             </div>
 
@@ -547,7 +616,7 @@ export default function AdminCreateDiscount({ initialType }) {
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={saving}
+                disabled={saving || loadingDiscount}
                 className="rounded-lg bg-orange-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save discount"}

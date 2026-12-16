@@ -224,6 +224,10 @@ export default function App() {
               element={<AdminCreateDiscount />}
             />
             <Route
+              path="/admin/online-store/discounts/:discountId/edit"
+              element={<AdminCreateDiscount />}
+            />
+            <Route
               path="/admin/online-store/discounts/amount-off-products"
               element={<AdminCreateDiscount initialType="amount-off-products" />}
             />
