@@ -770,9 +770,7 @@ export default function AdminCustomerDetails() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-0">
                 {/* Amount spent */}
                 <div>
-                  <div className="text-xs font-medium text-slate-500">
-                    Amount spent
-                  </div>
+                  <div className="text-xs font-medium text-slate-500">Amount spent</div>
                   <div className="text-base sm:text-lg font-bold text-slate-900 mt-1">
                     {amountSpent}
                   </div>
@@ -780,9 +778,7 @@ export default function AdminCustomerDetails() {
 
                 {/* Orders */}
                 <div>
-                  <div className="text-xs font-medium text-slate-500">
-                    Orders
-                  </div>
+                  <div className="text-xs font-medium text-slate-500">Orders</div>
                   <div className="text-base sm:text-lg font-bold text-slate-900 mt-1">
                     {ordersCount}
                   </div>
@@ -790,9 +786,7 @@ export default function AdminCustomerDetails() {
 
                 {/* Customer since */}
                 <div>
-                  <div className="text-xs font-medium text-slate-500">
-                    Customer since
-                  </div>
+                  <div className="text-xs font-medium text-slate-500">Customer since</div>
                   <div className="text-base sm:text-lg font-bold text-slate-900 mt-1">
                     {customerSince}
                   </div>
@@ -815,7 +809,9 @@ export default function AdminCustomerDetails() {
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
                     {/* Header */}
                     <div className="flex items-center justify-between mb-3">
-                      <h2 className="text-[13px] font-semibold text-slate-900">Last order placed</h2>
+                      <h2 className="text-[13px] font-semibold text-slate-900">
+                        Last order placed
+                      </h2>
                       {latestOrder && (
                         <div className="flex items-center gap-3">
                           <Link
@@ -1232,7 +1228,9 @@ export default function AdminCustomerDetails() {
                   {/* CARD 1: CONTACT INFORMATION */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
                     <div className="flex items-center justify-between" ref={contactMenuRef}>
-                      <h2 className="text-[13px] font-semibold text-slate-900">Contact information</h2>
+                      <h2 className="text-[13px] font-semibold text-slate-900">
+                        Contact information
+                      </h2>
                       <div className="relative">
                         <button
                           type="button"
@@ -1365,7 +1363,9 @@ export default function AdminCustomerDetails() {
 
                   {/* CARD 3: MARKETING SUBSCRIPTIONS */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
-                    <h2 className="text-[13px] font-semibold text-slate-900">Marketing subscriptions</h2>
+                    <h2 className="text-[13px] font-semibold text-slate-900">
+                      Marketing subscriptions
+                    </h2>
                     <p className="text-xs font-medium text-slate-700">
                       {customer.email_subscription_status === "subscribed"
                         ? "Email"
