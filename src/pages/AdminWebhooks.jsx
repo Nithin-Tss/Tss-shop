@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
@@ -25,6 +25,7 @@ const when = (value) => (value ? new Date(value).toLocaleString() : "—");
 
 export default function WebhooksPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [endpoints, setEndpoints] = useState([]);
@@ -145,8 +146,17 @@ export default function WebhooksPage() {
   };
 
   const goBack = () => {
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate("/admin/online-store/settings");
+    const fromSection = location.state?.fromSection;
+    if (typeof fromSection === "string" && fromSection.trim()) {
+      navigate(`/admin/settings?section=${encodeURIComponent(fromSection)}`);
+      return;
+    }
+    const fromPath = location.state?.from;
+    if (typeof fromPath === "string" && fromPath.startsWith("/admin/")) {
+      navigate(fromPath);
+      return;
+    }
+    navigate("/admin/online-store/settings");
   };
 
   return (
@@ -158,23 +168,24 @@ export default function WebhooksPage() {
       <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
         <AdminSidebar />
         <main className="min-w-0 max-w-full flex-1 admin-help-pad">
-          <header className="flex items-center gap-3 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
+            <div className="flex items-center gap-2.5 text-ink">
+              <PageIcon name="apps" />
+              <h1 className="text-xl font-semibold text-ink">Webhooks</h1>
+            </div>
+
             <button
               type="button"
               onClick={goBack}
               aria-label="Back"
-              title="Back"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-orange-600"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-slate-50"
             >
-              <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <span>Back to Settings</span>
             </button>
-            <div className="flex items-center gap-2.5">
-              <PageIcon name="apps" />
-              <h1 className="text-xl font-semibold">Webhooks</h1>
-            </div>
           </header>
 
-          <div className="p-5">
+          <div className="px-4 py-6 sm:px-6">
             {error && (
               <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
                 {error}
