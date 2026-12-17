@@ -37,6 +37,7 @@ import {
   validatePhone,
 } from "@/lib/countries";
 import { currencyOptions } from "@/lib/formatPrice";
+import { EMAIL_PATTERN, emailError } from "@/lib/validation";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiDelete, apiGet, apiPatch, apiPost, syncAccess } from "@/lib/api";
 import { STORES_PATH, getActiveStore, getSession, storeCan } from "@/lib/auth";
@@ -702,6 +703,33 @@ export default function AdminSettings() {
     }
   };
 
+  const handleEmailChange = (e) => {
+    const nextEmail = e.target.value;
+    setEmail(nextEmail);
+    if (errors.contactEmail) {
+      const trimmed = nextEmail.trim();
+      if ((!trimmed && email.trim() !== "") || EMAIL_PATTERN.test(trimmed)) {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next.contactEmail;
+          return next;
+        });
+      }
+    }
+  };
+
+  const handleAddressChange = (e) => {
+    const nextAddress = e.target.value;
+    setAddress(nextAddress);
+    if (errors.address && nextAddress.trim().length <= 500) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.address;
+        return next;
+      });
+    }
+  };
+
   const handlePhoneChange = (e) => {
     const raw = e.target.value;
     const hasLeadingPlus = raw.startsWith("+");
@@ -767,11 +795,28 @@ export default function AdminSettings() {
   const handleSave = async () => {
     if (!storeId || saving || !isOwner) return;
 
+    const contactEmailErr = email.trim() ? emailError(email) : "";
     const phoneCheck = validatePhone(phone, phoneCountry.code);
+    const addressErr =
+      address.trim().length > 500 ? "Ensure this field has no more than 500 characters." : "";
+    const validationErrors = {};
+
+    if (contactEmailErr) {
+      validationErrors.contactEmail = contactEmailErr;
+    }
     if (!phoneCheck.isValid) {
+      validationErrors.phone = phoneCheck.error;
       setPhoneError(phoneCheck.error);
-      setErrors({});
-      setMessage({ type: "error", text: phoneCheck.error });
+    } else {
+      setPhoneError("");
+    }
+    if (addressErr) {
+      validationErrors.address = addressErr;
+    }
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      setMessage({ type: "error", text: "Please fix the highlighted fields." });
       return;
     }
 
@@ -907,6 +952,12 @@ export default function AdminSettings() {
     row: "flex flex-col gap-3 py-4 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between lg:gap-8",
     input:
       "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-ink outline-none transition focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30 disabled:bg-slate-50 disabled:text-slate-400",
+    inputClass: (hasError) =>
+      `h-10 w-full rounded-lg border px-3 text-sm text-ink outline-none transition disabled:bg-slate-50 disabled:text-slate-400 ${
+        hasError
+          ? "border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-300"
+          : "border-slate-300 bg-white focus:border-[#B08D57] focus:ring-1 focus:ring-[#B08D57]/30"
+      }`,
     field: "w-full lg:w-[320px] lg:shrink-0",
     iconBox:
       "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600",
@@ -1033,14 +1084,22 @@ export default function AdminSettings() {
               icon: "mail",
               title: "Store email",
               help: "Email used to contact your store.",
+              htmlFor: "store-contact-email",
               children: (
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter email"
-                  className={UI.input}
-                />
+                <>
+                  <input
+                    id="store-contact-email"
+                    type="email"
+                    value={email}
+                    onChange={handleEmailChange}
+                    aria-invalid={Boolean(errors.contactEmail)}
+                    placeholder="Enter email"
+                    className={UI.inputClass(Boolean(errors.contactEmail))}
+                  />
+                  {errors.contactEmail && (
+                    <p className="mt-1.5 text-xs text-red-600">{errors.contactEmail}</p>
+                  )}
+                </>
               ),
             })}
 
@@ -1122,14 +1181,22 @@ export default function AdminSettings() {
               icon: "map-pin",
               title: "Store address",
               help: "Address associated with your store.",
+              htmlFor: "store-contact-address",
               children: (
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Enter store address"
-                  className={UI.input}
-                />
+                <>
+                  <input
+                    id="store-contact-address"
+                    type="text"
+                    value={address}
+                    onChange={handleAddressChange}
+                    aria-invalid={Boolean(errors.address)}
+                    placeholder="Enter store address"
+                    className={UI.inputClass(Boolean(errors.address))}
+                  />
+                  {errors.address && (
+                    <p className="mt-1.5 text-xs text-red-600">{errors.address}</p>
+                  )}
+                </>
               ),
             })}
           </div>
