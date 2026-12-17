@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   Download,
@@ -312,6 +313,7 @@ function renderColumnCell(colId, discount, status, isCode, statusControls) {
 }
 
 export default function DiscountsPage() {
+  const navigate = useNavigate();
   const canManage = useCan("discounts.manage");
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -1390,7 +1392,10 @@ export default function DiscountsPage() {
                         return (
                           <div
                             key={discount.id}
-                            className={`grid items-center px-4 py-3 text-sm transition ${
+                            onClick={() =>
+                              navigate(`/admin/online-store/discounts/${discount.id}/edit`)
+                            }
+                            className={`grid items-center px-4 py-3 text-sm transition cursor-pointer ${
                               isSelected
                                 ? "bg-amber-50/60 hover:bg-amber-50"
                                 : "text-slate-800 hover:bg-slate-50"
@@ -1408,7 +1413,13 @@ export default function DiscountsPage() {
                               />
                             </div>
                             <div className="min-w-0 pr-2">
-                              <div className="font-medium text-ink truncate">{codeDisplay}</div>
+                              <Link
+                                to={`/admin/online-store/discounts/${discount.id}/edit`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="block font-medium text-ink truncate hover:underline"
+                              >
+                                {codeDisplay}
+                              </Link>
                               {subtitle && (
                                 <div className="text-xs text-slate-500 truncate">{subtitle}</div>
                               )}

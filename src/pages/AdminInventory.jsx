@@ -21,6 +21,8 @@ export default function InventoryPage() {
 
   // One row per stock record, always read from the server (the one inventory table)
   const [items, setItems] = useState([]);
+  // True until the first fetch finishes, so the empty state doesn't flash while loading
+  const [loading, setLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -51,11 +53,13 @@ export default function InventoryPage() {
     ]);
     if (!stock.ok) {
       setNotice(`Couldn't load stock: ${stock.error}`);
+      setLoading(false);
       return;
     }
     const locs = listOf(locations);
     setLocationsList(locs);
     setItems(buildRows(listOf(stock), listOf(products), locs));
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -399,7 +403,42 @@ export default function InventoryPage() {
             )}
 
             {/* INVENTORY TABLE STRUCTURE */}
-            {pageItems.length === 0 ? (
+            {loading ? (
+              <div
+                className="overflow-x-auto min-h-75"
+                aria-busy="true"
+                aria-label="Loading inventory"
+              >
+                <table className="w-full border-collapse text-left text-sm">
+                  <tbody className="divide-y divide-slate-200">
+                    {[...Array(6)].map((_, i) => (
+                      <tr key={i} className="animate-pulse bg-white">
+                        <td className="py-3.5 pl-4 pr-2 w-10">
+                          <div className="h-4 w-4 rounded bg-slate-200" />
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-slate-200" />
+                            <div className="h-4 w-48 rounded bg-slate-200" />
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="h-4 w-28 rounded bg-slate-200" />
+                        </td>
+                        {[...Array(4)].map((__, j) => (
+                          <td key={j} className="py-3.5 px-3">
+                            <div className="ml-auto h-4 w-10 rounded bg-slate-200" />
+                          </td>
+                        ))}
+                        <td className="py-3.5 pl-3 pr-6">
+                          <div className="ml-auto h-4 w-8 rounded bg-slate-200" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : pageItems.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-4 py-16 text-center text-sm text-slate-600">
                 <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-charcoal-navy">
                   <PageIcon name="inventory" />

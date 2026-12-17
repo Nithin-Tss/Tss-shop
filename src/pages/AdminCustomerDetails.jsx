@@ -667,7 +667,7 @@ export default function AdminCustomerDetails() {
 
           {/* LOADED CUSTOMER VIEW */}
           {!loading && !error && customer && (
-            <div className="space-y-6">
+            <div className="space-y-2">
               {/* 1. TOP HEADER & NAVIGATION */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-2 text-slate-800">
@@ -767,12 +767,10 @@ export default function AdminCustomerDetails() {
               </div>
 
               {/* 2. SUMMARY METRICS ROW */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-0">
                 {/* Amount spent */}
                 <div>
-                  <div className="text-xs font-medium text-slate-500 border-b border-dotted border-slate-400 inline-block cursor-help">
-                    Amount spent
-                  </div>
+                  <div className="text-xs font-medium text-slate-500">Amount spent</div>
                   <div className="text-base sm:text-lg font-bold text-slate-900 mt-1">
                     {amountSpent}
                   </div>
@@ -780,9 +778,7 @@ export default function AdminCustomerDetails() {
 
                 {/* Orders */}
                 <div>
-                  <div className="text-xs font-medium text-slate-500 border-b border-dotted border-slate-400 inline-block cursor-help">
-                    Orders
-                  </div>
+                  <div className="text-xs font-medium text-slate-500">Orders</div>
                   <div className="text-base sm:text-lg font-bold text-slate-900 mt-1">
                     {ordersCount}
                   </div>
@@ -790,9 +786,7 @@ export default function AdminCustomerDetails() {
 
                 {/* Customer since */}
                 <div>
-                  <div className="text-xs font-medium text-slate-500 border-b border-dotted border-slate-400 inline-block cursor-help">
-                    Customer since
-                  </div>
+                  <div className="text-xs font-medium text-slate-500">Customer since</div>
                   <div className="text-base sm:text-lg font-bold text-slate-900 mt-1">
                     {customerSince}
                   </div>
@@ -808,14 +802,16 @@ export default function AdminCustomerDetails() {
               </div>
 
               {/* 3. MAIN CONTENT: 2-COLUMN LAYOUT */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 items-start">
                 {/* LEFT COLUMN (2/3 width) */}
-                <div className="lg:col-span-2 space-y-6">
+                <div className="lg:col-span-2 space-y-3">
                   {/* CARD 1: LAST ORDER PLACED */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
                     {/* Header */}
-                    <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-base font-bold text-slate-900">Last order placed</h2>
+                    <div className="flex items-center justify-between mb-3">
+                      <h2 className="text-[13px] font-semibold text-slate-900">
+                        Last order placed
+                      </h2>
                       {latestOrder && (
                         <div className="flex items-center gap-3">
                           <Link
@@ -838,12 +834,12 @@ export default function AdminCustomerDetails() {
                     {!latestOrder ? (
                       <div className="flex items-center justify-between gap-6 py-2">
                         <div>
-                          <p className="text-xs sm:text-sm text-slate-500 mb-4">
+                          <p className="text-xs text-slate-500 mb-4">
                             This customer hasn't placed any orders yet
                           </p>
                           <Link
                             to="/admin/online-store/orders/create"
-                            className="inline-block px-4 py-2 text-xs sm:text-sm font-semibold border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-slate-800 transition"
+                            className="inline-block px-4 py-2 text-xs font-semibold border border-slate-300 rounded-lg bg-white hover:bg-slate-50 text-slate-800 transition"
                           >
                             Create order
                           </Link>
@@ -1033,7 +1029,7 @@ export default function AdminCustomerDetails() {
                                       </div>
                                     )}
                                     <div className="min-w-0">
-                                      <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+                                      <p className="text-xs font-semibold text-slate-900 truncate">
                                         {item.product_name}
                                       </p>
                                       {item.sku && (
@@ -1062,10 +1058,10 @@ export default function AdminCustomerDetails() {
                   </div>
 
                   {/* CARD 2: BLOCKS SECTION */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs">
-                    <div className="flex items-center gap-2 mb-3">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                    <div className="flex items-center gap-2 mb-2.5">
                       <LayoutGrid className="w-4 h-4 text-slate-700" strokeWidth={2} />
-                      <h2 className="text-sm font-bold text-slate-900">Blocks</h2>
+                      <h2 className="text-[13px] font-semibold text-slate-900">Blocks</h2>
                     </div>
                     <button
                       type="button"
@@ -1077,8 +1073,8 @@ export default function AdminCustomerDetails() {
                   </div>
 
                   {/* CARD 3: TIMELINE SECTION */}
-                  <div className="space-y-4">
-                    <h2 className="text-base font-bold text-slate-900">Timeline</h2>
+                  <div className="space-y-3">
+                    <h2 className="text-[13px] font-semibold text-slate-900">Timeline</h2>
 
                     {/* Staff Comment Card */}
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
@@ -1092,7 +1088,7 @@ export default function AdminCustomerDetails() {
                             onChange={(e) => setCommentInput(e.target.value)}
                             placeholder="Leave a comment..."
                             rows={2}
-                            className="w-full text-xs sm:text-sm text-slate-800 placeholder-slate-400 outline-none resize-none bg-transparent"
+                            className="w-full text-xs text-slate-800 placeholder-slate-400 outline-none resize-none bg-transparent"
                           />
                           <div className="flex items-center justify-between pt-2 border-t border-slate-100 mt-2">
                             <div className="flex items-center gap-3 text-slate-400 text-sm">
@@ -1228,11 +1224,13 @@ export default function AdminCustomerDetails() {
                 </div>
 
                 {/* RIGHT SIDEBAR COLUMN (1/3 width) */}
-                <div className="space-y-6">
+                <div className="space-y-3">
                   {/* CARD 1: CONTACT INFORMATION */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-3">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
                     <div className="flex items-center justify-between" ref={contactMenuRef}>
-                      <h2 className="text-sm font-bold text-slate-900">Contact information</h2>
+                      <h2 className="text-[13px] font-semibold text-slate-900">
+                        Contact information
+                      </h2>
                       <div className="relative">
                         <button
                           type="button"
@@ -1260,7 +1258,7 @@ export default function AdminCustomerDetails() {
                       <div className="flex items-center gap-1.5">
                         <a
                           href={`mailto:${customer.email}`}
-                          className="text-xs sm:text-sm font-semibold text-blue-600 hover:underline truncate"
+                          className="text-xs font-semibold text-blue-600 hover:underline truncate"
                         >
                           {customer.email || "No email address"}
                         </a>
@@ -1294,9 +1292,9 @@ export default function AdminCustomerDetails() {
                   </div>
 
                   {/* CARD 2: DEFAULT ADDRESS */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-3">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Default address</h2>
+                      <h2 className="text-[13px] font-semibold text-slate-900">Default address</h2>
                       {defaultAddress && canManage && (
                         <button
                           type="button"
@@ -1364,8 +1362,10 @@ export default function AdminCustomerDetails() {
                   </div>
 
                   {/* CARD 3: MARKETING SUBSCRIPTIONS */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-2">
-                    <h2 className="text-sm font-bold text-slate-900">Marketing subscriptions</h2>
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+                    <h2 className="text-[13px] font-semibold text-slate-900">
+                      Marketing subscriptions
+                    </h2>
                     <p className="text-xs font-medium text-slate-700">
                       {customer.email_subscription_status === "subscribed"
                         ? "Email"
@@ -1374,31 +1374,15 @@ export default function AdminCustomerDetails() {
                   </div>
 
                   {/* CARD 4: TAX DETAILS */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-2">
-                    <h2 className="text-sm font-bold text-slate-900">Tax details</h2>
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
+                    <h2 className="text-[13px] font-semibold text-slate-900">Tax details</h2>
                     <p className="text-xs text-slate-700">Collect tax</p>
                   </div>
 
-                  {/* CARD 5: STORE CREDIT */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Store credit</h2>
-                      <button
-                        type="button"
-                        onClick={() => showToast("Store credit balance is $0.00.")}
-                        className="text-slate-400 hover:text-slate-700 transition"
-                        title="Edit store credit"
-                      >
-                        <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
-                      </button>
-                    </div>
-                    <p className="text-xs text-slate-500">None</p>
-                  </div>
-
                   {/* CARD 6: TAGS */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-3">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Tags</h2>
+                      <h2 className="text-[13px] font-semibold text-slate-900">Tags</h2>
                       <button
                         type="button"
                         onClick={() => setShowTagInput((v) => !v)}
@@ -1443,9 +1427,9 @@ export default function AdminCustomerDetails() {
                   </div>
 
                   {/* CARD 7: NOTES */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-3">
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Notes</h2>
+                      <h2 className="text-[13px] font-semibold text-slate-900">Notes</h2>
                       <button
                         type="button"
                         onClick={() => {
