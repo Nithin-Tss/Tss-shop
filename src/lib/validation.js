@@ -47,8 +47,33 @@ export function passwordError(password) {
 }
 
 // Error for an email field, or "" when it is fine
+export function isValidEmail(email) {
+  const trimmed = String(email ?? "").trim();
+  if (!trimmed || trimmed.length > 254) return false;
+
+  const parts = trimmed.split("@");
+  if (parts.length !== 2) return false;
+
+  const [local, domain] = parts;
+  if (!local || local.length > 64 || !domain) return false;
+  if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+  if (!/^[A-Za-z0-9._+-]+$/.test(local)) return false;
+
+  if (domain.includes("..")) return false;
+  const labels = domain.split(".");
+  if (labels.length < 2) return false;
+
+  const labelPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
+  for (const label of labels) {
+    if (!label || label.length > 63 || !labelPattern.test(label)) return false;
+  }
+
+  const tld = labels[labels.length - 1];
+  return /^[A-Za-z]{2,}$/.test(tld);
+}
+
 export function emailError(email) {
   if (!email.trim()) return "Email is required.";
-  if (!EMAIL_PATTERN.test(email.trim())) return "Please enter a valid email address.";
+  if (!isValidEmail(email)) return "Please enter a valid email address.";
   return "";
 }
