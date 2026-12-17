@@ -156,14 +156,36 @@ function formatAdded(value) {
 
 // The "..." menu on a theme row
 function ThemeMenu({ theme, full, dark, onCode, onRename, onCopy, onDelete }) {
+  const detailsRef = useRef(null);
   const item =
     "block w-full px-3 py-1.5 text-left text-[13px] hover:bg-brand-cream-300 disabled:opacity-50";
-  const pick = (fn) => (e) => {
-    e.currentTarget.closest("details")?.removeAttribute("open");
+  const pick = (fn) => () => {
+    detailsRef.current?.removeAttribute("open");
     fn();
   };
+
+  useEffect(() => {
+    const close = () => detailsRef.current?.removeAttribute("open");
+    const onPointerDown = (e) => {
+      if (detailsRef.current?.open && !detailsRef.current.contains(e.target)) {
+        close();
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && detailsRef.current?.open) {
+        close();
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
   return (
-    <details className="relative">
+    <details ref={detailsRef} className="relative">
       <summary
         aria-label={`More actions for ${theme.name}`}
         className={`flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-lg leading-none [&::-webkit-details-marker]:hidden ${
@@ -172,7 +194,7 @@ function ThemeMenu({ theme, full, dark, onCode, onRename, onCopy, onDelete }) {
       >
         ⋯
       </summary>
-      <div className="absolute bottom-full right-0 z-20 mb-1 w-36 rounded-lg border border-slate-200 bg-white py-1 text-ink shadow-lg sm:bottom-auto sm:top-full sm:mb-0 sm:mt-1">
+      <div className="absolute bottom-full right-0 z-30 mb-1 w-36 rounded-lg border border-slate-200 bg-white py-1 text-ink shadow-lg sm:bottom-auto sm:top-full sm:mb-0 sm:mt-1">
         <button type="button" className={item} onClick={pick(onCode)}>
           Edit code
         </button>
@@ -436,14 +458,15 @@ export default function OnlineStorePage() {
 
             {/* LIVE THEME */}
             {live && (
-              <section className="mt-4" aria-label="Live theme">
-                <div className="relative overflow-hidden rounded-2xl bg-ink shadow-sm">
+              <section className="relative z-20 mt-4" aria-label="Live theme">
+                <div className="relative rounded-2xl bg-ink shadow-sm">
                   <LivePreview
                     theme={live}
                     swatches={presetOf(live.preset)?.swatches || OWN_SWATCHES}
                     ratio={0.5}
+                    className="rounded-2xl"
                   />
-                  <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 bg-gradient-to-t from-brand-navy-500/85 via-brand-navy-500/60 to-transparent px-5 pb-4 pt-12 text-white">
+                  <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 rounded-b-2xl bg-gradient-to-t from-brand-navy-500/85 via-brand-navy-500/60 to-transparent px-5 pb-4 pt-12 text-white">
                     <div className="min-w-0">
                       <p className="truncate text-base font-semibold">{live.name}</p>
                       <p className="text-[13px] text-white/70">
