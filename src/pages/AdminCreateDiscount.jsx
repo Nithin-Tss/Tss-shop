@@ -245,6 +245,11 @@ export default function AdminCreateDiscount({ initialType }) {
         setTotalUsesLimit(String(d.usage_limit));
       }
       setLimitOnePerCustomer(Boolean(d.per_customer_limit));
+      const customerStubs = stubs(d.customers);
+      if (customerStubs.length > 0) {
+        setEligibility("customers");
+        setSpecificCustomers(customerStubs);
+      }
       if (d.starts_at) {
         setStartDate(d.starts_at.slice(0, 10));
         setStartTime(d.starts_at.slice(11, 16) || "00:00");
@@ -328,6 +333,10 @@ export default function AdminCreateDiscount({ initialType }) {
       }
     }
 
+    if (eligibility === "customers" && specificCustomers.length === 0) {
+      errs.customers = "Select at least one customer, or choose 'All customers'.";
+    }
+
     if (hasEndDate && endDate && startDate && endDate < startDate) {
       errs.endDate = "End date must be after the start date.";
     }
@@ -401,6 +410,7 @@ export default function AdminCreateDiscount({ initialType }) {
       products: targetProductIds,
       usage_limit: limitTotalUses && totalUsesLimit ? Number(totalUsesLimit) : null,
       per_customer_limit: limitOnePerCustomer ? 1 : null,
+      customers: eligibility === "customers" ? specificCustomers.map((c) => c.id) : [],
       starts_at: startDate ? `${startDate}T${startTime}:00Z` : new Date().toISOString(),
       ends_at: hasEndDate && endDate ? `${endDate}T${endTime}:00Z` : null,
       minimum_order_amount:
@@ -1505,6 +1515,9 @@ export default function AdminCreateDiscount({ initialType }) {
                         >
                           Browse customers ({specificCustomers.length} selected)
                         </button>
+                        {errors.customers && (
+                          <p className="mt-1 text-xs text-red-600">{errors.customers}</p>
+                        )}
                       </div>
                     )}
                   </div>
