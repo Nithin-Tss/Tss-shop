@@ -1991,16 +1991,9 @@ export default function AdminOrderDetails() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Payment Method</label>
-                <select
-                  value={paymentProvider}
-                  onChange={(e) => setPaymentProvider(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 outline-none bg-white"
-                >
-                  <option value="manual">Manual / Cash on Delivery</option>
-                  <option value="card">Credit Card</option>
-                  <option value="bank_transfer">Bank Transfer</option>
-                  <option value="cod">Cash</option>
-                </select>
+                <div className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
+                  Manual / Cash on Delivery
+                </div>
               </div>
 
               <div>
