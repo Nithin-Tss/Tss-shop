@@ -126,11 +126,18 @@ export default function AdminReportDetail() {
       ...filters,
       format: "csv",
     });
-    const res = await apiDownload(
-      `/api/v1/reports/${reportId}/?${query}`,
-      `${reportId}_${from}_${to}.csv`
-    );
-    setNotice(res.ok ? "CSV downloaded." : res.error);
+    const res = await apiDownload(`/api/v1/reports/${reportId}/?${query}`);
+    if (!res.ok) {
+      setNotice(res.error);
+      return;
+    }
+    const url = URL.createObjectURL(res.blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${reportId}_${from}_${to}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setNotice("CSV downloaded.");
   };
 
   const options = data?.filter_options || {};
