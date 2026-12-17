@@ -37,7 +37,7 @@ import {
   validatePhone,
 } from "@/lib/countries";
 import { currencyOptions } from "@/lib/formatPrice";
-import { EMAIL_PATTERN, emailError } from "@/lib/validation";
+import { emailError, isValidEmail } from "@/lib/validation";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiDelete, apiGet, apiPatch, apiPost, syncAccess } from "@/lib/api";
 import { STORES_PATH, getActiveStore, getSession, storeCan } from "@/lib/auth";
@@ -708,7 +708,7 @@ export default function AdminSettings() {
     setEmail(nextEmail);
     if (errors.contactEmail) {
       const trimmed = nextEmail.trim();
-      if ((!trimmed && email.trim() !== "") || EMAIL_PATTERN.test(trimmed)) {
+      if ((!trimmed && email.trim() !== "") || isValidEmail(trimmed)) {
         setErrors((prev) => {
           const next = { ...prev };
           delete next.contactEmail;
