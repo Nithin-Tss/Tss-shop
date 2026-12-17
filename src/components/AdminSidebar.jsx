@@ -874,7 +874,7 @@ export default function AdminSidebar() {
       .filter((item) => item.href && allowed(item))
       .map((item) => ({ label: item.label, icon: item.icon, href: item.href })),
     { label: "Apps", icon: "apps", href: "/admin/apps" },
-    { label: "Browse apps", icon: "apps", href: "/admin/apps" },
+    { label: "Browse apps", icon: "apps", href: "/admin/apps", keywords: ["browser"] },
     ...installedApps.map((app) => ({ label: app.name, icon: "apps", href: "/admin/apps" })),
     { label: "Settings", icon: "settings", href: `${BASE}/settings` },
     ...SETTINGS_SEARCH_SECTIONS.map((name) => ({
@@ -884,7 +884,13 @@ export default function AdminSidebar() {
     })),
   ];
   const needle = query.trim().toLowerCase();
-  const results = needle ? searchable.filter((r) => r.label.toLowerCase().includes(needle)) : null;
+  const results = needle
+    ? searchable.filter(
+        (r) =>
+          r.label.toLowerCase().includes(needle) ||
+          r.keywords?.some((kw) => kw.toLowerCase().includes(needle))
+      )
+    : null;
 
   const go = (href) => {
     setQuery("");

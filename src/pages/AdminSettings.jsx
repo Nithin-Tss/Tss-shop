@@ -27,6 +27,7 @@ import {
   Languages,
   Lock,
   FileText,
+  Building2,
 } from "lucide-react";
 import {
   ALL_COUNTRIES,
@@ -323,6 +324,7 @@ const REGIONS = ["Australia", "India", "United States", "United Kingdom"];
 
 const settingsMenu = [
   { label: "General" },
+  { label: "Business details", nested: true },
   { label: "Plan" },
   { label: "Billing" },
   { label: "Users", permission: "members.view" },
@@ -355,6 +357,7 @@ const settingsMenu = [
 // Settings icons (sidebar, page header, placeholder) using standard Lucide icons
 const SETTINGS_ICON_COMPONENTS = {
   General: Settings,
+  "Business details": Building2,
   Plan: Layers,
   Billing: Receipt,
   Users: Users,
@@ -1044,7 +1047,7 @@ export default function AdminSettings() {
                 icon: "building-2",
                 title: storeName || "Your store",
                 help: "Private corporation · Business details",
-                onClick: () => alert("Business details clicked"),
+                onClick: () => handleMenuClick("Business details"),
               })}
             </div>
           </div>
@@ -1567,6 +1570,91 @@ export default function AdminSettings() {
   };
 
   /* =========================================================
+     BUSINESS DETAILS SECTION
+     ========================================================= */
+
+  const renderBusinessDetails = () => (
+    <div className="space-y-6">
+      <section className={UI.card}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div className="flex items-start gap-3">
+            <span className={UI.iconBox}>
+              <Building2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className={UI.title}>Business details</h2>
+              <p className={UI.help}>
+                Business entity and store registration details for your store.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleMenuClick("General")}
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-ink transition hover:bg-slate-50"
+          >
+            Back to General
+          </button>
+        </div>
+
+        <div className={UI.body}>
+          {!storeId ? (
+            <p className="text-sm text-slate-500">
+              Select an active store to view business details.
+            </p>
+          ) : loading ? (
+            <p className="text-sm text-slate-500">Loading business details…</p>
+          ) : (
+            <dl className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Business / Store name</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink">
+                  {storeName || activeStore?.storeName || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Store handle</dt>
+                <dd className="mt-1 font-mono text-sm text-ink">{activeStore?.storeSlug || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Contact email</dt>
+                <dd className="mt-1 text-sm text-ink">{email || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Phone number</dt>
+                <dd className="mt-1 text-sm text-ink">
+                  {phone ? `${phoneCountry.callingCode} ${phone}` : "—"}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-medium text-slate-500">Store address</dt>
+                <dd className="mt-1 text-sm text-ink">{address || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Country / Region</dt>
+                <dd className="mt-1 text-sm text-ink">{backupRegion || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Store currency</dt>
+                <dd className="mt-1 text-sm text-ink">{currency || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Time zone</dt>
+                <dd className="mt-1 text-sm text-ink">{timeZone || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Store ID</dt>
+                <dd className="mt-1 font-mono text-xs text-slate-600">{storeId}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+
+  /* =========================================================
      OTHER SETTINGS PLACEHOLDER
      ========================================================= */
 
@@ -1846,6 +1934,8 @@ export default function AdminSettings() {
                 </section>
               ) : selectedSection === "General" ? (
                 renderGeneral()
+              ) : selectedSection === "Business details" ? (
+                renderBusinessDetails()
               ) : selectedSection === "Plan" ? (
                 <PlanSettings />
               ) : selectedSection === "Billing" ? (
