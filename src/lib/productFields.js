@@ -23,14 +23,17 @@ export const withLabels = (labels = {}) =>
 export async function fetchFieldLabels() {
   const storeId = getSession()?.storeId;
   if (!storeId) return {};
-  const store = await apiGet(`/api/v1/stores/${storeId}/`);
-  return store?.fieldLabels || {};
+  // apiGet/apiPatch never throw: they return { ok, data } or { ok: false, error/formError }
+  const res = await apiGet(`/api/v1/stores/${storeId}/`);
+  if (!res.ok) throw new Error(res.error || "We couldn't load the field names.");
+  return res.data?.fieldLabels || {};
 }
 
 export async function saveFieldLabels(labels) {
   const storeId = getSession()?.storeId;
-  const store = await apiPatch(`/api/v1/stores/${storeId}/`, { fieldLabels: labels });
-  return store?.fieldLabels || {};
+  const res = await apiPatch(`/api/v1/stores/${storeId}/`, { fieldLabels: labels });
+  if (!res.ok) throw new Error(res.formError || "We couldn't save the field names.");
+  return res.data?.fieldLabels || {};
 }
 
 // The store's field names for the Additional details section (defaults until loaded)
