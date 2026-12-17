@@ -1615,9 +1615,7 @@ export default function AdminSettings() {
               </div>
               <div>
                 <dt className="text-xs font-medium text-slate-500">Store handle</dt>
-                <dd className="mt-1 font-mono text-sm text-ink">
-                  {activeStore?.storeSlug || "—"}
-                </dd>
+                <dd className="mt-1 font-mono text-sm text-ink">{activeStore?.storeSlug || "—"}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-slate-500">Contact email</dt>
