@@ -249,9 +249,7 @@ export default function AdminOrderDetails() {
           setError(null);
 
           // Initialize notes and tags
-          const savedNotes =
-            localStorage.getItem(`vendra_order_notes_${orderId}`) || orderRes.data.notes || "";
-          setNotesInput(savedNotes);
+          setNotesInput(orderRes.data.notes || "");
 
           const savedTags = JSON.parse(
             localStorage.getItem(`vendra_order_tags_${orderId}`) || "null"
@@ -542,11 +540,21 @@ export default function AdminOrderDetails() {
     }
   };
 
-  const handleSaveNotes = () => {
+  const handleSaveNotes = async () => {
     if (!order) return;
-    localStorage.setItem(`vendra_order_notes_${order.id}`, notesInput);
-    setShowNotesModal(false);
-    showToast("Notes saved.");
+    try {
+      const res = await apiPatch(`/api/v1/orders/${order.id}/notes/`, { notes: notesInput });
+      if (res.ok) {
+        setOrder(res.data);
+        setNotesInput(res.data?.notes || "");
+        setShowNotesModal(false);
+        showToast("Notes saved.");
+      } else {
+        showToast(apiErrorMessage(res, "Failed to save notes."));
+      }
+    } catch {
+      showToast("Failed to save notes.");
+    }
   };
 
   const handleAddTag = () => {
