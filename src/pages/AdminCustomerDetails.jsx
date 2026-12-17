@@ -137,7 +137,7 @@ export default function AdminCustomerDetails() {
     setEditCountrySearch("");
     if (editPhoneNumber.trim()) {
       const check = validatePhone(editPhoneNumber, country.code);
-      setEditPhoneError(check.valid ? "" : check.error);
+      setEditPhoneError(check.isValid ? "" : check.error);
     } else {
       setEditPhoneError("");
     }
@@ -400,8 +400,8 @@ export default function AdminCustomerDetails() {
 
     if (editPhoneNumber.trim()) {
       const check = validatePhone(editPhoneNumber, editSelectedCountry.code);
-      if (!check.valid) {
-        setEditPhoneError(check.error);
+      if (!check.isValid) {
+        setEditPhoneError(check.error || "Please enter a valid phone number.");
         return;
       }
     }
@@ -1751,7 +1751,7 @@ export default function AdminCustomerDetails() {
                           setEditPhoneNumber(val);
                           if (editPhoneError) {
                             const check = validatePhone(val, editSelectedCountry.code);
-                            if (check.valid || !val.trim()) {
+                            if (check.isValid || !val.trim()) {
                               setEditPhoneError("");
                             }
                           }
@@ -1759,7 +1759,7 @@ export default function AdminCustomerDetails() {
                         onBlur={() => {
                           if (editPhoneNumber.trim()) {
                             const check = validatePhone(editPhoneNumber, editSelectedCountry.code);
-                            setEditPhoneError(check.valid ? "" : check.error);
+                            setEditPhoneError(check.isValid ? "" : check.error);
                           }
                         }}
                         placeholder={editSelectedCountry.placeholder || "412 345 678"}
