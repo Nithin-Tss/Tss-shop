@@ -804,6 +804,7 @@ export default function AdminSidebar() {
   const appsCatalog = useAppsCatalog();
   const installedApps = appsCatalog.filter((app) => app.installed);
   const settingsActive = isUnder(path, `${BASE}/settings`);
+  const asideRef = useRef(null);
   const navRef = useRef(null);
   const searchRef = useRef(null);
   const session = useSession();
@@ -838,6 +839,36 @@ export default function AdminSidebar() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
+
+  // Prevent wheel scrolling over non-scrollable sidebar areas (e.g. Help, Settings, header/footer)
+  // or at nav scroll boundaries from chaining to the main page.
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!aside) return undefined;
+
+    const onWheel = (e) => {
+      if (e.ctrlKey || e.deltaY === 0) return;
+
+      let el = e.target instanceof Element ? e.target : null;
+      while (el && el !== aside) {
+        const overflowY = window.getComputedStyle(el).overflowY;
+        if ((overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight) {
+          const canScrollUp = e.deltaY < 0 && el.scrollTop > 0;
+          const canScrollDown =
+            e.deltaY > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+          if (canScrollUp || canScrollDown) {
+            return;
+          }
+        }
+        el = el.parentElement;
+      }
+
+      e.preventDefault();
+    };
+
+    aside.addEventListener("wheel", onWheel, { passive: false });
+    return () => aside.removeEventListener("wheel", onWheel);
+  }, []);
 
   // Cmd/Ctrl+K jumps to the search box (opening the rail first if it is collapsed)
   useEffect(() => {
@@ -937,7 +968,7 @@ export default function AdminSidebar() {
         ref={drawer ? undefined : navRef}
         onScroll={drawer ? undefined : (e) => saveSidebarScroll(e.currentTarget.scrollTop)}
         aria-label="Admin"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-3 pb-4[scrollbar-color:rgba(255,255,255,0.14)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.14)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15"
       >
         {results ? (
           <div className="space-y-0.5">
@@ -1114,7 +1145,8 @@ export default function AdminSidebar() {
       {/* Sticky and pinned to the viewport's own height, with `self-start` so the page layout's flex row
           can never stretch it to match a taller main column (that stretching is what let it scroll away). */}
       <aside
-        className={`sticky top-0 z-30 hidden h-screen shrink-0 self-start bg-ink text-white select-none transition-[width] duration-200 ease-out lg:block ${
+        ref={asideRef}
+        className={`sticky top-0 z-30 hidden h-screen shrink-0 self-start overscroll-contain bg-ink text-white select-none transition-[width] duration-200 ease-out lg:block ${
           collapsed ? "w-[76px]" : "w-[264px]"
         }`}
         style={{ position: "sticky", top: 0, height: "100dvh", alignSelf: "flex-start" }}
