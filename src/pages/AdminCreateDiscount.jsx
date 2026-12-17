@@ -368,6 +368,28 @@ export default function AdminCreateDiscount({ initialType }) {
     let targetProductIds = [];
     if (resolvedType === "amount-off-products" && appliesToType === "products") {
       targetProductIds = selectedProducts.map((p) => p.id);
+    } else if (resolvedType === "amount-off-products" && appliesToType === "collections") {
+      // The backend scopes a discount by product ids only, so expand each chosen collection
+      // into its products (using the freshest copy from the collections list).
+      const latestById = new Map(availableCollections.map((c) => [c.id, c]));
+      const ids = new Set();
+      selectedCollections.forEach((c) => {
+        const full = latestById.get(c.id) || c;
+        (Array.isArray(full.products) ? full.products : []).forEach((p) =>
+          ids.add(typeof p === "object" ? p.id : p)
+        );
+      });
+      targetProductIds = [...ids];
+      if (targetProductIds.length === 0) {
+        // Sending an empty list would apply the discount to the whole order.
+        setSaving(false);
+        setErrors((prev) => ({
+          ...prev,
+          appliesTo: "The selected collections have no products to discount.",
+        }));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
     }
 
     const payload = {

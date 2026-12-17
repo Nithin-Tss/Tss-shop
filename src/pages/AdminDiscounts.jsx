@@ -1381,10 +1381,15 @@ export default function DiscountsPage() {
                         const isSelected = selectedIds.has(discount.id);
 
                         let subtitle = "";
+                        const productCount = Array.isArray(discount.products)
+                          ? discount.products.length
+                          : 0;
+                        const scope =
+                          productCount > 0 ? `specific products (${productCount})` : "entire order";
                         if (discount.discount_type === "percentage" && discount.value) {
-                          subtitle = `${discount.value}% off entire order`;
+                          subtitle = `${discount.value}% off ${scope}`;
                         } else if (discount.discount_type === "fixed_amount" && discount.value) {
-                          subtitle = `₹${discount.value} off entire order`;
+                          subtitle = `₹${discount.value} off ${scope}`;
                         } else if (discount.name && discount.name !== codeDisplay) {
                           subtitle = discount.name;
                         }
