@@ -9,6 +9,7 @@ export const MAX_VARIANTS = 100;
 export const firstFields = (v) => ({
   price: v?.price ?? "",
   compareAt: v?.compare_at_price ?? "",
+  costPerItem: v?.cost_per_item ?? "",
   sku: v?.sku || "",
   weight: v?.weight && Number(v.weight) > 0 ? v.weight : "",
 });

@@ -449,6 +449,7 @@ export function ProductForm({ productId }) {
     const firstValues = firstFields(first);
     setPrice(firstValues.price);
     setCompareAt(firstValues.compareAt);
+    setCostPerItem(firstValues.costPerItem);
     setShowDisplayPrices(firstValues.compareAt !== "");
     setIsTaxable(p.is_taxable ?? true);
     setSku(firstValues.sku);
@@ -560,7 +561,7 @@ export function ProductForm({ productId }) {
     about,
     photos.map((p) => p.id),
     // Edit mode compares these with the saved first variant instead (firstDirty), so Variants saves keep them in step
-    editing ? null : [price, compareAt, sku, weight],
+    editing ? null : [price, compareAt, costPerItem, sku, weight],
     isTaxable,
     locationId,
     quantity,
@@ -587,6 +588,7 @@ export function ProductForm({ productId }) {
     Boolean(variants[0]) &&
     (price !== savedFirst.price ||
       compareAt !== savedFirst.compareAt ||
+      costPerItem !== savedFirst.costPerItem ||
       sku !== savedFirst.sku ||
       weight !== savedFirst.weight);
   const dirty = (baseline !== null && snapshot !== baseline) || firstDirty || variantsDirty;
@@ -598,6 +600,7 @@ export function ProductForm({ productId }) {
     if (fresh[0] && variants[0] && fresh[0].id === variants[0].id) {
       if (price === before.price) setPrice(after.price);
       if (compareAt === before.compareAt) setCompareAt(after.compareAt);
+      if (costPerItem === before.costPerItem) setCostPerItem(after.costPerItem);
       if (sku === before.sku) setSku(after.sku);
       if (weight === before.weight) setWeight(after.weight);
     }
@@ -813,6 +816,8 @@ export function ProductForm({ productId }) {
     if (price !== "" && !(parseFloat(price) >= 0)) errors.price = "Enter a price of 0 or more.";
     if (compareAt !== "" && !(parseFloat(compareAt) >= 0))
       errors.compareAt = "Enter a compare-at price of 0 or more.";
+    if (costPerItem !== "" && !(parseFloat(costPerItem) >= 0))
+      errors.costPerItem = "Enter a cost of 0 or more.";
     if (quantity !== "" && !(Number.isInteger(Number(quantity)) && Number(quantity) >= 0)) {
       errors.quantity = "Enter a whole number of 0 or more.";
     }
@@ -880,6 +885,7 @@ export function ProductForm({ productId }) {
           sku: sku.trim(),
           ...(price !== "" && { price }),
           compare_at_price: compareAt === "" ? null : compareAt,
+          cost_per_item: costPerItem === "" ? null : costPerItem,
           weight: weight === "" ? "0" : weight,
         });
         if (!firstRes.ok) {
@@ -888,6 +894,7 @@ export function ProductForm({ productId }) {
             sku: fe.sku,
             price: fe.price,
             compareAt: fe.compare_at_price,
+            costPerItem: fe.cost_per_item,
             weight: fe.weight,
           });
           return;
@@ -896,6 +903,7 @@ export function ProductForm({ productId }) {
     } else {
       payload.price = price === "" ? null : price;
       payload.compare_at_price = compareAt === "" ? null : compareAt;
+      payload.cost_per_item = costPerItem === "" ? null : costPerItem;
       payload.sku = sku.trim();
       payload.weight = weight === "" ? "0" : weight;
     }
@@ -2061,10 +2069,11 @@ export function ProductForm({ productId }) {
                         </span>
                       </p>
                       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <Field label="Cost per item">
+                        <Field label="Cost per item" error={fieldErrors.costPerItem}>
                           <MoneyInput
                             value={costPerItem}
                             onChange={setCostPerItem}
+                            error={fieldErrors.costPerItem}
                             symbol={currencyGlyph(storeCurrency)}
                           />
                         </Field>
