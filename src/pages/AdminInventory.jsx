@@ -94,10 +94,7 @@ export default function InventoryPage() {
   );
 
   const visibleColumnSet = useMemo(() => new Set(visibleColumns), [visibleColumns]);
-  const columnMetaMap = useMemo(
-    () => new Map(INVENTORY_COLUMNS.map((col) => [col.key, col])),
-    []
-  );
+  const columnMetaMap = useMemo(() => new Map(INVENTORY_COLUMNS.map((col) => [col.key, col])), []);
   const visibleOrderedColumns = useMemo(
     () =>
       columnOrder
@@ -528,226 +525,230 @@ export default function InventoryPage() {
                     <Columns3 className="h-4 w-4" strokeWidth={1.8} />
                   </button>
 
-                {columnsMenuOpen && (
-                  <div
-                    role="menu"
-                    aria-label="Table column and sort settings"
-                    className="absolute right-0 top-full z-40 mt-1.5 w-64 max-w-[calc(100vw-2rem)] overflow-visible rounded-xl border border-slate-200 bg-white py-2 shadow-lg"
-                  >
-                    {/* Top section: Sort by */}
-                    <div className="relative px-3 pb-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal-navy">
-                          <ArrowUpDown className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.8} />
-                          Sort by
-                        </span>
+                  {columnsMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Table column and sort settings"
+                      className="absolute right-0 top-full z-40 mt-1.5 w-64 max-w-[calc(100vw-2rem)] overflow-visible rounded-xl border border-slate-200 bg-white py-2 shadow-lg"
+                    >
+                      {/* Top section: Sort by */}
+                      <div className="relative px-3 pb-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal-navy">
+                            <ArrowUpDown className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.8} />
+                            Sort by
+                          </span>
 
-                        <button
-                          type="button"
-                          onClick={() => setSortSubmenuOpen((prev) => !prev)}
-                          aria-expanded={sortSubmenuOpen}
-                          aria-haspopup="menu"
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                            sortSubmenuOpen
-                              ? "border-orange-600 bg-slate-50 text-charcoal-navy"
-                              : "border-slate-200 bg-white text-charcoal-navy hover:bg-slate-50"
-                          }`}
-                        >
-                          <span className="max-w-24 truncate">{activeSortLabel}</span>
-                          <ChevronDown
-                            className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
-                              sortSubmenuOpen ? "rotate-180" : ""
+                          <button
+                            type="button"
+                            onClick={() => setSortSubmenuOpen((prev) => !prev)}
+                            aria-expanded={sortSubmenuOpen}
+                            aria-haspopup="menu"
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                              sortSubmenuOpen
+                                ? "border-orange-600 bg-slate-50 text-charcoal-navy"
+                                : "border-slate-200 bg-white text-charcoal-navy hover:bg-slate-50"
                             }`}
-                            strokeWidth={1.8}
-                          />
-                        </button>
-                      </div>
-
-                      {/* Floating Sorting Submenu */}
-                      {sortSubmenuOpen && (
-                        <div
-                          role="menu"
-                          aria-label="Sort by options"
-                          className="thin-scrollbar absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-2rem)] max-h-[min(22rem,65vh)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl sm:right-full sm:top-0 sm:mr-1.5 sm:mt-0"
-                        >
-                          <div className="space-y-0.5 px-1.5">
-                            {INVENTORY_SORT_OPTIONS.map((opt) => {
-                              const active = sortField === opt.key;
-                              return (
-                                <button
-                                  key={opt.key}
-                                  type="button"
-                                  onClick={() => handleSelectSortField(opt.key)}
-                                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
-                                    active
-                                      ? "bg-slate-100 font-semibold text-charcoal-navy"
-                                      : "text-slate-700 hover:bg-slate-50"
-                                  }`}
-                                >
-                                  <span className="truncate">{opt.label}</span>
-                                  {active && (
-                                    <Check
-                                      className="h-3.5 w-3.5 shrink-0 text-orange-600"
-                                      strokeWidth={2.2}
-                                    />
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          <div className="my-1.5 border-t border-slate-200" />
-
-                          <div className="space-y-0.5 px-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleSelectSortDirection("asc")}
-                              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
-                                sortDirection === "asc"
-                                  ? "bg-slate-100 font-semibold text-charcoal-navy"
-                                  : "text-slate-700 hover:bg-slate-50"
+                          >
+                            <span className="max-w-24 truncate">{activeSortLabel}</span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                                sortSubmenuOpen ? "rotate-180" : ""
                               }`}
-                            >
-                              <span className="inline-flex items-center gap-1.5">
-                                <ArrowUp className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.8} />
-                                Ascending
-                              </span>
-                              {sortDirection === "asc" && (
-                                <Check
-                                  className="h-3.5 w-3.5 shrink-0 text-orange-600"
-                                  strokeWidth={2.2}
-                                />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleSelectSortDirection("desc")}
-                              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
-                                sortDirection === "desc"
-                                  ? "bg-slate-100 font-semibold text-charcoal-navy"
-                                  : "text-slate-700 hover:bg-slate-50"
-                              }`}
-                            >
-                              <span className="inline-flex items-center gap-1.5">
-                                <ArrowDown
-                                  className="h-3.5 w-3.5 text-slate-500"
-                                  strokeWidth={1.8}
-                                />
-                                Descending
-                              </span>
-                              {sortDirection === "desc" && (
-                                <Check
-                                  className="h-3.5 w-3.5 shrink-0 text-orange-600"
-                                  strokeWidth={2.2}
-                                />
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="my-1 border-t border-slate-200" />
-
-                    {/* Second section: Columns */}
-                    <div className="px-2 pt-1">
-                      <div className="flex items-center justify-between px-2 py-1">
-                        <span className="text-[11px] font-semibold text-slate-500">Columns</span>
-                        <button
-                          type="button"
-                          onClick={resetTablePrefs}
-                          className="text-[11px] font-medium text-orange-600 hover:underline cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      </div>
-
-                      <div className="thin-scrollbar max-h-[min(20rem,50vh)] overflow-x-hidden overflow-y-auto">
-                        <div className="flex items-center justify-between rounded-md px-2 py-1 text-xs text-slate-500">
-                          <span className="font-medium text-charcoal-navy">Product</span>
-                          <span className="text-[11px] text-slate-400">Primary</span>
+                              strokeWidth={1.8}
+                            />
+                          </button>
                         </div>
 
-                        <div className="space-y-0.5">
-                        {columnOrder.map((key) => {
-                          const col = columnMetaMap.get(key);
-                          if (!col) return null;
-                          const isVisible = visibleColumnSet.has(key);
-                          const isDragging = draggedColumnKey === key;
-                          const isDragOver = dragOverColumnKey === key && draggedColumnKey !== key;
+                        {/* Floating Sorting Submenu */}
+                        {sortSubmenuOpen && (
+                          <div
+                            role="menu"
+                            aria-label="Sort by options"
+                            className="thin-scrollbar absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-2rem)] max-h-[min(22rem,65vh)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl sm:right-full sm:top-0 sm:mr-1.5 sm:mt-0"
+                          >
+                            <div className="space-y-0.5 px-1.5">
+                              {INVENTORY_SORT_OPTIONS.map((opt) => {
+                                const active = sortField === opt.key;
+                                return (
+                                  <button
+                                    key={opt.key}
+                                    type="button"
+                                    onClick={() => handleSelectSortField(opt.key)}
+                                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                      active
+                                        ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                        : "text-slate-700 hover:bg-slate-50"
+                                    }`}
+                                  >
+                                    <span className="truncate">{opt.label}</span>
+                                    {active && (
+                                      <Check
+                                        className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                        strokeWidth={2.2}
+                                      />
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
 
-                          return (
-                            <div
-                              key={key}
-                              draggable
-                              onDragStart={(e) => {
-                                setDraggedColumnKey(key);
-                                e.dataTransfer.effectAllowed = "move";
-                                e.dataTransfer.setData("text/plain", key);
-                              }}
-                              onDragOver={(e) => {
-                                e.preventDefault();
-                                if (dragOverColumnKey !== key) setDragOverColumnKey(key);
-                              }}
-                              onDragLeave={() => {
-                                if (dragOverColumnKey === key) setDragOverColumnKey(null);
-                              }}
-                              onDrop={(e) => {
-                                e.preventDefault();
-                                handleColumnDrop(key);
-                              }}
-                              onDragEnd={() => {
-                                setDraggedColumnKey(null);
-                                setDragOverColumnKey(null);
-                              }}
-                              className={`flex items-center justify-between rounded-md border px-2 py-1 text-xs transition ${
-                                isDragOver
-                                  ? "border-orange-600 bg-orange-600/5"
-                                  : "border-transparent hover:bg-slate-50"
-                              } ${isDragging ? "opacity-50" : ""}`}
-                            >
-                              <div className="flex flex-1 items-center gap-1.5 min-w-0 pr-2">
-                                <span
-                                  className="shrink-0 cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing"
-                                  title="Drag to reorder column"
-                                >
-                                  <GripVertical className="h-3.5 w-3.5" />
-                                </span>
-                                <span
-                                  className={`truncate ${
-                                    isVisible
-                                      ? "font-medium text-charcoal-navy"
-                                      : "text-slate-400"
-                                  }`}
-                                >
-                                  {col.label}
-                                </span>
-                              </div>
+                            <div className="my-1.5 border-t border-slate-200" />
+
+                            <div className="space-y-0.5 px-1.5">
                               <button
                                 type="button"
-                                onClick={() => toggleColumnVisibility(key)}
-                                aria-label={`${isVisible ? "Hide" : "Show"} ${col.label} column`}
-                                title={isVisible ? `Hide ${col.label}` : `Show ${col.label}`}
-                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded transition cursor-pointer ${
-                                  isVisible
-                                    ? "text-charcoal-navy hover:bg-slate-200"
-                                    : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                                onClick={() => handleSelectSortDirection("asc")}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                  sortDirection === "asc"
+                                    ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                    : "text-slate-700 hover:bg-slate-50"
                                 }`}
                               >
-                                {isVisible ? (
-                                  <Eye className="h-3.5 w-3.5" strokeWidth={1.8} />
-                                ) : (
-                                  <EyeOff className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                <span className="inline-flex items-center gap-1.5">
+                                  <ArrowUp
+                                    className="h-3.5 w-3.5 text-slate-500"
+                                    strokeWidth={1.8}
+                                  />
+                                  Ascending
+                                </span>
+                                {sortDirection === "asc" && (
+                                  <Check
+                                    className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                    strokeWidth={2.2}
+                                  />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSortDirection("desc")}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                  sortDirection === "desc"
+                                    ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                    : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  <ArrowDown
+                                    className="h-3.5 w-3.5 text-slate-500"
+                                    strokeWidth={1.8}
+                                  />
+                                  Descending
+                                </span>
+                                {sortDirection === "desc" && (
+                                  <Check
+                                    className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                    strokeWidth={2.2}
+                                  />
                                 )}
                               </button>
                             </div>
-                          );
-                        })}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="my-1 border-t border-slate-200" />
+
+                      {/* Second section: Columns */}
+                      <div className="px-2 pt-1">
+                        <div className="flex items-center justify-between px-2 py-1">
+                          <span className="text-[11px] font-semibold text-slate-500">Columns</span>
+                          <button
+                            type="button"
+                            onClick={resetTablePrefs}
+                            className="text-[11px] font-medium text-orange-600 hover:underline cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        </div>
+
+                        <div className="thin-scrollbar max-h-[min(20rem,50vh)] overflow-x-hidden overflow-y-auto">
+                          <div className="flex items-center justify-between rounded-md px-2 py-1 text-xs text-slate-500">
+                            <span className="font-medium text-charcoal-navy">Product</span>
+                            <span className="text-[11px] text-slate-400">Primary</span>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            {columnOrder.map((key) => {
+                              const col = columnMetaMap.get(key);
+                              if (!col) return null;
+                              const isVisible = visibleColumnSet.has(key);
+                              const isDragging = draggedColumnKey === key;
+                              const isDragOver =
+                                dragOverColumnKey === key && draggedColumnKey !== key;
+
+                              return (
+                                <div
+                                  key={key}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    setDraggedColumnKey(key);
+                                    e.dataTransfer.effectAllowed = "move";
+                                    e.dataTransfer.setData("text/plain", key);
+                                  }}
+                                  onDragOver={(e) => {
+                                    e.preventDefault();
+                                    if (dragOverColumnKey !== key) setDragOverColumnKey(key);
+                                  }}
+                                  onDragLeave={() => {
+                                    if (dragOverColumnKey === key) setDragOverColumnKey(null);
+                                  }}
+                                  onDrop={(e) => {
+                                    e.preventDefault();
+                                    handleColumnDrop(key);
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggedColumnKey(null);
+                                    setDragOverColumnKey(null);
+                                  }}
+                                  className={`flex items-center justify-between rounded-md border px-2 py-1 text-xs transition ${
+                                    isDragOver
+                                      ? "border-orange-600 bg-orange-600/5"
+                                      : "border-transparent hover:bg-slate-50"
+                                  } ${isDragging ? "opacity-50" : ""}`}
+                                >
+                                  <div className="flex flex-1 items-center gap-1.5 min-w-0 pr-2">
+                                    <span
+                                      className="shrink-0 cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing"
+                                      title="Drag to reorder column"
+                                    >
+                                      <GripVertical className="h-3.5 w-3.5" />
+                                    </span>
+                                    <span
+                                      className={`truncate ${
+                                        isVisible
+                                          ? "font-medium text-charcoal-navy"
+                                          : "text-slate-400"
+                                      }`}
+                                    >
+                                      {col.label}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleColumnVisibility(key)}
+                                    aria-label={`${isVisible ? "Hide" : "Show"} ${col.label} column`}
+                                    title={isVisible ? `Hide ${col.label}` : `Show ${col.label}`}
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded transition cursor-pointer ${
+                                      isVisible
+                                        ? "text-charcoal-navy hover:bg-slate-200"
+                                        : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                                    }`}
+                                  >
+                                    {isVisible ? (
+                                      <Eye className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                    ) : (
+                                      <EyeOff className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                    )}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
                 </div>
               </div>
             </div>
