@@ -249,13 +249,21 @@ function renderColumnCell(colId, discount, status, isCode, statusControls) {
       );
     case "method":
       return <div className="text-slate-600 truncate">{isCode ? "Code" : "Automatic"}</div>;
-    case "eligibility":
+    case "eligibility": {
+      const customerCount = Array.isArray(discount.customers) ? discount.customers.length : 0;
+      const eligibilityLabel =
+        customerCount > 0
+          ? "Specific customers"
+          : Array.isArray(discount.customer_segments) && discount.customer_segments.length > 0
+            ? "Specific customer segments"
+            : "All customers";
       return (
         <div className="flex items-center gap-1.5 text-slate-600">
           <Users className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-          <span className="truncate">All customers</span>
+          <span className="truncate">{eligibilityLabel}</span>
         </div>
       );
+    }
     case "rollouts":
       return (
         <div className="text-slate-500 flex items-center">
