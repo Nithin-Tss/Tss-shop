@@ -1,7 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, AlertCircle, Search, Columns3 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  ArrowUpDown,
+  AlertCircle,
+  Check,
+  ChevronDown,
+  Columns3,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Search,
+} from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
+import { getSession } from "@/lib/auth";
+import { useClickOutside } from "@/components/admin/AdminInventoryHelpers";
 import Icon from "@/components/Icons";
 
 // Resolution-independent SVG illustration representing inventory transfer between locations
@@ -463,7 +478,74 @@ function CreateTransferModal({ locations, products, onClose, onCreated }) {
   );
 }
 
+const TRANSFER_COLUMNS = [
+  { key: "origin", label: "Origin", align: "left" },
+  { key: "destination", label: "Destination", align: "left" },
+  { key: "status", label: "Status", align: "left" },
+  { key: "received", label: "Received", align: "right" },
+  { key: "expected_arrival", label: "Expected arrival", align: "left" },
+  { key: "linked_purchase_order", label: "Linked purchase order", align: "left" },
+  { key: "created", label: "Created", align: "right" },
+  { key: "tags", label: "Tags", align: "left" },
+];
+
+const DEFAULT_TRANSFER_COLUMN_ORDER = TRANSFER_COLUMNS.map((c) => c.key);
+const DEFAULT_TRANSFER_VISIBLE_COLUMNS = ["origin", "destination", "status", "received", "created"];
+
+const TRANSFER_SORT_OPTIONS = [
+  { key: "transfer", label: "Transfer" },
+  { key: "origin", label: "Origin" },
+  { key: "destination", label: "Destination" },
+  { key: "status", label: "Status" },
+  { key: "expected_arrival", label: "Expected arrival" },
+  { key: "created", label: "Created" },
+];
+
+function loadTransferPrefs(storeId) {
+  const defaults = {
+    columnOrder: DEFAULT_TRANSFER_COLUMN_ORDER,
+    visibleColumns: DEFAULT_TRANSFER_VISIBLE_COLUMNS,
+    sortField: "created",
+    sortDirection: "desc",
+  };
+  try {
+    const raw = window.localStorage.getItem(`tss_transfers_table_prefs_${storeId || "default"}`);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    const validCols = new Set(DEFAULT_TRANSFER_COLUMN_ORDER);
+    const validSort = new Set(TRANSFER_SORT_OPTIONS.map((o) => o.key));
+
+    const savedOrder = Array.isArray(parsed.columnOrder)
+      ? parsed.columnOrder.filter((k) => validCols.has(k))
+      : [];
+    const missingOrder = DEFAULT_TRANSFER_COLUMN_ORDER.filter((k) => !savedOrder.includes(k));
+    const columnOrder = [...savedOrder, ...missingOrder];
+
+    const visibleColumns = Array.isArray(parsed.visibleColumns)
+      ? parsed.visibleColumns.filter((k) => validCols.has(k))
+      : DEFAULT_TRANSFER_VISIBLE_COLUMNS;
+
+    const sortField = validSort.has(parsed.sortField) ? parsed.sortField : "created";
+    const sortDirection = parsed.sortDirection === "asc" ? "asc" : "desc";
+    return { columnOrder, visibleColumns, sortField, sortDirection };
+  } catch {
+    return defaults;
+  }
+}
+
+function saveTransferPrefs(storeId, prefs) {
+  try {
+    window.localStorage.setItem(
+      `tss_transfers_table_prefs_${storeId || "default"}`,
+      JSON.stringify(prefs)
+    );
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
+
 export default function AdminTransfers() {
+  const storeId = getSession()?.storeId || "default";
   const [transfers, setTransfers] = useState([]);
   const [locations, setLocations] = useState([]);
   const [products, setProducts] = useState([]);
@@ -472,6 +554,95 @@ export default function AdminTransfers() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [notice, setNotice] = useState("");
+
+  const initialPrefs = useMemo(() => loadTransferPrefs(storeId), [storeId]);
+  const [savedPrefs, setSavedPrefs] = useState(initialPrefs);
+  const [columnOrder, setColumnOrder] = useState(initialPrefs.columnOrder);
+  const [visibleColumns, setVisibleColumns] = useState(initialPrefs.visibleColumns);
+  const [sortField, setSortField] = useState(initialPrefs.sortField);
+  const [sortDirection, setSortDirection] = useState(initialPrefs.sortDirection);
+
+  const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+  const [sortSubmenuOpen, setSortSubmenuOpen] = useState(false);
+  const [draggedColumnKey, setDraggedColumnKey] = useState(null);
+  const [dragOverColumnKey, setDragOverColumnKey] = useState(null);
+
+  const columnsMenuRef = useRef(null);
+  useClickOutside(
+    columnsMenuRef,
+    useCallback(() => {
+      setColumnsMenuOpen(false);
+      setSortSubmenuOpen(false);
+    }, [])
+  );
+
+  const hasUnsavedPrefs = useMemo(
+    () =>
+      JSON.stringify({ columnOrder, visibleColumns, sortField, sortDirection }) !==
+      JSON.stringify(savedPrefs),
+    [columnOrder, visibleColumns, sortField, sortDirection, savedPrefs]
+  );
+
+  const visibleColumnSet = useMemo(() => new Set(visibleColumns), [visibleColumns]);
+  const columnMetaMap = useMemo(() => new Map(TRANSFER_COLUMNS.map((col) => [col.key, col])), []);
+  const visibleOrderedColumns = useMemo(
+    () =>
+      columnOrder
+        .filter((key) => visibleColumnSet.has(key))
+        .map((key) => columnMetaMap.get(key))
+        .filter(Boolean),
+    [columnOrder, visibleColumnSet, columnMetaMap]
+  );
+
+  const activeSortLabel =
+    TRANSFER_SORT_OPTIONS.find((opt) => opt.key === sortField)?.label || "Created";
+
+  const toggleColumnVisibility = (key) => {
+    setVisibleColumns((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
+
+  const handleColumnDrop = (targetKey) => {
+    if (!draggedColumnKey || draggedColumnKey === targetKey) {
+      setDraggedColumnKey(null);
+      setDragOverColumnKey(null);
+      return;
+    }
+    setColumnOrder((prev) => {
+      const next = prev.filter((k) => k !== draggedColumnKey);
+      const targetIndex = next.indexOf(targetKey);
+      if (targetIndex === -1) return prev;
+      next.splice(targetIndex, 0, draggedColumnKey);
+      return next;
+    });
+    setDraggedColumnKey(null);
+    setDragOverColumnKey(null);
+  };
+
+  const handleSelectSortField = (fieldKey) => {
+    setSortField(fieldKey);
+    setSortSubmenuOpen(false);
+  };
+
+  const handleSelectSortDirection = (dir) => {
+    setSortDirection(dir);
+    setSortSubmenuOpen(false);
+  };
+
+  const resetTablePrefs = () => {
+    setColumnOrder(DEFAULT_TRANSFER_COLUMN_ORDER);
+    setVisibleColumns(DEFAULT_TRANSFER_VISIBLE_COLUMNS);
+    setSortField("created");
+    setSortDirection("desc");
+  };
+
+  const handleSaveTablePrefs = () => {
+    const nextPrefs = { columnOrder, visibleColumns, sortField, sortDirection };
+    saveTransferPrefs(storeId, nextPrefs);
+    setSavedPrefs(nextPrefs);
+    flash("Saved transfers view.");
+  };
 
   const flash = (message) => {
     setNotice(message);
@@ -550,10 +721,10 @@ export default function AdminTransfers() {
     return map;
   }, [locations]);
 
-  // Filter transfers by status and search query
+  // Filter and sort transfers
   const filteredTransfers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return transfers.filter((t) => {
+    const filtered = transfers.filter((t) => {
       if (filterStatus !== "all" && (t.status || "").toLowerCase() !== filterStatus) {
         return false;
       }
@@ -567,7 +738,41 @@ export default function AdminTransfers() {
         destName.toLowerCase().includes(q)
       );
     });
-  }, [transfers, searchQuery, filterStatus, locationMap]);
+
+    const dir = sortDirection === "asc" ? 1 : -1;
+    const isDateSort = sortField === "created" || sortField === "expected_arrival";
+    const getSortValue = (t) => {
+      if (sortField === "transfer") return String(t.transfer_number || t.id || "");
+      if (sortField === "origin") return locationMap.get(String(t.source_location)) || "";
+      if (sortField === "destination") return locationMap.get(String(t.destination_location)) || "";
+      if (sortField === "status") return t.status || "";
+      if (sortField === "expected_arrival") {
+        return t.expected_arrival ? new Date(t.expected_arrival).getTime() || 0 : 0;
+      }
+      return t.created_at ? new Date(t.created_at).getTime() || 0 : 0;
+    };
+
+    return [...filtered].sort((a, b) => {
+      const av = getSortValue(a);
+      const bv = getSortValue(b);
+      let cmp;
+      if (isDateSort) {
+        cmp = av - bv;
+      } else {
+        const as = String(av).trim();
+        const bs = String(bv).trim();
+        if (!as && bs) return 1;
+        if (as && !bs) return -1;
+        cmp = as.localeCompare(bs, undefined, { numeric: true, sensitivity: "base" });
+      }
+      if (cmp !== 0) return cmp * dir;
+      return String(a.transfer_number || a.id || "").localeCompare(
+        String(b.transfer_number || b.id || ""),
+        undefined,
+        { numeric: true, sensitivity: "base" }
+      );
+    });
+  }, [transfers, searchQuery, filterStatus, locationMap, sortField, sortDirection]);
 
   return (
     <div className="min-h-screen bg-white text-charcoal-navy">
@@ -616,7 +821,7 @@ export default function AdminTransfers() {
           )}
 
           {/* MAIN CARD CONTAINER */}
-          <section className="rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+          <section className="rounded-xl border border-slate-200 bg-white shadow-2xs overflow-visible">
             {/* FULL-WIDTH SEARCH & FILTER TOOLBAR */}
             <div className="flex items-center justify-between border-b border-slate-200 px-3 sm:px-4 py-2.5 bg-white">
               {/* Left: View Filter (All ⇅) + Search input */}
@@ -664,14 +869,258 @@ export default function AdminTransfers() {
                 </div>
               </div>
 
-              {/* Right: Columns / Table views icon matching screenshot */}
-              <button
-                type="button"
-                title="Table columns & view"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition shrink-0 ml-2 cursor-pointer"
-              >
-                <Columns3 className="h-4 w-4" strokeWidth={1.8} />
-              </button>
+              {/* Right: Save button (when dirty) + Compact column & sort settings */}
+              <div className="flex items-center gap-2 shrink-0 ml-2">
+                {hasUnsavedPrefs && (
+                  <button
+                    type="button"
+                    onClick={handleSaveTablePrefs}
+                    className="flex h-8 items-center rounded-lg bg-charcoal-navy px-3 text-xs font-semibold text-white shadow-2xs transition hover:bg-charcoal-navy/90 cursor-pointer"
+                  >
+                    Save
+                  </button>
+                )}
+
+                <div className="relative" ref={columnsMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setColumnsMenuOpen((prev) => !prev);
+                      setSortSubmenuOpen(false);
+                    }}
+                    aria-expanded={columnsMenuOpen}
+                    aria-haspopup="menu"
+                    title="Table columns & sort"
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg border transition cursor-pointer ${
+                      columnsMenuOpen
+                        ? "border-orange-600 bg-slate-50 text-charcoal-navy"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Columns3 className="h-4 w-4" strokeWidth={1.8} />
+                  </button>
+
+                  {columnsMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Table column and sort settings"
+                      className="absolute right-0 top-full z-40 mt-1.5 w-64 max-w-[calc(100vw-2rem)] overflow-visible rounded-xl border border-slate-200 bg-white py-2 shadow-lg"
+                    >
+                      {/* Section A: Sort by */}
+                      <div className="relative px-3 pb-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal-navy">
+                            <ArrowUpDown className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.8} />
+                            Sort by
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setSortSubmenuOpen((prev) => !prev)}
+                            aria-expanded={sortSubmenuOpen}
+                            aria-haspopup="menu"
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                              sortSubmenuOpen
+                                ? "border-orange-600 bg-slate-50 text-charcoal-navy"
+                                : "border-slate-200 bg-white text-charcoal-navy hover:bg-slate-50"
+                            }`}
+                          >
+                            <span className="max-w-28 truncate">{activeSortLabel}</span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                                sortSubmenuOpen ? "rotate-180" : ""
+                              }`}
+                              strokeWidth={1.8}
+                            />
+                          </button>
+                        </div>
+
+                        {/* Secondary Sort Dropdown */}
+                        {sortSubmenuOpen && (
+                          <div
+                            role="menu"
+                            aria-label="Sort by options"
+                            className="thin-scrollbar absolute right-0 top-full z-50 mt-1.5 w-48 max-w-[calc(100vw-2rem)] max-h-[min(22rem,65vh)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl sm:right-full sm:top-0 sm:mr-1.5 sm:mt-0"
+                          >
+                            <div className="space-y-0.5 px-1.5">
+                              {TRANSFER_SORT_OPTIONS.map((opt) => {
+                                const active = sortField === opt.key;
+                                return (
+                                  <button
+                                    key={opt.key}
+                                    type="button"
+                                    onClick={() => handleSelectSortField(opt.key)}
+                                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                      active
+                                        ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                        : "text-slate-700 hover:bg-slate-50"
+                                    }`}
+                                  >
+                                    <span className="truncate">{opt.label}</span>
+                                    {active && (
+                                      <Check
+                                        className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                        strokeWidth={2.2}
+                                      />
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <div className="my-1.5 border-t border-slate-200" />
+
+                            <div className="space-y-0.5 px-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSortDirection("asc")}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                  sortDirection === "asc"
+                                    ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                    : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  <ArrowUp
+                                    className="h-3.5 w-3.5 text-slate-500"
+                                    strokeWidth={1.8}
+                                  />
+                                  Oldest first
+                                </span>
+                                {sortDirection === "asc" && (
+                                  <Check
+                                    className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                    strokeWidth={2.2}
+                                  />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSortDirection("desc")}
+                                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                  sortDirection === "desc"
+                                    ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                    : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  <ArrowDown
+                                    className="h-3.5 w-3.5 text-slate-500"
+                                    strokeWidth={1.8}
+                                  />
+                                  Newest first
+                                </span>
+                                {sortDirection === "desc" && (
+                                  <Check
+                                    className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                    strokeWidth={2.2}
+                                  />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="my-1 border-t border-slate-200" />
+
+                      {/* Section B: Columns */}
+                      <div className="px-2 pt-1">
+                        <div className="flex items-center justify-between px-2 py-1">
+                          <span className="text-[11px] font-semibold text-slate-500">Columns</span>
+                          <button
+                            type="button"
+                            onClick={resetTablePrefs}
+                            className="text-[11px] font-medium text-orange-600 hover:underline cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        </div>
+
+                        <div className="thin-scrollbar max-h-[min(20rem,50vh)] overflow-x-hidden overflow-y-auto">
+                          <div className="space-y-0.5">
+                            {columnOrder.map((key) => {
+                              const col = columnMetaMap.get(key);
+                              if (!col) return null;
+                              const isVisible = visibleColumnSet.has(key);
+                              const isDragging = draggedColumnKey === key;
+                              const isDragOver =
+                                dragOverColumnKey === key && draggedColumnKey !== key;
+
+                              return (
+                                <div
+                                  key={key}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    setDraggedColumnKey(key);
+                                    e.dataTransfer.effectAllowed = "move";
+                                    e.dataTransfer.setData("text/plain", key);
+                                  }}
+                                  onDragOver={(e) => {
+                                    e.preventDefault();
+                                    if (dragOverColumnKey !== key) setDragOverColumnKey(key);
+                                  }}
+                                  onDragLeave={() => {
+                                    if (dragOverColumnKey === key) setDragOverColumnKey(null);
+                                  }}
+                                  onDrop={(e) => {
+                                    e.preventDefault();
+                                    handleColumnDrop(key);
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggedColumnKey(null);
+                                    setDragOverColumnKey(null);
+                                  }}
+                                  className={`flex items-center justify-between rounded-md border px-2 py-1 text-xs transition ${
+                                    isDragOver
+                                      ? "border-orange-600 bg-orange-600/5"
+                                      : "border-transparent hover:bg-slate-50"
+                                  } ${isDragging ? "opacity-50" : ""}`}
+                                >
+                                  <div className="flex flex-1 items-center gap-1.5 min-w-0 pr-2">
+                                    <span
+                                      className="shrink-0 cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing"
+                                      title="Drag to reorder column"
+                                    >
+                                      <GripVertical className="h-3.5 w-3.5" />
+                                    </span>
+                                    <span
+                                      className={`truncate ${
+                                        isVisible
+                                          ? "font-medium text-charcoal-navy"
+                                          : "text-slate-400"
+                                      }`}
+                                    >
+                                      {col.label}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleColumnVisibility(key)}
+                                    aria-label={`${isVisible ? "Hide" : "Show"} ${col.label} column`}
+                                    title={isVisible ? `Hide ${col.label}` : `Show ${col.label}`}
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded transition cursor-pointer ${
+                                      isVisible
+                                        ? "text-charcoal-navy hover:bg-slate-200"
+                                        : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                                    }`}
+                                  >
+                                    {isVisible ? (
+                                      <Eye className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                    ) : (
+                                      <EyeOff className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                    )}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* CONTENT AREA: EMPTY STATE OR DATA TABLE */}
@@ -754,11 +1203,14 @@ export default function AdminTransfers() {
                   <thead>
                     <tr className="border-b border-slate-200 bg-white text-xs font-medium text-ink whitespace-nowrap">
                       <th className="py-3 px-4">Transfer</th>
-                      <th className="py-3 px-4">Origin</th>
-                      <th className="py-3 px-4">Destination</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-center">Items</th>
-                      <th className="py-3 px-4 text-right">Date</th>
+                      {visibleOrderedColumns.map((col) => (
+                        <th
+                          key={col.key}
+                          className={`py-3 px-4 ${col.align === "right" ? "text-right" : ""}`}
+                        >
+                          {col.label}
+                        </th>
+                      ))}
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -772,36 +1224,98 @@ export default function AdminTransfers() {
                         (sum, it) => sum + (it.quantity || 1),
                         0
                       );
+                      const receivedCount = (t.items || []).reduce(
+                        (sum, it) => sum + (it.received_quantity || 0),
+                        0
+                      );
                       const isPending = (t.status || "").toLowerCase() === "pending";
+
+                      const renderTransferCell = (col) => {
+                        if (col.key === "origin") {
+                          return (
+                            <td key={col.key} className="py-3 px-4 text-slate-600">
+                              {originName}
+                            </td>
+                          );
+                        }
+                        if (col.key === "destination") {
+                          return (
+                            <td key={col.key} className="py-3 px-4 text-slate-600">
+                              {destName}
+                            </td>
+                          );
+                        }
+                        if (col.key === "status") {
+                          return (
+                            <td key={col.key} className="py-3 px-4">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                  t.status === "completed"
+                                    ? "bg-[rgba(24,24,27,0.06)] text-[#111827]"
+                                    : t.status === "cancelled"
+                                      ? "bg-orange-50 text-orange-700"
+                                      : "bg-slate-100 text-ink"
+                                }`}
+                              >
+                                {t.status
+                                  ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
+                                  : "Pending"}
+                              </span>
+                            </td>
+                          );
+                        }
+                        if (col.key === "received") {
+                          return (
+                            <td
+                              key={col.key}
+                              className="py-3 px-4 text-right text-slate-600 font-medium"
+                            >
+                              {receivedCount} of {itemsCount}
+                            </td>
+                          );
+                        }
+                        if (col.key === "expected_arrival") {
+                          return (
+                            <td key={col.key} className="py-3 px-4 text-slate-600">
+                              {t.expected_arrival
+                                ? new Date(t.expected_arrival).toLocaleDateString()
+                                : "—"}
+                            </td>
+                          );
+                        }
+                        if (col.key === "linked_purchase_order") {
+                          return (
+                            <td key={col.key} className="py-3 px-4 text-slate-600">
+                              {t.linked_purchase_order || "—"}
+                            </td>
+                          );
+                        }
+                        if (col.key === "created") {
+                          return (
+                            <td
+                              key={col.key}
+                              className="py-3 px-4 text-right text-xs text-slate-500"
+                            >
+                              {t.created_at ? new Date(t.created_at).toLocaleDateString() : "—"}
+                            </td>
+                          );
+                        }
+                        if (col.key === "tags") {
+                          return (
+                            <td key={col.key} className="py-3 px-4 text-slate-600">
+                              {Array.isArray(t.tags) && t.tags.length ? t.tags.join(", ") : "—"}
+                            </td>
+                          );
+                        }
+                        return null;
+                      };
 
                       return (
                         <tr key={t.id} className="hover:bg-slate-50 transition-colors">
                           <td className="py-3 px-4 font-medium text-charcoal-navy">
                             {t.transfer_number || `#T-${t.id}`}
                           </td>
-                          <td className="py-3 px-4 text-slate-600">{originName}</td>
-                          <td className="py-3 px-4 text-slate-600">{destName}</td>
-                          <td className="py-3 px-4">
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                t.status === "completed"
-                                  ? "bg-[rgba(24,24,27,0.06)] text-[#111827]"
-                                  : t.status === "cancelled"
-                                    ? "bg-orange-50 text-orange-700"
-                                    : "bg-slate-100 text-ink"
-                              }`}
-                            >
-                              {t.status
-                                ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
-                                : "Pending"}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-center text-slate-600 font-medium">
-                            {itemsCount}
-                          </td>
-                          <td className="py-3 px-4 text-right text-xs text-slate-500">
-                            {t.created_at ? new Date(t.created_at).toLocaleDateString() : "—"}
-                          </td>
+                          {visibleOrderedColumns.map((col) => renderTransferCell(col))}
                           <td className="py-3 px-4 text-right">
                             {isPending && (
                               <div className="inline-flex items-center gap-1.5">
