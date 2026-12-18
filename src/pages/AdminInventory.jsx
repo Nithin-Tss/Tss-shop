@@ -1,6 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckSquare, Download, Upload, Search, Columns3 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Check,
+  CheckSquare,
+  ChevronDown,
+  Columns3,
+  Download,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Search,
+  Upload,
+} from "lucide-react";
 import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiGet, apiPost } from "@/lib/api";
 import { getSession, useCan } from "@/lib/auth";
@@ -11,7 +25,19 @@ import { BreakdownPopover } from "@/components/admin/AdminInventoryBreakdownPopo
 import { HistoryModal } from "@/components/admin/AdminInventoryHistoryModal";
 import { ImportModal } from "@/components/admin/AdminInventoryImportModal";
 import { StockCountsModal } from "@/components/admin/AdminInventoryStockCountsModal";
-import { listOf, errorText, buildRows } from "@/components/admin/AdminInventoryHelpers";
+import {
+  listOf,
+  errorText,
+  buildRows,
+  INVENTORY_COLUMNS,
+  INVENTORY_SORT_OPTIONS,
+  DEFAULT_COLUMN_ORDER,
+  DEFAULT_VISIBLE_COLUMNS,
+  sortInventoryRows,
+  loadInventoryPrefs,
+  saveInventoryPrefs,
+  useClickOutside,
+} from "@/components/admin/AdminInventoryHelpers";
 
 const PAGE_SIZES = [25, 50, 100];
 
@@ -38,6 +64,101 @@ export default function InventoryPage() {
   const [historyItem, setHistoryItem] = useState(null);
 
   const [pageSize, setPageSize] = useState(PAGE_SIZES[1]);
+
+  const initialPrefs = useMemo(() => loadInventoryPrefs(storeId), [storeId]);
+  const [savedPrefs, setSavedPrefs] = useState(initialPrefs);
+  const [columnOrder, setColumnOrder] = useState(initialPrefs.columnOrder);
+  const [visibleColumns, setVisibleColumns] = useState(initialPrefs.visibleColumns);
+  const [sortField, setSortField] = useState(initialPrefs.sortField);
+  const [sortDirection, setSortDirection] = useState(initialPrefs.sortDirection);
+
+  const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+  const [sortSubmenuOpen, setSortSubmenuOpen] = useState(false);
+  const [draggedColumnKey, setDraggedColumnKey] = useState(null);
+  const [dragOverColumnKey, setDragOverColumnKey] = useState(null);
+
+  const columnsMenuRef = useRef(null);
+  useClickOutside(
+    columnsMenuRef,
+    useCallback(() => {
+      setColumnsMenuOpen(false);
+      setSortSubmenuOpen(false);
+    }, [])
+  );
+
+  const hasUnsavedPrefs = useMemo(
+    () =>
+      JSON.stringify({ columnOrder, visibleColumns, sortField, sortDirection }) !==
+      JSON.stringify(savedPrefs),
+    [columnOrder, visibleColumns, sortField, sortDirection, savedPrefs]
+  );
+
+  const visibleColumnSet = useMemo(() => new Set(visibleColumns), [visibleColumns]);
+  const columnMetaMap = useMemo(
+    () => new Map(INVENTORY_COLUMNS.map((col) => [col.key, col])),
+    []
+  );
+  const visibleOrderedColumns = useMemo(
+    () =>
+      columnOrder
+        .filter((key) => visibleColumnSet.has(key))
+        .map((key) => columnMetaMap.get(key))
+        .filter(Boolean),
+    [columnOrder, visibleColumnSet, columnMetaMap]
+  );
+
+  const toggleColumnVisibility = (key) => {
+    setVisibleColumns((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
+
+  const handleColumnDrop = (targetKey) => {
+    if (!draggedColumnKey || draggedColumnKey === targetKey) {
+      setDraggedColumnKey(null);
+      setDragOverColumnKey(null);
+      return;
+    }
+    setColumnOrder((prev) => {
+      const next = prev.filter((k) => k !== draggedColumnKey);
+      const targetIndex = next.indexOf(targetKey);
+      if (targetIndex === -1) return prev;
+      next.splice(targetIndex, 0, draggedColumnKey);
+      return next;
+    });
+    setDraggedColumnKey(null);
+    setDragOverColumnKey(null);
+  };
+
+  const handleSelectSortField = (fieldKey) => {
+    setSortField(fieldKey);
+    setCurrentPage(1);
+    setSortSubmenuOpen(false);
+  };
+
+  const handleSelectSortDirection = (dir) => {
+    setSortDirection(dir);
+    setCurrentPage(1);
+    setSortSubmenuOpen(false);
+  };
+
+  const activeSortLabel =
+    INVENTORY_SORT_OPTIONS.find((opt) => opt.key === sortField)?.label || "Product";
+
+  const resetTablePrefs = () => {
+    setColumnOrder(DEFAULT_COLUMN_ORDER);
+    setVisibleColumns(DEFAULT_VISIBLE_COLUMNS);
+    setSortField("product");
+    setSortDirection("asc");
+    setCurrentPage(1);
+  };
+
+  const handleSaveTablePrefs = () => {
+    const nextPrefs = { columnOrder, visibleColumns, sortField, sortDirection };
+    saveInventoryPrefs(storeId, nextPrefs);
+    setSavedPrefs(nextPrefs);
+    flash("Saved inventory view.");
+  };
 
   const flash = (message) => {
     setNotice(message);
@@ -179,11 +300,16 @@ export default function InventoryPage() {
     });
   }, [items, searchQuery, filterTab]);
 
+  const sortedItems = useMemo(
+    () => sortInventoryRows(filteredItems, sortField, sortDirection),
+    [filteredItems, sortField, sortDirection]
+  );
+
   // Pagination calculation
-  const totalItems = filteredItems.length;
+  const totalItems = sortedItems.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
-  const pageItems = filteredItems.slice(startIndex, startIndex + pageSize);
+  const pageItems = sortedItems.slice(startIndex, startIndex + pageSize);
 
   // Selection handlers
   const allOnPageSelected =
@@ -216,28 +342,21 @@ export default function InventoryPage() {
 
   // Export current inventory table as CSV
   const handleExport = () => {
-    if (!filteredItems.length) return;
-    const headers = [
-      "Product Name",
-      "SKU",
-      "Unavailable",
-      "Committed",
-      "Available",
-      "On Hand",
-      "Incoming",
-    ];
+    if (!sortedItems.length) return;
+    const exportCols = visibleOrderedColumns;
+    const headers = ["Product Name", ...exportCols.map((c) => c.label)];
 
-    const rows = filteredItems.map((item) => {
+    const rows = sortedItems.map((item) => {
       const onHand = (item.available || 0) + (item.committed || 0) + (item.unavailable || 0);
-      return [
-        `"${(item.title || "").replace(/"/g, '""')}"`,
-        `"${item.sku || ""}"`,
-        item.unavailable ?? 0,
-        item.committed ?? 0,
-        item.available ?? 0,
-        onHand,
-        item.incoming ?? 0,
-      ].join(",");
+      const colValues = exportCols.map((c) => {
+        if (c.key === "sku") return `"${(item.sku || "").replace(/"/g, '""')}"`;
+        if (c.key === "bin_name") {
+          return `"${String(item.binName || item.bin_name || "").replace(/"/g, '""')}"`;
+        }
+        if (c.key === "on_hand") return onHand;
+        return item[c.key] ?? 0;
+      });
+      return [`"${(item.title || "").replace(/"/g, '""')}"`, ...colValues].join(",");
     });
 
     const csvContent = [headers.join(","), ...rows].join("\n");
@@ -378,14 +497,259 @@ export default function InventoryPage() {
                 </div>
               </div>
 
-              {/* Right: Columns / Table views icon matching screenshot */}
-              <button
-                type="button"
-                title="Table columns & view"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition shrink-0 ml-2"
-              >
-                <Columns3 className="h-4 w-4" strokeWidth={1.8} />
-              </button>
+              {/* Right: Save button (when dirty) + Compact table column & sort settings */}
+              <div className="flex items-center gap-2 shrink-0 ml-2">
+                {hasUnsavedPrefs && (
+                  <button
+                    type="button"
+                    onClick={handleSaveTablePrefs}
+                    className="flex h-8 items-center rounded-lg bg-charcoal-navy px-3 text-xs font-semibold text-white shadow-2xs transition hover:bg-charcoal-navy/90 cursor-pointer"
+                  >
+                    Save
+                  </button>
+                )}
+
+                <div className="relative" ref={columnsMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setColumnsMenuOpen((prev) => !prev);
+                      setSortSubmenuOpen(false);
+                    }}
+                    aria-expanded={columnsMenuOpen}
+                    aria-haspopup="menu"
+                    title="Table columns & sort"
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg border transition cursor-pointer ${
+                      columnsMenuOpen
+                        ? "border-orange-600 bg-slate-50 text-charcoal-navy"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Columns3 className="h-4 w-4" strokeWidth={1.8} />
+                  </button>
+
+                {columnsMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Table column and sort settings"
+                    className="absolute right-0 top-full z-40 mt-1.5 w-64 max-w-[calc(100vw-2rem)] overflow-visible rounded-xl border border-slate-200 bg-white py-2 shadow-lg"
+                  >
+                    {/* Top section: Sort by */}
+                    <div className="relative px-3 pb-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal-navy">
+                          <ArrowUpDown className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.8} />
+                          Sort by
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => setSortSubmenuOpen((prev) => !prev)}
+                          aria-expanded={sortSubmenuOpen}
+                          aria-haspopup="menu"
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                            sortSubmenuOpen
+                              ? "border-orange-600 bg-slate-50 text-charcoal-navy"
+                              : "border-slate-200 bg-white text-charcoal-navy hover:bg-slate-50"
+                          }`}
+                        >
+                          <span className="max-w-24 truncate">{activeSortLabel}</span>
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                              sortSubmenuOpen ? "rotate-180" : ""
+                            }`}
+                            strokeWidth={1.8}
+                          />
+                        </button>
+                      </div>
+
+                      {/* Floating Sorting Submenu */}
+                      {sortSubmenuOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Sort by options"
+                          className="thin-scrollbar absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-2rem)] max-h-[min(22rem,65vh)] overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl sm:right-full sm:top-0 sm:mr-1.5 sm:mt-0"
+                        >
+                          <div className="space-y-0.5 px-1.5">
+                            {INVENTORY_SORT_OPTIONS.map((opt) => {
+                              const active = sortField === opt.key;
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => handleSelectSortField(opt.key)}
+                                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                    active
+                                      ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                      : "text-slate-700 hover:bg-slate-50"
+                                  }`}
+                                >
+                                  <span className="truncate">{opt.label}</span>
+                                  {active && (
+                                    <Check
+                                      className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                      strokeWidth={2.2}
+                                    />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="my-1.5 border-t border-slate-200" />
+
+                          <div className="space-y-0.5 px-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSortDirection("asc")}
+                              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                sortDirection === "asc"
+                                  ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                  : "text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-1.5">
+                                <ArrowUp className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.8} />
+                                Ascending
+                              </span>
+                              {sortDirection === "asc" && (
+                                <Check
+                                  className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                  strokeWidth={2.2}
+                                />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSortDirection("desc")}
+                              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                                sortDirection === "desc"
+                                  ? "bg-slate-100 font-semibold text-charcoal-navy"
+                                  : "text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-1.5">
+                                <ArrowDown
+                                  className="h-3.5 w-3.5 text-slate-500"
+                                  strokeWidth={1.8}
+                                />
+                                Descending
+                              </span>
+                              {sortDirection === "desc" && (
+                                <Check
+                                  className="h-3.5 w-3.5 shrink-0 text-orange-600"
+                                  strokeWidth={2.2}
+                                />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="my-1 border-t border-slate-200" />
+
+                    {/* Second section: Columns */}
+                    <div className="px-2 pt-1">
+                      <div className="flex items-center justify-between px-2 py-1">
+                        <span className="text-[11px] font-semibold text-slate-500">Columns</span>
+                        <button
+                          type="button"
+                          onClick={resetTablePrefs}
+                          className="text-[11px] font-medium text-orange-600 hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+
+                      <div className="thin-scrollbar max-h-[min(20rem,50vh)] overflow-x-hidden overflow-y-auto">
+                        <div className="flex items-center justify-between rounded-md px-2 py-1 text-xs text-slate-500">
+                          <span className="font-medium text-charcoal-navy">Product</span>
+                          <span className="text-[11px] text-slate-400">Primary</span>
+                        </div>
+
+                        <div className="space-y-0.5">
+                        {columnOrder.map((key) => {
+                          const col = columnMetaMap.get(key);
+                          if (!col) return null;
+                          const isVisible = visibleColumnSet.has(key);
+                          const isDragging = draggedColumnKey === key;
+                          const isDragOver = dragOverColumnKey === key && draggedColumnKey !== key;
+
+                          return (
+                            <div
+                              key={key}
+                              draggable
+                              onDragStart={(e) => {
+                                setDraggedColumnKey(key);
+                                e.dataTransfer.effectAllowed = "move";
+                                e.dataTransfer.setData("text/plain", key);
+                              }}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                if (dragOverColumnKey !== key) setDragOverColumnKey(key);
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverColumnKey === key) setDragOverColumnKey(null);
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                handleColumnDrop(key);
+                              }}
+                              onDragEnd={() => {
+                                setDraggedColumnKey(null);
+                                setDragOverColumnKey(null);
+                              }}
+                              className={`flex items-center justify-between rounded-md border px-2 py-1 text-xs transition ${
+                                isDragOver
+                                  ? "border-orange-600 bg-orange-600/5"
+                                  : "border-transparent hover:bg-slate-50"
+                              } ${isDragging ? "opacity-50" : ""}`}
+                            >
+                              <div className="flex flex-1 items-center gap-1.5 min-w-0 pr-2">
+                                <span
+                                  className="shrink-0 cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing"
+                                  title="Drag to reorder column"
+                                >
+                                  <GripVertical className="h-3.5 w-3.5" />
+                                </span>
+                                <span
+                                  className={`truncate ${
+                                    isVisible
+                                      ? "font-medium text-charcoal-navy"
+                                      : "text-slate-400"
+                                  }`}
+                                >
+                                  {col.label}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleColumnVisibility(key)}
+                                aria-label={`${isVisible ? "Hide" : "Show"} ${col.label} column`}
+                                title={isVisible ? `Hide ${col.label}` : `Show ${col.label}`}
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded transition cursor-pointer ${
+                                  isVisible
+                                    ? "text-charcoal-navy hover:bg-slate-200"
+                                    : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                                }`}
+                              >
+                                {isVisible ? (
+                                  <Eye className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                ) : (
+                                  <EyeOff className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                </div>
+              </div>
             </div>
 
             {/* SELECTION BAR */}
@@ -476,47 +840,28 @@ export default function InventoryPage() {
                         />
                       </th>
                       <th className="py-3 px-3 min-w-70">Product</th>
-                      <th className="py-3 px-3 min-w-50">SKU</th>
-                      <th className="py-3 px-3 text-right min-w-25">
-                        <span
-                          className="border-b border-dotted border-slate-400 cursor-help"
-                          title="Unavailable inventory"
-                        >
-                          Unavailable
-                        </span>
-                      </th>
-                      <th className="py-3 px-3 text-right min-w-25">
-                        <span
-                          className="border-b border-dotted border-slate-400 cursor-help"
-                          title="Committed to open orders"
-                        >
-                          Committed
-                        </span>
-                      </th>
-                      <th className="py-3 px-3 text-right min-w-25">
-                        <span
-                          className="border-b border-dotted border-slate-400 cursor-help"
-                          title="Available to sell"
-                        >
-                          Available
-                        </span>
-                      </th>
-                      <th className="py-3 px-3 text-right min-w-27.5">
-                        <span
-                          className="border-b border-dotted border-slate-400 cursor-help"
-                          title="Total on hand: Available + Committed + Unavailable"
-                        >
-                          On hand
-                        </span>
-                      </th>
-                      <th className="py-3 pl-3 pr-6 text-right min-w-22.5">
-                        <span
-                          className="border-b border-dotted border-slate-400 cursor-help"
-                          title="Inventory on the way to your location"
-                        >
-                          Incoming
-                        </span>
-                      </th>
+                      {visibleOrderedColumns.map((col, idx) => {
+                        const isLast = idx === visibleOrderedColumns.length - 1;
+                        return (
+                          <th
+                            key={col.key}
+                            className={`py-3 ${isLast ? "pl-3 pr-6" : "px-3"} ${
+                              col.align === "right" ? "text-right" : ""
+                            } ${col.minWidth}`}
+                          >
+                            {col.tooltip ? (
+                              <span
+                                className="border-b border-dotted border-slate-400 cursor-help"
+                                title={col.tooltip}
+                              >
+                                {col.label}
+                              </span>
+                            ) : (
+                              col.label
+                            )}
+                          </th>
+                        );
+                      })}
                     </tr>
                   </thead>
 
@@ -527,6 +872,190 @@ export default function InventoryPage() {
                       const isSelected = selectedIds.has(item.id);
                       const open = popover?.id === item.id ? popover.kind : null;
                       const isEditingThisOnHand = open !== null;
+
+                      const renderColumnCell = (col, isLast) => {
+                        const padClass = isLast ? "pl-3 pr-6" : "px-3";
+
+                        if (col.key === "sku") {
+                          return (
+                            <td key={col.key} className={`py-2.5 ${padClass}`}>
+                              <span className="text-sm text-ink select-all">{item.sku || "—"}</span>
+                            </td>
+                          );
+                        }
+
+                        if (col.key === "bin_name") {
+                          return (
+                            <td key={col.key} className={`py-2.5 ${padClass}`}>
+                              <span className="text-sm text-slate-600">
+                                {item.binName || item.bin_name || "—"}
+                              </span>
+                            </td>
+                          );
+                        }
+
+                        if (col.key === "unavailable") {
+                          return (
+                            <td key={col.key} className={`py-2.5 ${padClass} text-right relative`}>
+                              <button
+                                type="button"
+                                disabled={!item.itemId}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPopover(
+                                    open === "unavailable"
+                                      ? null
+                                      : { id: item.id, kind: "unavailable" }
+                                  );
+                                }}
+                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-medium text-charcoal-navy transition hover:bg-slate-200 disabled:hover:bg-transparent cursor-pointer"
+                                title="See why stock is unavailable"
+                              >
+                                {item.unavailable ?? 0}
+                                <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
+                              </button>
+                              {open === "unavailable" && (
+                                <BreakdownPopover
+                                  item={item}
+                                  kind="unavailable"
+                                  canManage={canManage}
+                                  onChange={(change) => saveUnavailable(item, change)}
+                                  onHistory={() => {
+                                    setPopover(null);
+                                    setHistoryItem(item);
+                                  }}
+                                  onClose={() => setPopover(null)}
+                                />
+                              )}
+                            </td>
+                          );
+                        }
+
+                        if (col.key === "committed") {
+                          return (
+                            <td key={col.key} className={`py-2.5 ${padClass} text-right relative`}>
+                              <button
+                                type="button"
+                                disabled={!item.itemId}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPopover(
+                                    open === "committed" ? null : { id: item.id, kind: "committed" }
+                                  );
+                                }}
+                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-medium text-charcoal-navy transition hover:bg-slate-200 disabled:hover:bg-transparent cursor-pointer"
+                                title="See which orders hold this stock"
+                              >
+                                {item.committed ?? 0}
+                                <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
+                              </button>
+                              {open === "committed" && (
+                                <BreakdownPopover
+                                  item={item}
+                                  kind="committed"
+                                  canManage={canManage}
+                                  onChange={() => Promise.resolve("")}
+                                  onHistory={() => {
+                                    setPopover(null);
+                                    setHistoryItem(item);
+                                  }}
+                                  onClose={() => setPopover(null)}
+                                />
+                              )}
+                            </td>
+                          );
+                        }
+
+                        if (col.key === "available") {
+                          return (
+                            <td key={col.key} className={`py-2.5 ${padClass} text-right relative`}>
+                              <button
+                                type="button"
+                                disabled={!canManage}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPopover(
+                                    open === "available" ? null : { id: item.id, kind: "available" }
+                                  );
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-medium text-charcoal-navy transition cursor-pointer select-none hover:bg-slate-200"
+                                title="Click to adjust quantity"
+                              >
+                                <span>{item.available ?? 0}</span>
+                                <Icon name="pencil" className="h-3 w-3 text-slate-500" />
+                              </button>
+                              {open === "available" && (
+                                <AdjustPopover
+                                  item={item}
+                                  target="available"
+                                  currentValue={item.available ?? 0}
+                                  onSave={(payload) => saveStock(item, payload, "available")}
+                                  onHistory={() => {
+                                    setPopover(null);
+                                    setHistoryItem(item);
+                                  }}
+                                  onClose={() => setPopover(null)}
+                                />
+                              )}
+                            </td>
+                          );
+                        }
+
+                        if (col.key === "on_hand") {
+                          return (
+                            <td key={col.key} className={`py-2.5 ${padClass} text-right relative`}>
+                              <button
+                                type="button"
+                                disabled={!canManage}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPopover(
+                                    open === "onhand" ? null : { id: item.id, kind: "onhand" }
+                                  );
+                                }}
+                                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-medium transition cursor-pointer select-none ${
+                                  open === "onhand"
+                                    ? "bg-slate-200 text-charcoal-navy ring-1 ring-slate-400"
+                                    : onHand < 0
+                                      ? "text-orange-700 hover:bg-slate-200"
+                                      : "text-charcoal-navy hover:bg-slate-200"
+                                }`}
+                                title="Click to edit on hand quantity"
+                              >
+                                <span>{onHand}</span>
+                                <Icon name="pencil" className="h-3 w-3 text-slate-500" />
+                              </button>
+
+                              {open === "onhand" && (
+                                <AdjustPopover
+                                  item={item}
+                                  target="onhand"
+                                  currentValue={onHand}
+                                  onSave={(payload) => saveStock(item, payload, "on hand")}
+                                  onHistory={() => {
+                                    setPopover(null);
+                                    setHistoryItem(item);
+                                  }}
+                                  onClose={() => setPopover(null)}
+                                />
+                              )}
+                            </td>
+                          );
+                        }
+
+                        if (col.key === "incoming") {
+                          return (
+                            <td key={col.key} className={`py-2.5 ${padClass} text-right`}>
+                              <span className="inline-flex items-center gap-1 px-2 py-1 text-sm font-medium text-charcoal-navy">
+                                {item.incoming ?? 0}
+                                <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
+                              </span>
+                            </td>
+                          );
+                        }
+
+                        return null;
+                      };
 
                       return (
                         <tr
@@ -560,155 +1089,9 @@ export default function InventoryPage() {
                             </div>
                           </td>
 
-                          {/* SKU */}
-                          <td className="py-2.5 px-3">
-                            <span className="text-sm text-ink select-all">{item.sku || "—"}</span>
-                          </td>
-
-                          {/* Unavailable (opens the breakdown by reason) */}
-                          <td className="py-2.5 px-3 text-right relative">
-                            <button
-                              type="button"
-                              disabled={!item.itemId}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPopover(
-                                  open === "unavailable"
-                                    ? null
-                                    : { id: item.id, kind: "unavailable" }
-                                );
-                              }}
-                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-medium text-charcoal-navy transition hover:bg-slate-200 disabled:hover:bg-transparent cursor-pointer"
-                              title="See why stock is unavailable"
-                            >
-                              {item.unavailable ?? 0}
-                              <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
-                            </button>
-                            {open === "unavailable" && (
-                              <BreakdownPopover
-                                item={item}
-                                kind="unavailable"
-                                canManage={canManage}
-                                onChange={(change) => saveUnavailable(item, change)}
-                                onHistory={() => {
-                                  setPopover(null);
-                                  setHistoryItem(item);
-                                }}
-                                onClose={() => setPopover(null)}
-                              />
-                            )}
-                          </td>
-
-                          {/* Committed (opens the open orders behind it) */}
-                          <td className="py-2.5 px-3 text-right relative">
-                            <button
-                              type="button"
-                              disabled={!item.itemId}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPopover(
-                                  open === "committed" ? null : { id: item.id, kind: "committed" }
-                                );
-                              }}
-                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-medium text-charcoal-navy transition hover:bg-slate-200 disabled:hover:bg-transparent cursor-pointer"
-                              title="See which orders hold this stock"
-                            >
-                              {item.committed ?? 0}
-                              <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
-                            </button>
-                            {open === "committed" && (
-                              <BreakdownPopover
-                                item={item}
-                                kind="committed"
-                                canManage={canManage}
-                                onChange={() => Promise.resolve("")}
-                                onHistory={() => {
-                                  setPopover(null);
-                                  setHistoryItem(item);
-                                }}
-                                onClose={() => setPopover(null)}
-                              />
-                            )}
-                          </td>
-
-                          {/* Available (⇋ opens the adjust popup) */}
-                          <td className="py-2.5 px-3 text-right relative">
-                            <button
-                              type="button"
-                              disabled={!canManage}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPopover(
-                                  open === "available" ? null : { id: item.id, kind: "available" }
-                                );
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-medium text-charcoal-navy transition cursor-pointer select-none hover:bg-slate-200"
-                              title="Click to adjust quantity"
-                            >
-                              <span>{item.available ?? 0}</span>
-                              <Icon name="pencil" className="h-3 w-3 text-slate-500" />
-                            </button>
-                            {open === "available" && (
-                              <AdjustPopover
-                                item={item}
-                                target="available"
-                                currentValue={item.available ?? 0}
-                                onSave={(payload) => saveStock(item, payload, "available")}
-                                onHistory={() => {
-                                  setPopover(null);
-                                  setHistoryItem(item);
-                                }}
-                                onClose={() => setPopover(null)}
-                              />
-                            )}
-                          </td>
-
-                          {/* On Hand (⇋ opens the adjust popup) */}
-                          <td className="py-2.5 px-3 text-right relative">
-                            <button
-                              type="button"
-                              disabled={!canManage}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPopover(
-                                  open === "onhand" ? null : { id: item.id, kind: "onhand" }
-                                );
-                              }}
-                              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-sm font-medium transition cursor-pointer select-none ${
-                                open === "onhand"
-                                  ? "bg-slate-200 text-charcoal-navy ring-1 ring-slate-400"
-                                  : onHand < 0
-                                    ? "text-orange-700 hover:bg-slate-200"
-                                    : "text-charcoal-navy hover:bg-slate-200"
-                              }`}
-                              title="Click to edit on hand quantity"
-                            >
-                              <span>{onHand}</span>
-                              <Icon name="pencil" className="h-3 w-3 text-slate-500" />
-                            </button>
-
-                            {open === "onhand" && (
-                              <AdjustPopover
-                                item={item}
-                                target="onhand"
-                                currentValue={onHand}
-                                onSave={(payload) => saveStock(item, payload, "on hand")}
-                                onHistory={() => {
-                                  setPopover(null);
-                                  setHistoryItem(item);
-                                }}
-                                onClose={() => setPopover(null)}
-                              />
-                            )}
-                          </td>
-
-                          {/* Incoming */}
-                          <td className="py-2.5 pl-3 pr-6 text-right">
-                            <span className="inline-flex items-center gap-1 px-2 py-1 text-sm font-medium text-charcoal-navy">
-                              {item.incoming ?? 0}
-                              <Icon name="chevron-down" className="h-3 w-3 text-slate-500" />
-                            </span>
-                          </td>
+                          {visibleOrderedColumns.map((col, idx) =>
+                            renderColumnCell(col, idx === visibleOrderedColumns.length - 1)
+                          )}
                         </tr>
                       );
                     })}
