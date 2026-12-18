@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AdminProductDetails from "@/pages/AdminProductDetails";
-import { apiDelete, apiGet } from "@/lib/api";
+import { apiDelete, apiGet, apiPatch } from "@/lib/api";
 
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal();
@@ -10,6 +10,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     ...actual,
     apiGet: vi.fn(),
     apiDelete: vi.fn(),
+    apiPatch: vi.fn(),
   };
 });
 
@@ -202,5 +203,137 @@ describe("BUG-052 AdminAddProduct single-product delete with stock confirmation"
     ).toBeTruthy();
     expect(apiDelete).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Products List Page")).toBeNull();
+  });
+});
+
+describe("BUG-116 AdminAddProduct Internal Costs persistence", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    setSession();
+    apiGet.mockReset();
+    apiPatch.mockReset();
+    Element.prototype.scrollTo = vi.fn();
+    window.scrollTo = vi.fn();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it("saves Cost per item, calculates Profit and Margin, and persists on reload", async () => {
+    let savedCost = "";
+    apiGet.mockImplementation((path) => {
+      if (path.startsWith("/api/v1/stores/")) {
+        return Promise.resolve({ ok: true, data: { currency: "INR", fieldLabels: {} } });
+      }
+      if (path === "/api/v1/inventory/locations/") {
+        return Promise.resolve({ ok: true, data: [{ id: "loc-1", name: "Main warehouse" }] });
+      }
+      if (path === "/api/v1/catalog/products/prod-mango/") {
+        return Promise.resolve({
+          ok: true,
+          data: {
+            id: "prod-mango",
+            title: "mango",
+            status: "active",
+            is_taxable: true,
+            description: "",
+            images: [],
+            options: [],
+            variants: [
+              {
+                id: "var-1",
+                sku: "MANGO-1",
+                price: "200.00",
+                compare_at_price: "",
+                cost_per_item: savedCost,
+                weight: "0",
+              },
+            ],
+            collections: [],
+            tags: [],
+            sales_channels: [],
+          },
+        });
+      }
+      if (path.startsWith("/api/v1/inventory/items/")) {
+        return Promise.resolve({ ok: true, data: [] });
+      }
+      return Promise.resolve({ ok: true, data: [] });
+    });
+
+    apiPatch.mockImplementation((path, body) => {
+      if (path === "/api/v1/catalog/variants/var-1/") {
+        savedCost = body.cost_per_item === null ? "" : "100.00";
+        return Promise.resolve({
+          ok: true,
+          data: { id: "var-1", sku: "MANGO-1", price: "200.00", cost_per_item: savedCost },
+        });
+      }
+      if (path === "/api/v1/catalog/products/prod-mango/") {
+        return Promise.resolve({
+          ok: true,
+          data: {
+            id: "prod-mango",
+            title: "mango",
+            status: "active",
+            is_taxable: true,
+            description: "",
+            images: [],
+            options: [],
+            variants: [
+              {
+                id: "var-1",
+                sku: "MANGO-1",
+                price: "200.00",
+                compare_at_price: "",
+                cost_per_item: savedCost,
+                weight: "0",
+              },
+            ],
+            collections: [],
+            tags: [],
+            sales_channels: [],
+          },
+        });
+      }
+      return Promise.resolve({ ok: true, data: {} });
+    });
+
+    const firstRender = renderEditMango();
+    const costLabel = await screen.findByText("Cost per item");
+    const costInput = costLabel.closest("label").querySelector("input");
+    expect(costInput.value).toBe("");
+
+    fireEvent.change(costInput, { target: { value: "100" } });
+    expect(screen.getByLabelText("Profit").value).toBe("100.00");
+    expect(screen.getByLabelText("Margin").value).toBe("50.00%");
+
+    const saveBtn = screen.getByRole("button", { name: "Save changes" });
+    expect(saveBtn.disabled).toBe(false);
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(apiPatch).toHaveBeenCalledWith("/api/v1/catalog/variants/var-1/", {
+        sku: "MANGO-1",
+        price: "200.00",
+        compare_at_price: null,
+        cost_per_item: "100",
+        weight: "0",
+      });
+    });
+    expect(await screen.findByText("Changes saved.")).toBeTruthy();
+
+    // Simulate page refresh / reopening the product
+    firstRender.unmount();
+    renderEditMango();
+
+    const reloadedCostLabel = await screen.findByText("Cost per item");
+    const reloadedCost = reloadedCostLabel.closest("label").querySelector("input");
+    expect(reloadedCost.value).toBe("100.00");
+    expect(screen.getByLabelText("Profit").value).toBe("100.00");
+    expect(screen.getByLabelText("Margin").value).toBe("50.00%");
   });
 });
