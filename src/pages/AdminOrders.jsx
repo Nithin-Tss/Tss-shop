@@ -380,9 +380,22 @@ export default function AdminOrders() {
       Array.isArray(o.tags) ? o.tags.join("; ") : o.tags || "",
     ]);
 
+    // Free-text columns get the formula guard: Order Number, Customer, Fulfill By, Channel,
+    // Delivery Status, Delivery Method, Tags. Date, Total, Currency, Payment/Fulfillment Status
+    // and Items Count are system values or numbers and stay untouched.
+    const TEXT_COLUMNS = new Set([0, 2, 3, 4, 10, 11, 12]);
     const csvContent = [
       headers.join(","),
-      ...rows.map((row) => row.map((val) => `"${String(val).replace(/"/g, '""')}"`).join(",")),
+      ...rows.map((row) =>
+        row
+          .map((val, i) => {
+            let str = String(val ?? "");
+            // Excel runs cells starting with = + - @ as formulas; a leading ' makes them plain text.
+            if (TEXT_COLUMNS.has(i) && /^[=+\-@\t\r]/.test(str)) str = "'" + str;
+            return `"${str.replace(/"/g, '""')}"`;
+          })
+          .join(",")
+      ),
     ].join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });

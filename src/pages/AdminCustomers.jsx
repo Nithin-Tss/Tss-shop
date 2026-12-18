@@ -501,9 +501,21 @@ export default function AdminCustomers() {
       c.orders_count || 0,
       c.amount_spent || "0.00",
     ]);
+    // Free-text columns (first name, last name, email, subscription status, location) get the
+    // formula guard. Orders and Amount Spent are numeric and must stay real numbers.
+    const TEXT_COLUMNS = new Set([0, 1, 2, 3, 4]);
     const csvContent = [
       headers.join(","),
-      ...rows.map((row) => row.map((val) => `"${String(val).replace(/"/g, '""')}"`).join(",")),
+      ...rows.map((row) =>
+        row
+          .map((val, i) => {
+            let str = String(val ?? "");
+            // Excel runs cells starting with = + - @ as formulas; a leading ' makes them plain text.
+            if (TEXT_COLUMNS.has(i) && /^[=+\-@\t\r]/.test(str)) str = "'" + str;
+            return `"${str.replace(/"/g, '""')}"`;
+          })
+          .join(",")
+      ),
     ].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
