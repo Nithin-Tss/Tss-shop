@@ -1629,12 +1629,21 @@ export function ProductForm({ productId }) {
                           const isCover = i === 0;
                           const isBroken = brokenImages.includes(photo.id);
                           const isUploading = uploadingPhotoId === photo.id;
+                          const meta = imageMetadata[photo.id];
+                          const aspectClass =
+                            meta?.width && meta?.height
+                              ? meta.height > meta.width * 1.05
+                                ? "aspect-[3/4]"
+                                : meta.width > meta.height * 1.05
+                                  ? "aspect-[4/3]"
+                                  : "aspect-square"
+                              : "aspect-square";
 
                           return (
                             <div
                               key={photo.id}
                               onClick={() => !isUploading && setInspectingPhotoId(photo.id)}
-                              className={`group relative aspect-square cursor-pointer overflow-hidden rounded-xl border bg-slate-50 transition ${
+                              className={`group relative flex items-center justify-center ${aspectClass} cursor-pointer overflow-hidden rounded-xl border bg-slate-50 p-1.5 transition ${
                                 isCover
                                   ? "border-orange-600 ring-2 ring-ink/15 col-span-2 row-span-2"
                                   : "border-slate-200 hover:border-slate-400"
@@ -1661,7 +1670,7 @@ export function ProductForm({ productId }) {
                                   alt={photo.name || "Product image"}
                                   loading="lazy"
                                   onError={() => handleImageError(photo.id)}
-                                  className="h-full w-full object-cover transition duration-200 group-hover:scale-102"
+                                  className="h-full w-full object-contain object-center transition duration-200 group-hover:scale-102"
                                 />
                               )}
 
