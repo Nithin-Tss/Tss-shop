@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 vi.mock("@/lib/api", async (orig) => ({
@@ -245,6 +245,57 @@ describe("HelpWidget", () => {
         attachments: ["img-1"],
       })
     );
-    expect(await screen.findByRole("img", { name: "Attachment 1" })).toBeTruthy();
+    const thumbBtn = await screen.findByRole("button", { name: "View Attachment 1" });
+    fireEvent.click(thumbBtn);
+
+    const dialog = screen.getByRole("dialog", { name: "Attachment 1" });
+    expect(dialog).toBeTruthy();
+    expect(within(dialog).getByText("100%")).toBeTruthy();
+
+    // Clicking the image toggles zoom without closing
+    fireEvent.click(within(dialog).getByRole("img", { name: "Attachment 1" }));
+    expect(within(dialog).getByText("200%")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Attachment 1" })).toBeTruthy();
+
+    // Zoom in/out buttons across full 50%-400% range
+    const zoomIn = within(dialog).getByRole("button", { name: "Zoom in" });
+    const zoomOut = within(dialog).getByRole("button", { name: "Zoom out" });
+    fireEvent.click(zoomIn);
+    expect(within(dialog).getByText("250%")).toBeTruthy();
+    fireEvent.click(zoomIn);
+    expect(within(dialog).getByText("300%")).toBeTruthy();
+    fireEvent.click(zoomIn);
+    expect(within(dialog).getByText("400%")).toBeTruthy();
+    expect(zoomIn.disabled).toBe(true);
+
+    // Step back down to 50% minimum
+    for (const label of ["300%", "250%", "200%", "150%", "125%", "100%", "75%", "50%"]) {
+      fireEvent.click(zoomOut);
+      expect(within(dialog).getByText(label)).toBeTruthy();
+    }
+    expect(zoomOut.disabled).toBe(true);
+
+    // Close via Close button
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close image preview" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // Close via Escape
+    fireEvent.click(thumbBtn);
+    expect(screen.getByRole("dialog", { name: "Attachment 1" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // Close via backdrop click
+    fireEvent.click(thumbBtn);
+    fireEvent.click(screen.getByRole("dialog", { name: "Attachment 1" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // Handles broken image URL gracefully
+    fireEvent.click(thumbBtn);
+    const retryDialog = screen.getByRole("dialog", { name: "Attachment 1" });
+    fireEvent.error(within(retryDialog).getByRole("img", { name: "Attachment 1" }));
+    expect(within(retryDialog).getByText("Image could not be loaded.")).toBeTruthy();
+    fireEvent.click(within(retryDialog).getByRole("button", { name: "Close image preview" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

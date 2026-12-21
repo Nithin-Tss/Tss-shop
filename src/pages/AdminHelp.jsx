@@ -255,9 +255,15 @@ export default function AdminHelp({ view }) {
 
   let body;
   if (view === "tickets") {
-    body = (
+    body = ticketId ? (
+      <section
+        className={`${NARROW} flex h-[calc(100dvh-4rem-56px)] min-h-[480px] flex-col overflow-hidden pt-5 lg:h-[calc(100dvh-4rem)]`}
+      >
+        <TicketConversation key={ticketId} ticketId={ticketId} />
+      </section>
+    ) : (
       <section className={`${NARROW} py-10`}>
-        {ticketId ? <TicketConversation key={ticketId} ticketId={ticketId} /> : <TicketList />}
+        <TicketList />
       </section>
     );
   } else if (articleSlug) body = <HelpArticleView key={articleSlug} slug={articleSlug} />;
