@@ -55,10 +55,10 @@ export async function sendHelpMessage(message, conversationId) {
 }
 
 // "Talk to a human". `conversationId` may be null before the first message. -> { ok, conversationId, ticket, created }
-export async function talkToAHuman(conversationId, note = "") {
-  const res = await apiPost(`${BASE}/conversations/${conversationId || "new"}/escalate/`, {
-    message: note,
-  });
+export async function talkToAHuman(conversationId, note = "", attachments = []) {
+  const payload = { message: note };
+  if (Array.isArray(attachments) && attachments.length) payload.attachments = attachments;
+  const res = await apiPost(`${BASE}/conversations/${conversationId || "new"}/escalate/`, payload);
   if (!res.ok) return failure(res, "Couldn't reach support. Please try again.");
   return {
     ok: true,

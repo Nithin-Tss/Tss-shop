@@ -104,6 +104,21 @@ export function fitFiles(files, alreadyAttached, max = MAX_ATTACHMENTS) {
   return { accepted: list.slice(0, room), skipped: Math.max(list.length - room, 0) };
 }
 
+// Normalize a ticket message attachment whether the backend returns a plain URL string or an object { id, name, url }.
+export function normalizeAttachment(item, index = 0) {
+  if (typeof item === "string" && item.trim()) {
+    return { id: item, url: item, name: `Attachment ${index + 1}` };
+  }
+  if (item && typeof item === "object" && typeof item.url === "string" && item.url.trim()) {
+    return {
+      id: item.id || item.url || String(index),
+      url: item.url,
+      name: item.name || item.filename || `Attachment ${index + 1}`,
+    };
+  }
+  return null;
+}
+
 // Does the newest message belong to the member (true) or to support (false)?
 export const isOwnMessage = (message) => message?.senderType === "owner";
 

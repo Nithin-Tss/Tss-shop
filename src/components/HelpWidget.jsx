@@ -4,6 +4,13 @@ import AssistantMarkdown from "@/components/AssistantMarkdown";
 import { BrandMark } from "@/components/Brand";
 import Icon from "@/components/Icons";
 import { ChatComposer, ChatError, chatFocusRing, useScrollToEnd } from "@/components/ChatParts";
+import {
+  ACCEPTED_IMAGES,
+  AttachmentList,
+  AttachmentPreviews,
+  PaperclipIcon,
+  useImageAttachments,
+} from "@/components/HelpTickets";
 import { apiGet, apiPost } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { useFlag } from "@/lib/featureFlags";
@@ -105,6 +112,8 @@ export function Widget({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const fileInputRef = useRef(null);
+  const attach = useImageAttachments({ onError: setError });
   const restored = useRef(false);
   const [history, setHistory] = useState([]); // earlier chats, shown beside the chat on the Help page
   const refreshHistory = useCallback(() => {
@@ -176,6 +185,7 @@ export function Widget({
   usePoll(loadTicket, SLOW_POLL_MS, open && Boolean(ticketId));
 
   async function sendToSupport(message) {
+    if (attach.uploading) return;
     const problem = validateReply(message);
     if (problem) {
       setError(problem);
@@ -185,7 +195,7 @@ export function Widget({
     setBusy(true);
     const res = await apiPost(
       `${TICKETS_API}${ticketId}/messages/`,
-      buildReplyPayload({ message })
+      buildReplyPayload({ message, attachments: attach.ids })
     );
     setBusy(false);
     if (!res.ok) {
@@ -193,6 +203,7 @@ export function Widget({
       return;
     }
     setDraft("");
+    attach.clear();
     if (Array.isArray(res.data?.messages)) setTicketMessages(res.data.messages);
   }
 
@@ -230,12 +241,15 @@ export function Widget({
   }
 
   async function humanPlease() {
-    if (busy) return;
+    if (busy || attach.uploading) return;
     setError("");
     setBusy(true);
     const lastQuestion =
       [...messages].reverse().find((m) => m.role === "user")?.text || draft.trim();
-    const res = await escalate(conversationId, conversationId ? "" : lastQuestion);
+    const note = conversationId ? "" : lastQuestion;
+    const res = attach.ids.length
+      ? await escalate(conversationId, note, attach.ids)
+      : await escalate(conversationId, note);
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
@@ -245,6 +259,7 @@ export function Widget({
     setTicket(res.ticket);
     setEscalated(true);
     setDraft("");
+    attach.clear();
     setMessages((m) => [
       ...m,
       {
@@ -285,6 +300,7 @@ export function Widget({
     setTicketMessages([]);
     setExecutiveJoined(false);
     setExecutiveName("");
+    attach.clear();
     setError("");
   }
 
@@ -422,11 +438,9 @@ export function Widget({
           ))}
 
           {ticketMessages.map((m) => (
-            <Bubble
-              key={m.id}
-              role={m.senderType === "owner" ? "user" : "assistant"}
-              text={m.body}
-            />
+            <Bubble key={m.id} role={m.senderType === "owner" ? "user" : "assistant"} text={m.body}>
+              <AttachmentList attachments={m.attachments} />
+            </Bubble>
           ))}
 
           {busy && !escalated && (
@@ -466,20 +480,60 @@ export function Widget({
         </div>
       </div>
 
-      {!escalated && (triedAssistant || error) && (
-        /* Always visible, also while the assistant is answering or after a ticket exists */
+      {(escalated ? Boolean(ticketId) : triedAssistant || error) && (
         <div className="mx-auto w-full max-w-[720px] shrink-0 px-5 sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-            <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-ink">Need a person?</p>
-              <p className="text-[12px] text-slate-600">
-                An executive will contact you. We'll pass on this chat.
-              </p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            hidden
+            multiple
+            accept={ACCEPTED_IMAGES}
+            onChange={attach.pick}
+            aria-label="Attach images"
+          />
+          {!escalated && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-ink">Need a person?</p>
+                <p className="text-[12px] text-slate-600">
+                  An executive will contact you. We'll pass on this chat.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={busy || attach.uploading || attach.full}
+                  className={outlineButton}
+                >
+                  <PaperclipIcon className="h-3.5 w-3.5" />
+                  {attach.uploading ? "Uploading…" : "Attach image"}
+                </button>
+                <button
+                  type="button"
+                  onClick={humanPlease}
+                  disabled={busy || attach.uploading}
+                  className={outlineButton}
+                >
+                  Talk to a human
+                </button>
+              </div>
             </div>
-            <button type="button" onClick={humanPlease} disabled={busy} className={outlineButton}>
-              Talk to a human
-            </button>
-          </div>
+          )}
+          {escalated && (
+            <div className="flex items-center justify-end pb-1">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={busy || attach.uploading || attach.full}
+                className={outlineButton}
+              >
+                <PaperclipIcon className="h-3.5 w-3.5" />
+                {attach.uploading ? "Uploading…" : "Attach image"}
+              </button>
+            </div>
+          )}
+          <AttachmentPreviews images={attach.images} onRemove={attach.remove} />
         </div>
       )}
 
@@ -489,7 +543,7 @@ export function Widget({
         value={draft}
         onChange={setDraft}
         onSubmit={submit}
-        busy={busy}
+        busy={busy || attach.uploading}
         disabled={escalated && !ticketId}
         label={escalated ? "Message to support" : "Your question"}
         placeholder={escalated ? "Write to our support team…" : "Ask anything about your store…"}

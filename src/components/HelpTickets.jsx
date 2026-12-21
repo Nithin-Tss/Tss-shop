@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "@/components/Icons";
 import { StatusBadge, inputClass, secondaryButton } from "@/components/SupportUi";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiGet, apiPost, apiUpload } from "@/lib/api";
 import { sendErrorMessage } from "@/lib/supportRequest";
 import {
+  ATTACHMENTS_API,
+  MAX_ATTACHMENTS,
   SLOW_POLL_MS,
   STATUSES,
   STATUS_HELP,
@@ -12,8 +14,10 @@ import {
   buildReplyPayload,
   categoryLabel,
   clock,
+  fitFiles,
   isFinished,
   isOwnMessage,
+  normalizeAttachment,
   splitDetails,
   statusLabel,
   usePoll,
@@ -126,6 +130,140 @@ export function TicketList() {
   );
 }
 
+export const ACCEPTED_IMAGES = "image/png,image/jpeg,image/webp";
+
+// Inline 24px stroke icon matching Tss-helpdesk/src/components/Icon.jsx conventions
+export function PaperclipIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d="M21 12.2 12.4 20.8a5 5 0 0 1-7.1-7.1L14.5 4.5a3.3 3.3 0 0 1 4.7 4.7L10 18.4a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5" />
+    </svg>
+  );
+}
+
+export function AttachmentList({ attachments, className = "mt-2" }) {
+  const items = (attachments || []).map(normalizeAttachment).filter(Boolean);
+  if (items.length === 0) return null;
+  return (
+    <ul className={`${className} flex flex-wrap gap-2`}>
+      {items.map((file) => (
+        <li key={file.id}>
+          <a
+            href={file.url}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-1"
+            title={file.name}
+          >
+            <img
+              src={file.url}
+              alt={file.name}
+              className="h-20 w-20 rounded-md object-cover ring-1 ring-slate-900/15 transition hover:opacity-90"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AttachmentPreviews({ images, onRemove }) {
+  if (!images?.length) return null;
+  return (
+    <ul className="mt-2.5 flex flex-wrap gap-3">
+      {images.map((img) => (
+        <li key={img.id} className="relative">
+          <img
+            src={img.url}
+            alt={img.name || "Screenshot"}
+            className="h-16 w-16 rounded-md object-cover ring-1 ring-slate-300"
+          />
+          <button
+            type="button"
+            aria-label={`Remove ${img.name || "image"}`}
+            onClick={() => onRemove(img.id)}
+            className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-white shadow hover:bg-black"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="h-3 w-3"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function useImageAttachments({ onError } = {}) {
+  const [images, setImages] = useState([]);
+  const [uploading, setUploading] = useState(false);
+
+  const pick = useCallback(
+    async (event) => {
+      const selected = event.target.files;
+      const { accepted, skipped } = fitFiles(selected, images.length, MAX_ATTACHMENTS);
+      event.target.value = "";
+      if (skipped > 0) {
+        onError?.(`Attach at most ${MAX_ATTACHMENTS} images per message.`);
+      } else {
+        onError?.("");
+      }
+      if (accepted.length === 0) return;
+      setUploading(true);
+      let next = images;
+      for (const file of accepted) {
+        const res = await apiUpload(ATTACHMENTS_API, "image", file);
+        if (!res.ok) {
+          onError?.(res.error || "Upload failed. Please try again.");
+          break;
+        }
+        if (res.data?.id && !next.some((item) => item.id === res.data.id)) {
+          next = [...next, res.data];
+          setImages(next);
+        }
+      }
+      setUploading(false);
+    },
+    [images, onError]
+  );
+
+  const remove = useCallback((id) => {
+    setImages((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const clear = useCallback(() => {
+    setImages([]);
+  }, []);
+
+  return {
+    images,
+    ids: images.map((item) => item.id),
+    uploading,
+    full: images.length >= MAX_ATTACHMENTS,
+    pick,
+    remove,
+    clear,
+  };
+}
+
 function Bubble({ message }) {
   const own = isOwnMessage(message);
   const { text } = splitDetails(message.body);
@@ -140,17 +278,7 @@ function Bubble({ message }) {
           {own ? "You" : message.senderName || "Support"} · {clock(message.createdAt)}
         </p>
         <p className="whitespace-pre-wrap break-words">{text}</p>
-        {(message.attachments || []).map((file, index) => (
-          <a
-            key={file.url || index}
-            href={file.url}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 block text-[12px] underline"
-          >
-            {file.name || file.filename || "Attachment"}
-          </a>
-        ))}
+        <AttachmentList attachments={message.attachments} />
       </div>
     </div>
   );
@@ -161,6 +289,8 @@ export function TicketConversation({ ticketId }) {
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const fileInputRef = useRef(null);
+  const attach = useImageAttachments({ onError: setError });
 
   const load = useCallback(async () => {
     const res = await apiGet(`${TICKETS_API}${ticketId}/`);
@@ -182,6 +312,7 @@ export function TicketConversation({ ticketId }) {
 
   async function send(event) {
     event.preventDefault();
+    if (attach.uploading) return;
     const problem = validateReply(draft);
     if (problem) {
       setError(problem);
@@ -190,7 +321,7 @@ export function TicketConversation({ ticketId }) {
     setBusy(true);
     const res = await apiPost(
       `${TICKETS_API}${ticketId}/messages/`,
-      buildReplyPayload({ message: draft })
+      buildReplyPayload({ message: draft, attachments: attach.ids })
     );
     setBusy(false);
     if (!res.ok) {
@@ -198,6 +329,7 @@ export function TicketConversation({ ticketId }) {
       return;
     }
     setDraft("");
+    attach.clear();
     setError("");
     setTicket(res.data);
   }
@@ -272,18 +404,39 @@ export function TicketConversation({ ticketId }) {
           onChange={(event) => setDraft(event.target.value)}
           className={`${inputClass} mt-1 w-full`}
         />
+        <AttachmentPreviews images={attach.images} onRemove={attach.remove} />
         {error && (
           <p role="alert" className="mt-2 text-sm text-red-600">
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-3 rounded-full bg-ink px-5 py-2 text-[14px] font-semibold text-white hover:bg-black disabled:opacity-60"
-        >
-          {busy ? "Sending…" : "Send reply"}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <input
+            ref={fileInputRef}
+            type="file"
+            hidden
+            multiple
+            accept={ACCEPTED_IMAGES}
+            onChange={attach.pick}
+            aria-label="Attach images"
+          />
+          <button
+            type="button"
+            disabled={attach.uploading || busy || attach.full}
+            onClick={() => fileInputRef.current?.click()}
+            className={`inline-flex items-center gap-1.5 ${secondaryButton}`}
+          >
+            <PaperclipIcon className="h-4 w-4 text-slate-600" />
+            {attach.uploading ? "Uploading…" : "Attach image"}
+          </button>
+          <button
+            type="submit"
+            disabled={busy || attach.uploading}
+            className="rounded-full bg-ink px-5 py-2 text-[14px] font-semibold text-white hover:bg-black disabled:opacity-60"
+          >
+            {busy ? "Sending…" : "Send reply"}
+          </button>
+        </div>
       </form>
     </>
   );
