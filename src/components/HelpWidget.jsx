@@ -370,18 +370,23 @@ export function Widget({
               {inline && (
                 <>
                   <h2 className="mt-9 text-[13px] font-semibold text-ink">Browse help articles</h2>
-                  <ul className="mt-2 grid gap-x-8 border-t border-slate-200 sm:grid-cols-2">
+                  <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {CATEGORIES.map((c) => (
-                      <li key={c.slug} className="border-b border-slate-200">
+                      <li key={c.slug} className="min-w-0">
                         <Link
                           to={helpPath(c.slug)}
-                          className={`group block rounded-md px-1 py-3 ${chatFocusRing}`}
+                          className={`group flex h-full items-start gap-3.5 rounded-xl border border-slate-200 bg-brand-cream-50/60 p-3.5 transition hover:border-orange-600/45 hover:bg-orange-50/60 ${chatFocusRing}`}
                         >
-                          <span className="block text-[14px] font-semibold text-ink group-hover:underline group-hover:decoration-orange-600 group-hover:underline-offset-4">
-                            {c.title}
+                          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand-gold-200 bg-white text-ink transition group-hover:border-orange-600/50 group-hover:bg-orange-50 group-hover:text-orange-600">
+                            <CategoryIcon slug={c.slug} />
                           </span>
-                          <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-500">
-                            {c.summary}
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[14px] font-semibold text-ink transition-colors group-hover:text-orange-600">
+                              {c.title}
+                            </span>
+                            <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-500">
+                              {c.summary}
+                            </span>
                           </span>
                         </Link>
                       </li>
@@ -646,6 +651,55 @@ function HistoryRail({ history, activeId, busy, onOpen, onNew }) {
         )}
       </div>
     </nav>
+  );
+}
+
+// Inline stroke icons matching the Tss-helpdesk 24px grid convention (fill="none", strokeWidth=1.75)
+const CATEGORY_ICON_PATHS = {
+  "online-store": (
+    <>
+      <path d="M4 9.5 5.5 4h13L20 9.5" />
+      <path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" />
+      <path d="M5 12.5V20h14v-7.5" />
+    </>
+  ),
+  products: (
+    <>
+      <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+      <path d="m12 12 8-4.5M12 12v9M12 12 4 7.5M16 5.25l-8 4.5" />
+    </>
+  ),
+  discounts: (
+    <>
+      <path d="M12.59 3.59A2 2 0 0 0 11.17 3H5a2 2 0 0 0-2 2v6.17a2 2 0 0 0 .59 1.42l7.83 7.82a2 2 0 0 0 2.82 0l6.17-6.17a2 2 0 0 0 0-2.82l-7.82-7.83Z" />
+      <circle cx="7.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  menus: <path d="M4 7h16M4 12h16M4 17h10" />,
+  pages: (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" />
+    </>
+  ),
+};
+
+function CategoryIcon({ slug }) {
+  const paths = CATEGORY_ICON_PATHS[slug];
+  if (!paths) return null;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-4 w-4 shrink-0"
+    >
+      {paths}
+    </svg>
   );
 }
 
