@@ -63,6 +63,8 @@ export function ChatComposer({
   placeholder,
   label,
   variant = "default",
+  leading,
+  above,
 }) {
   const off = busy || disabled;
   if (variant === "soft") {
@@ -75,14 +77,18 @@ export function ChatComposer({
           onSubmit(value);
         }}
       >
+        {above ? <div className="mb-2">{above}</div> : null}
         <label htmlFor={id} className="sr-only">
           {label}
         </label>
         <div
-          className={`flex items-end gap-2 rounded-xl border border-slate-300 bg-white p-2 pl-3.5 shadow-xs transition focus-within:border-slate-500 focus-within:shadow-md ${
+          className={`flex items-end gap-2 rounded-xl border border-slate-300 bg-white p-2 ${
+            leading ? "pl-2" : "pl-3.5"
+          } shadow-xs transition focus-within:border-slate-500 focus-within:shadow-md ${
             off ? "opacity-70" : ""
           }`}
         >
+          {leading}
           <textarea
             id={id}
             rows={1}

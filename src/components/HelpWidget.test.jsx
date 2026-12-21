@@ -6,10 +6,15 @@ vi.mock("@/lib/api", async (orig) => ({
   ...(await orig()),
   apiGet: vi.fn(async () => ({ ok: true, data: { messages: [] } })),
   apiPost: vi.fn(async () => ({ ok: true, data: { messages: [] } })),
+  apiUpload: vi.fn(async () => ({
+    ok: true,
+    data: { id: "img-1", name: "shot.png", url: "https://example.com/s/_img/img-1" },
+  })),
 }));
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/featureFlags", () => ({ useFlag: () => flag.on }));
 
+import { apiPost, apiUpload } from "@/lib/api";
 import HelpWidget, { Widget } from "@/components/HelpWidget";
 import { openHelpChat } from "@/lib/helpChat";
 
@@ -193,5 +198,53 @@ describe("HelpWidget", () => {
     mount({ load });
     expect(await screen.findByText("One of our executives will contact you.")).toBeTruthy();
     expect(screen.getByLabelText("Message to support").disabled).toBe(false);
+  });
+
+  it("hides attachments in AI chat and sends uploaded attachment IDs in human support chat", async () => {
+    apiUpload.mockClear();
+    apiPost.mockReset();
+    apiPost.mockResolvedValue({
+      ok: true,
+      data: {
+        messages: [
+          {
+            id: "m1",
+            senderType: "owner",
+            body: "Here is the screenshot",
+            attachments: ["https://example.com/s/_img/img-1"],
+            createdAt: "2026-12-21T10:00:00Z",
+          },
+        ],
+      },
+    });
+
+    mount();
+    expect(screen.queryByRole("button", { name: "Attach image" })).toBeNull();
+    ask("How do I add a domain?");
+    await screen.findByText("Open Settings > Domains.");
+    // Still hidden while talking to the AI assistant
+    expect(screen.queryByRole("button", { name: "Attach image" })).toBeNull();
+
+    // Switch to human support
+    fireEvent.click(screen.getByRole("button", { name: "Talk to a human" }));
+    await screen.findByLabelText("Message to support");
+    expect(screen.getByRole("button", { name: "Attach image" })).toBeTruthy();
+
+    const file = new File(["png"], "shot.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Attach images"), { target: { files: [file] } });
+    expect(await screen.findByRole("img", { name: "shot.png" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Message to support"), {
+      target: { value: "Here is the screenshot" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith("/api/v1/support/tickets/t1/messages/", {
+        message: "Here is the screenshot",
+        attachments: ["img-1"],
+      })
+    );
+    expect(await screen.findByRole("img", { name: "Attachment 1" })).toBeTruthy();
   });
 });
