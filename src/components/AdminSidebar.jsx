@@ -789,11 +789,7 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         </button>
-      ) : (
-        <kbd className="shrink-0 font-sans text-[11px] font-medium tracking-wide text-white/40 transition group-focus-within:text-white/55">
-          ⌘K
-        </kbd>
-      )}
+      ) : null}
     </label>
   );
 }
@@ -1675,20 +1671,88 @@ function ProfileMenu({ variant = "bar" }) {
 }
 
 function NotificationsButton({ tone = "rail" }) {
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef(null);
+  const rail = tone === "rail";
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (panelRef.current && !panelRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      aria-label="Notifications"
-      title="Notifications"
-      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-150 ${
-        tone === "rail"
-          ? "text-white/75 hover:bg-white/[0.08] hover:text-white"
-          : "text-white hover:bg-white/10"
-      }`}
-    >
-      <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
-      <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-ink" />
-    </button>
+    <div ref={panelRef} className="relative">
+      <button
+        type="button"
+        aria-label="Notifications"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title="Notifications"
+        onClick={() => setOpen((v) => !v)}
+        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-150 ${
+          rail
+            ? open
+              ? "bg-white/[0.12] text-brand-gold-400"
+              : "text-white/75 hover:bg-white/[0.08] hover:text-white"
+            : open
+              ? "bg-white/15 text-brand-gold-400"
+              : "text-white hover:bg-white/10"
+        }`}
+      >
+        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className={`absolute z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white text-ink shadow-lg shadow-ink/15 ${
+            rail ? "bottom-[calc(100%+10px)] left-0" : "right-0 top-[calc(100%+10px)]"
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-2.5">
+            <p className="text-sm font-semibold text-ink">Notifications</p>
+            <button
+              type="button"
+              aria-label="Close notifications"
+              onClick={() => setOpen(false)}
+              className="rounded-md p-1 text-slate-500 transition hover:bg-slate-100 hover:text-ink"
+            >
+              <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="px-4 py-7 text-center">
+            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-gold-50 text-brand-gold-600">
+              <Bell className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-sm font-medium text-ink">You&apos;re all caught up</p>
+            <p className="mt-1 text-xs text-slate-500">No new notifications yet.</p>
+          </div>
+          <div className="border-t border-slate-200 p-1.5">
+            <Link
+              to={`${BASE}/settings?section=Notifications`}
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center justify-center rounded-lg px-3 py-2 text-xs font-medium text-ink transition hover:bg-brand-cream-300"
+            >
+              Notification settings
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
