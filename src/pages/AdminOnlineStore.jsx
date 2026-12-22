@@ -412,7 +412,7 @@ export default function OnlineStorePage() {
         <AdminSidebar />
 
         <main className="flex min-w-0 max-w-full flex-1 flex-col bg-brand-cream-100 admin-help-pad">
-          <div className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col px-4 pb-16 pt-5">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-16 pt-5 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
@@ -463,18 +463,18 @@ export default function OnlineStorePage() {
                   <LivePreview
                     theme={live}
                     swatches={presetOf(live.preset)?.swatches || OWN_SWATCHES}
-                    ratio={0.5}
-                    className="rounded-2xl"
+                    ratio={0.45}
+                    className="max-h-[420px] rounded-2xl"
                   />
-                  <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 rounded-b-2xl bg-gradient-to-t from-brand-navy-500/85 via-brand-navy-500/60 to-transparent px-5 pb-4 pt-12 text-white">
+                  <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 rounded-b-2xl bg-gradient-to-t from-brand-navy-500/90 via-brand-navy-500/65 to-transparent px-4 pb-4 pt-12 text-white sm:px-5">
                     <div className="min-w-0">
                       <p className="truncate text-base font-semibold">{live.name}</p>
-                      <p className="text-[13px] text-white/70">
+                      <p className="text-[13px] text-white/75">
                         {presetOf(live.preset)?.name || "Your own design"} · Last saved:{" "}
                         {timeAgo(live.updated_at)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <OpenThemeLink
                         theme={live}
                         icon
@@ -551,20 +551,22 @@ export default function OnlineStorePage() {
                       {drafts.map((theme) => (
                         <li
                           key={theme.id}
-                          className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
+                          className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
                         >
-                          <div className="w-[96px] shrink-0 overflow-hidden rounded-lg border border-slate-200">
-                            <LivePreview
-                              theme={theme}
-                              swatches={presetOf(theme.preset)?.swatches || OWN_SWATCHES}
-                              ratio={0.75}
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-semibold">{theme.name}</p>
-                            <p className="text-xs whitespace-nowrap text-[rgba(24,24,27,0.65)]">
-                              Added: {formatAdded(theme.updated_at)}
-                            </p>
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <div className="w-[88px] shrink-0 overflow-hidden rounded-lg border border-slate-200 sm:w-[96px]">
+                              <LivePreview
+                                theme={theme}
+                                swatches={presetOf(theme.preset)?.swatches || OWN_SWATCHES}
+                                ratio={0.75}
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[13px] font-semibold">{theme.name}</p>
+                              <p className="text-xs text-[rgba(24,24,27,0.65)]">
+                                Added: {formatAdded(theme.updated_at)}
+                              </p>
+                            </div>
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                             <OpenThemeLink theme={theme} className={smallButton} />
@@ -645,7 +647,7 @@ export default function OnlineStorePage() {
                   </div>
                 </div>
 
-                <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                   {shown.map((preset) => (
                     <li
                       key={preset.slug}
