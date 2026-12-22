@@ -1,9 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
-import AdminSidebar, { AdminHeader, PageIcon } from "@/components/AdminSidebar";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
 const BASE = "/api/v1/webhooks";
@@ -24,8 +21,6 @@ const TONE = {
 const when = (value) => (value ? new Date(value).toLocaleString() : "—");
 
 export default function WebhooksPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [endpoints, setEndpoints] = useState([]);
@@ -145,262 +140,198 @@ export default function WebhooksPage() {
     if (res.ok) loadDeliveries(endpoint);
   };
 
-  const goBack = () => {
-    const fromSection = location.state?.fromSection;
-    if (typeof fromSection === "string" && fromSection.trim()) {
-      navigate(`/admin/settings?section=${encodeURIComponent(fromSection)}`);
-      return;
-    }
-    const fromPath = location.state?.from;
-    if (typeof fromPath === "string" && fromPath.startsWith("/admin/")) {
-      navigate(fromPath);
-      return;
-    }
-    navigate("/admin/online-store/settings");
-  };
-
   return (
-    <div
-      className="min-h-screen overflow-x-clip bg-slate-100 text-ink"
-      style={{ overflowX: "clip" }}
-    >
-      <AdminHeader />
-      <div className="flex min-h-[calc(100vh-56px)] lg:min-h-screen">
-        <AdminSidebar />
-        <main className="min-w-0 max-w-full flex-1 admin-help-pad">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-100 px-4 py-5 sm:px-6">
-            <div className="flex items-center gap-2.5 text-ink">
-              <PageIcon name="apps" />
-              <h1 className="text-xl font-semibold text-ink">Webhooks</h1>
-            </div>
+    <div className="min-w-0 space-y-5">
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label="Back"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-slate-50"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              <span>Back to Settings</span>
-            </button>
-          </header>
+      {secret && (
+        <div role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm">
+          <p className="font-medium">Signing secret — copy it now, it won&apos;t be shown again.</p>
+          <code className="mt-1 block break-all rounded bg-white px-2 py-1 text-xs">
+            {secret.value}
+          </code>
+          <button type="button" className="mt-2 text-xs underline" onClick={() => setSecret(null)}>
+            I&apos;ve saved it
+          </button>
+        </div>
+      )}
 
-          <div className="px-4 py-6 sm:px-6">
-            {error && (
-              <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
-              </p>
-            )}
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-5">
+          <h2 className="text-base font-semibold">Endpoints</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            We POST signed events to these URLs. Failed deliveries are retried automatically.
+          </p>
+        </div>
 
-            {secret && (
-              <div role="status" className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm">
-                <p className="font-medium">
-                  Signing secret — copy it now, it won&apos;t be shown again.
-                </p>
-                <code className="mt-1 block break-all rounded bg-white px-2 py-1 text-xs">
-                  {secret.value}
-                </code>
-                <button
-                  type="button"
-                  className="mt-2 text-xs underline"
-                  onClick={() => setSecret(null)}
-                >
-                  I&apos;ve saved it
-                </button>
-              </div>
-            )}
-
-            <section className="rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-200 px-5 py-5">
-                <h2 className="text-base font-semibold">Endpoints</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  We POST signed events to these URLs. Failed deliveries are retried automatically.
-                </p>
-              </div>
-
-              {loading ? (
-                <p className="px-5 py-8 text-sm text-slate-500">Loading…</p>
-              ) : endpoints.length ? (
-                <ul className="divide-y divide-slate-100">
-                  {endpoints.map((endpoint) => (
-                    <li key={endpoint.id} className="px-5 py-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{endpoint.url}</p>
-                          <p className="text-xs text-slate-500">
-                            {endpoint.is_active ? "Active" : "Disabled"}
-                            {endpoint.disabled_reason
-                              ? ` (${endpoint.disabled_reason})`
-                              : ""} ·{" "}
-                            {endpoint.events.includes("*")
-                              ? "All events"
-                              : endpoint.events.join(", ")}
-                            {endpoint.consecutive_failures
-                              ? ` · ${endpoint.consecutive_failures} failures in a row`
-                              : ""}
-                          </p>
-                          {endpoint.description && (
-                            <p className="text-xs text-slate-500">{endpoint.description}</p>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            className={smallButton}
-                            onClick={() => ping(endpoint)}
-                          >
-                            Send test
-                          </button>
-                          <button
-                            type="button"
-                            className={smallButton}
-                            onClick={() => toggleDeliveries(endpoint)}
-                          >
-                            {open === endpoint.id ? "Hide deliveries" : "Deliveries"}
-                          </button>
-                          <button
-                            type="button"
-                            className={smallButton}
-                            onClick={() => rotate(endpoint)}
-                          >
-                            Rotate secret
-                          </button>
-                          <button
-                            type="button"
-                            className={smallButton}
-                            onClick={() => toggleActive(endpoint)}
-                          >
-                            {endpoint.is_active ? "Disable" : "Enable"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => remove(endpoint)}
-                            className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-
-                      {open === endpoint.id && (
-                        <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-                          {(deliveries[endpoint.id] || []).length ? (
-                            <table className="w-full text-left text-xs">
-                              <thead className="bg-slate-50 text-slate-500">
-                                <tr>
-                                  <th className="px-3 py-2">Event</th>
-                                  <th className="px-3 py-2">Status</th>
-                                  <th className="px-3 py-2">Attempts</th>
-                                  <th className="px-3 py-2">Response</th>
-                                  <th className="px-3 py-2">Created</th>
-                                  <th className="px-3 py-2" />
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100">
-                                {deliveries[endpoint.id].map((d) => (
-                                  <tr key={d.id}>
-                                    <td className="px-3 py-2">{d.event_type}</td>
-                                    <td className="px-3 py-2">
-                                      <span
-                                        className={`rounded-full px-2 py-0.5 font-medium ${TONE[d.status] || "bg-slate-100"}`}
-                                      >
-                                        {d.status}
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2">{d.attempts}</td>
-                                    <td className="px-3 py-2">
-                                      {d.last_status_code ?? d.last_error ?? "—"}
-                                    </td>
-                                    <td className="px-3 py-2">{when(d.created_at)}</td>
-                                    <td className="px-3 py-2 text-right">
-                                      {d.status !== "pending" && (
-                                        <button
-                                          type="button"
-                                          className="underline"
-                                          onClick={() => retry(endpoint, d)}
-                                        >
-                                          Retry
-                                        </button>
-                                      )}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          ) : (
-                            <p className="px-3 py-4 text-xs text-slate-500">No deliveries yet.</p>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="px-5 py-8 text-center text-sm text-slate-500">No endpoints yet.</p>
-              )}
-
-              <form onSubmit={create} className="grid gap-3 border-t border-slate-200 px-5 py-4">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input
-                    type="url"
-                    required
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="https://example.com/webhooks"
-                    aria-label="Endpoint URL"
-                    className={inputClass}
-                  />
-                  <input
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Description (optional)"
-                    aria-label="Description"
-                    maxLength={200}
-                    className={inputClass}
-                  />
-                </div>
-                <fieldset className="text-sm">
-                  <legend className="mb-1 font-medium">Events</legend>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1">
-                    <label className="flex items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        checked={selected.includes("*")}
-                        onChange={() => toggleEvent("*")}
-                      />
-                      All events
-                    </label>
-                    {eventTypes.map((e) => (
-                      <label
-                        key={e.type}
-                        className="flex items-center gap-1.5"
-                        title={e.description}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(e.type)}
-                          onChange={() => toggleEvent(e.type)}
-                        />
-                        {e.type}
-                      </label>
-                    ))}
+        {loading ? (
+          <p className="px-5 py-8 text-sm text-slate-500">Loading…</p>
+        ) : endpoints.length ? (
+          <ul className="divide-y divide-slate-100">
+            {endpoints.map((endpoint) => (
+              <li key={endpoint.id} className="px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{endpoint.url}</p>
+                    <p className="text-xs text-slate-500">
+                      {endpoint.is_active ? "Active" : "Disabled"}
+                      {endpoint.disabled_reason ? ` (${endpoint.disabled_reason})` : ""} ·{" "}
+                      {endpoint.events.includes("*") ? "All events" : endpoint.events.join(", ")}
+                      {endpoint.consecutive_failures
+                        ? ` · ${endpoint.consecutive_failures} failures in a row`
+                        : ""}
+                    </p>
+                    {endpoint.description && (
+                      <p className="text-xs text-slate-500">{endpoint.description}</p>
+                    )}
                   </div>
-                </fieldset>
-                <div>
-                  <button type="submit" disabled={saving || !url.trim()} className={primaryButton}>
-                    {saving ? "Adding…" : "Add endpoint"}
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={smallButton} onClick={() => ping(endpoint)}>
+                      Send test
+                    </button>
+                    <button
+                      type="button"
+                      className={smallButton}
+                      onClick={() => toggleDeliveries(endpoint)}
+                    >
+                      {open === endpoint.id ? "Hide deliveries" : "Deliveries"}
+                    </button>
+                    <button type="button" className={smallButton} onClick={() => rotate(endpoint)}>
+                      Rotate secret
+                    </button>
+                    <button
+                      type="button"
+                      className={smallButton}
+                      onClick={() => toggleActive(endpoint)}
+                    >
+                      {endpoint.is_active ? "Disable" : "Enable"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => remove(endpoint)}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
-                {formError && (
-                  <p role="alert" className="text-sm text-red-700">
-                    {formError}
-                  </p>
+
+                {open === endpoint.id && (
+                  <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
+                    {(deliveries[endpoint.id] || []).length ? (
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-50 text-slate-500">
+                          <tr>
+                            <th className="px-3 py-2">Event</th>
+                            <th className="px-3 py-2">Status</th>
+                            <th className="px-3 py-2">Attempts</th>
+                            <th className="px-3 py-2">Response</th>
+                            <th className="px-3 py-2">Created</th>
+                            <th className="px-3 py-2" />
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {deliveries[endpoint.id].map((d) => (
+                            <tr key={d.id}>
+                              <td className="px-3 py-2">{d.event_type}</td>
+                              <td className="px-3 py-2">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 font-medium ${TONE[d.status] || "bg-slate-100"}`}
+                                >
+                                  {d.status}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2">{d.attempts}</td>
+                              <td className="px-3 py-2">
+                                {d.last_status_code ?? d.last_error ?? "—"}
+                              </td>
+                              <td className="px-3 py-2">{when(d.created_at)}</td>
+                              <td className="px-3 py-2 text-right">
+                                {d.status !== "pending" && (
+                                  <button
+                                    type="button"
+                                    className="underline"
+                                    onClick={() => retry(endpoint, d)}
+                                  >
+                                    Retry
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <p className="px-3 py-4 text-xs text-slate-500">No deliveries yet.</p>
+                    )}
+                  </div>
                 )}
-              </form>
-            </section>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-5 py-8 text-center text-sm text-slate-500">No endpoints yet.</p>
+        )}
+
+        <form onSubmit={create} className="grid gap-3 border-t border-slate-200 px-5 py-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="url"
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://example.com/webhooks"
+              aria-label="Endpoint URL"
+              className={inputClass}
+            />
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Description (optional)"
+              aria-label="Description"
+              maxLength={200}
+              className={inputClass}
+            />
           </div>
-        </main>
-      </div>
+          <fieldset className="text-sm">
+            <legend className="mb-1 font-medium">Events</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={selected.includes("*")}
+                  onChange={() => toggleEvent("*")}
+                />
+                All events
+              </label>
+              {eventTypes.map((e) => (
+                <label key={e.type} className="flex items-center gap-1.5" title={e.description}>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(e.type)}
+                    onChange={() => toggleEvent(e.type)}
+                  />
+                  {e.type}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div>
+            <button type="submit" disabled={saving || !url.trim()} className={primaryButton}>
+              {saving ? "Adding…" : "Add endpoint"}
+            </button>
+          </div>
+          {formError && (
+            <p role="alert" className="text-sm text-red-700">
+              {formError}
+            </p>
+          )}
+        </form>
+      </section>
     </div>
   );
 }

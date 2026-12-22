@@ -51,7 +51,6 @@ const AdminLiveView = lazy(() => import("@/pages/AdminLiveView"));
 const AdminDiscounts = lazy(() => import("@/pages/AdminDiscounts"));
 const AdminCreateDiscount = lazy(() => import("@/pages/AdminCreateDiscount"));
 const AdminPlatform = lazy(() => import("@/pages/AdminPlatform"));
-const AdminWebhooks = lazy(() => import("@/pages/AdminWebhooks"));
 const AdminApps = lazy(() => import("@/pages/AdminApps"));
 const Terms = lazy(() => import("@/pages/Terms"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
@@ -267,7 +266,10 @@ export default function App() {
             />
           </Route>
           <Route element={<RequirePermission permission="webhooks.manage" />}>
-            <Route path="/admin/online-store/webhooks" element={<AdminWebhooks />} />
+            <Route
+              path="/admin/online-store/webhooks"
+              element={<Navigate to="/admin/settings?section=Webhooks" replace />}
+            />
           </Route>
           <Route element={<RequirePermission permission="audit.view" />}>
             <Route

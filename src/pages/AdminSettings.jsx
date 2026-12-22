@@ -64,6 +64,7 @@ import BillingSettings from "@/components/BillingSettings";
 import MarketsSettings from "@/components/MarketsSettings";
 import AppsSettings from "@/components/AppsSettings";
 import CustomerEventsSettings from "@/components/CustomerEventsSettings";
+import WebhooksPage from "@/pages/AdminWebhooks";
 import SalesChannelsSettings from "@/components/SalesChannelsSettings";
 import Icon from "@/components/Icons";
 
@@ -342,7 +343,6 @@ const settingsMenu = [
   {
     label: "Webhooks",
     permission: "webhooks.manage",
-    href: "/admin/online-store/webhooks",
   },
   { label: "Sales channels" },
   { label: "Domains" },
@@ -1963,6 +1963,8 @@ export default function AdminSettings() {
                 <SalesChannelsSettings onOpenSection={handleMenuClick} />
               ) : selectedSection === "Customer events" ? (
                 <CustomerEventsSettings onOpenSection={handleMenuClick} />
+              ) : selectedSection === "Webhooks" ? (
+                <WebhooksPage />
               ) : (
                 renderOtherSection()
               )}
