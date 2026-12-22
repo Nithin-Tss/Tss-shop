@@ -384,9 +384,13 @@ export default function AdminCreateDiscount({ initialType }) {
       const ids = new Set();
       selectedCollections.forEach((c) => {
         const full = latestById.get(c.id) || c;
-        (Array.isArray(full.products) ? full.products : []).forEach((p) =>
-          ids.add(typeof p === "object" ? p.id : p)
-        );
+        // effective_product_ids covers included collections and exclusions; `products` is only the collection's own
+        const memberIds = Array.isArray(full.effective_product_ids)
+          ? full.effective_product_ids
+          : Array.isArray(full.products)
+            ? full.products
+            : [];
+        memberIds.forEach((p) => ids.add(typeof p === "object" ? p.id : p));
       });
       targetProductIds = [...ids];
       if (targetProductIds.length === 0) {
