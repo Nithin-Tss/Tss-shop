@@ -143,28 +143,54 @@ const FULFILLMENT_FILTER_OPTIONS = [
 
 function FilterDropdown({ label, value, onChange, options }) {
   const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
+    if (!open) return undefined;
     function handleClickOutside(e) {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     }
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    setOpen((prev) => {
+      const next = !prev;
+      if (next && ref.current) {
+        const rect = ref.current.getBoundingClientRect();
+        const estimated = Math.min(options.length * 38 + 16, 240);
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setOpenUp(spaceBelow < estimated && spaceAbove > spaceBelow);
+      }
+      return next;
+    });
+  };
 
   const current = options.find(([v]) => v === value);
 
   return (
     <div>
-      <span className="block text-xs font-medium text-slate-600 mb-1">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
       <div className="relative" ref={ref}>
         <button
           type="button"
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={toggle}
           className={`inline-flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2 text-sm font-medium transition cursor-pointer whitespace-nowrap shadow-2xs ${
             open
-              ? "border-slate-300 bg-slate-50 text-slate-900"
+              ? "border-brand-gold-500 bg-slate-50 text-slate-900"
               : "border-slate-300 text-charcoal-navy hover:bg-slate-50 hover:border-slate-400"
           }`}
           aria-expanded={open}
@@ -180,7 +206,11 @@ function FilterDropdown({ label, value, onChange, options }) {
           />
         </button>
         {open && (
-          <div className="absolute left-0 mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-50">
+          <div
+            className={`absolute left-0 z-50 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg ${
+              openUp ? "bottom-full mb-1.5" : "top-full mt-1.5"
+            }`}
+          >
             {options.map(([v, text]) => (
               <button
                 key={v}
@@ -189,7 +219,7 @@ function FilterDropdown({ label, value, onChange, options }) {
                   onChange(v);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center rounded-lg px-3 py-2 text-xs sm:text-sm transition cursor-pointer ${
+                className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-xs sm:text-sm transition cursor-pointer ${
                   v === value
                     ? "bg-orange-50 font-medium text-orange-700"
                     : "text-slate-700 hover:bg-orange-50 hover:text-orange-700"
@@ -240,6 +270,7 @@ export default function AdminOrders() {
   const moreMenuRef = useRef(null);
   const filterMenuRef = useRef(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filterOpenUp, setFilterOpenUp] = useState(false);
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [fulfillmentFilter, setFulfillmentFilter] = useState("all");
 
@@ -252,8 +283,18 @@ export default function AdminOrders() {
         setIsFilterOpen(false);
       }
     }
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        setIsMoreMenuOpen(false);
+        setIsFilterOpen(false);
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const fetchOrders = useCallback(async (opts = {}) => {
@@ -556,9 +597,9 @@ export default function AdminOrders() {
           </div>
 
           {/* ORDERS TABLE CARD */}
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
             {/* SEARCH / FILTER HEADER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-t-2xl border-b border-slate-200 bg-white px-5 py-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-sm font-semibold text-charcoal-navy">Orders</span>
                 {selectedIds.size > 0 && (
@@ -596,7 +637,18 @@ export default function AdminOrders() {
                   <button
                     type="button"
                     title="Filter orders"
-                    onClick={() => setIsFilterOpen((prev) => !prev)}
+                    onClick={() => {
+                      setIsFilterOpen((prev) => {
+                        const next = !prev;
+                        if (next && filterMenuRef.current) {
+                          const rect = filterMenuRef.current.getBoundingClientRect();
+                          const spaceBelow = window.innerHeight - rect.bottom;
+                          const spaceAbove = rect.top;
+                          setFilterOpenUp(spaceBelow < 240 && spaceAbove > spaceBelow);
+                        }
+                        return next;
+                      });
+                    }}
                     aria-expanded={isFilterOpen}
                     aria-haspopup="true"
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-slate-600 hover:bg-slate-100 transition cursor-pointer ${
@@ -608,7 +660,11 @@ export default function AdminOrders() {
                     ▥
                   </button>
                   {isFilterOpen && (
-                    <div className="absolute right-0 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-lg z-50 space-y-3">
+                    <div
+                      className={`absolute right-0 z-40 w-64 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-lg ${
+                        filterOpenUp ? "bottom-full mb-1.5" : "top-full mt-1.5"
+                      }`}
+                    >
                       <FilterDropdown
                         label="Payment status"
                         value={paymentFilter}
@@ -638,7 +694,7 @@ export default function AdminOrders() {
             </div>
 
             {/* RESPONSIVE TABLE WITH HORIZONTAL SCROLL */}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-b-2xl">
               <table className="w-full border-collapse text-left text-sm text-charcoal-navy">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 whitespace-nowrap select-none">
