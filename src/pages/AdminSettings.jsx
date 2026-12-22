@@ -1552,19 +1552,6 @@ export default function AdminSettings() {
             </button>
           </div>
         </section>
-
-        {/* BOTTOM SAVE */}
-
-        <div className={`flex justify-end pb-8 ${isOwner ? "" : "hidden"}`}>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving || loading}
-            className="h-10 rounded-lg bg-orange-600 px-6 text-sm font-semibold text-white transition hover:bg-orange-600/90 disabled:opacity-60"
-          >
-            {saveLabel}
-          </button>
-        </div>
       </fieldset>
     );
   };

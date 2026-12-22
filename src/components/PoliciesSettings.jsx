@@ -192,6 +192,17 @@ export default function PoliciesSettings() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving}
+          className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-60"
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+      </div>
+
       {message && (
         <div
           role="status"
@@ -404,17 +415,6 @@ export default function PoliciesSettings() {
           })}
         </ul>
       </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2 lg:pb-4">
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600/90 disabled:opacity-60"
-        >
-          {saving ? "Saving…" : "Save"}
-        </button>
-      </div>
     </div>
   );
 }

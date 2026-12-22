@@ -177,6 +177,12 @@ export default function NotificationsSettings() {
 
   return (
     <div className="space-y-5">
+      <div className="flex justify-end">
+        <button type="button" className={primaryButton} onClick={save} disabled={saving || !dirty}>
+          {saving ? "Saving…" : "Save"}
+        </button>
+      </div>
+
       {message ? (
         <div
           role="status"
@@ -304,12 +310,6 @@ export default function NotificationsSettings() {
           </button>
         </div>
       </Card>
-
-      <div className="flex justify-end">
-        <button type="button" className={primaryButton} onClick={save} disabled={saving || !dirty}>
-          {saving ? "Saving…" : "Save"}
-        </button>
-      </div>
     </div>
   );
 }
