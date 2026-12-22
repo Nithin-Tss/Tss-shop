@@ -809,6 +809,7 @@ export default function AdminSidebar() {
   const [appsOpen, setAppsOpen] = useState(false);
   const appsCatalog = useAppsCatalog();
   const installedApps = appsCatalog.filter((app) => app.installed);
+  const helpActive = isUnder(path, "/admin/help");
   const settingsActive = isUnder(path, `${BASE}/settings`);
   const asideRef = useRef(null);
   const navRef = useRef(null);
@@ -1112,30 +1113,46 @@ export default function AdminSidebar() {
       </nav>
 
       {/* SETTINGS + ACCOUNT */}
-      <div className="space-y-2 px-3 pb-3 pt-2">
-        <Link
-          to="/admin/help"
-          title="Help"
-          aria-current={isUnder(path, "/admin/help") ? "page" : undefined}
-          className={rowClass(isUnder(path, "/admin/help"))}
-        >
-          <NavIcon name="support" />
-          <Label>Help</Label>
-        </Link>
-        <Link
-          to={`${BASE}/settings`}
-          title="Settings"
-          aria-current={settingsActive ? "page" : undefined}
-          className={rowClass(settingsActive)}
-        >
-          <NavIcon name="settings" />
-          <Label>Settings</Label>
-        </Link>
+      <div className="border-t border-brand-gold-500/20 bg-white/[0.03] px-3 pb-3 pt-2.5">
+        <div className="space-y-1.5">
+          <Link
+            to="/admin/help"
+            title="Help"
+            aria-current={helpActive ? "page" : undefined}
+            className={`flex h-9 w-full items-center gap-2.5 rounded-lg border px-2.5 text-[13.5px] font-medium transition duration-150 group-data-[collapsed=true]/nav:mx-auto group-data-[collapsed=true]/nav:h-9 group-data-[collapsed=true]/nav:w-9 group-data-[collapsed=true]/nav:justify-center group-data-[collapsed=true]/nav:px-0 ${
+              helpActive
+                ? "border-white/20 bg-white/[0.12] text-white"
+                : "border-white/[0.08] bg-white/[0.03] text-white/85 hover:border-white/15 hover:bg-white/[0.08] hover:text-white"
+            }`}
+          >
+            <NavIcon name="support" />
+            <Label>Help</Label>
+          </Link>
+          <Link
+            to={`${BASE}/settings`}
+            title="Settings"
+            aria-current={settingsActive ? "page" : undefined}
+            className={`group/settings flex h-9 w-full items-center gap-2.5 rounded-lg border px-2.5 text-[13.5px] font-medium transition duration-150 group-data-[collapsed=true]/nav:mx-auto group-data-[collapsed=true]/nav:h-9 group-data-[collapsed=true]/nav:w-9 group-data-[collapsed=true]/nav:justify-center group-data-[collapsed=true]/nav:px-0 ${
+              settingsActive
+                ? "border-brand-gold-400/60 bg-brand-gold-500/[0.20] text-white"
+                : "border-brand-gold-500/25 bg-brand-gold-500/[0.08] text-white/95 hover:border-brand-gold-500/45 hover:bg-brand-gold-500/[0.14] hover:text-white"
+            }`}
+          >
+            <span
+              className={`flex shrink-0 items-center justify-center transition ${
+                settingsActive
+                  ? "text-brand-gold-400"
+                  : "text-brand-gold-400/90 group-hover/settings:text-brand-gold-400"
+              }`}
+            >
+              <NavIcon name="settings" />
+            </span>
+            <Label>Settings</Label>
+          </Link>
+        </div>
 
-        <div
-          className={`flex items-center gap-1 border-t border-white/[0.08] pt-3 group-data-[collapsed=true]/nav:flex-col group-data-[collapsed=true]/nav:gap-2`}
-        >
-          <div className={`min-w-0 flex-1 group-data-[collapsed=true]/nav:flex-none`}>
+        <div className="mt-2.5 flex items-center gap-1 border-t border-white/[0.08] pt-2.5 group-data-[collapsed=true]/nav:flex-col group-data-[collapsed=true]/nav:gap-2">
+          <div className="min-w-0 flex-1 group-data-[collapsed=true]/nav:flex-none">
             <StoreSwitcher variant="rail" collapsed={!drawer && collapsed} />
           </div>
           <AssistantButton />
@@ -1201,10 +1218,12 @@ function useDismiss(ref, open, close) {
   }, [ref, open, close]);
 }
 
-function StoreAvatar({ name, size = "h-7 w-7 text-xs" }) {
+function StoreAvatar({ name, size = "h-7 w-7 text-xs", className = "" }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-lg bg-violet-600 font-bold uppercase text-white ${size}`}
+      className={`flex shrink-0 items-center justify-center rounded-lg font-bold uppercase ${
+        className || "bg-violet-600 text-white"
+      } ${size}`}
     >
       {(name || "S").trim().charAt(0)}
     </span>
@@ -1451,16 +1470,20 @@ function StoreSwitcher({ variant = "bar", collapsed = false }) {
         title={rail ? active?.storeName || "No store yet" : undefined}
         className={
           rail
-            ? `flex h-11 w-full min-w-0 items-center gap-2.5 rounded-xl px-1.5 text-white transition hover:bg-white/[0.06] ${collapsed ? "justify-center" : ""}`
+            ? `flex h-10 w-full min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-white transition duration-150 hover:bg-white/[0.07] ${collapsed ? "justify-center" : ""}`
             : "flex h-10 min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 hover:border-slate-300 hover:bg-slate-100 transition"
         }
       >
-        <StoreAvatar name={active?.storeName} size={rail ? "h-8 w-8 text-xs" : "h-7 w-7 text-xs"} />
+        <StoreAvatar
+          name={active?.storeName}
+          size={rail ? "h-7 w-7 text-xs" : "h-7 w-7 text-xs"}
+          className={rail ? "bg-brand-gold-500 text-ink ring-1 ring-brand-gold-400/50" : ""}
+        />
         {!collapsed && (
           <span
             className={
               rail
-                ? "min-w-0 flex-1 truncate text-left text-[15px] font-semibold"
+                ? "min-w-0 flex-1 truncate text-left text-[13.5px] font-semibold text-white/95"
                 : "hidden max-w-[160px] truncate text-sm font-semibold text-ink sm:inline"
             }
           >
@@ -1585,13 +1608,15 @@ function ProfileMenu({ variant = "bar" }) {
         title={rail ? "Account" : undefined}
         className={
           rail
-            ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:bg-white/[0.08]"
+            ? "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-150 hover:bg-white/[0.08]"
             : "flex h-11 items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100 transition sm:pr-3"
         }
       >
         <span
           className={`flex items-center justify-center rounded-full text-sm font-semibold ${
-            rail ? "h-7 w-7 bg-white text-xs text-ink" : "h-9 w-9 bg-ink text-white"
+            rail
+              ? "h-7 w-7 bg-white/95 text-xs text-ink ring-1 ring-brand-gold-500/40"
+              : "h-9 w-9 bg-ink text-white"
           }`}
         >
           A
@@ -1655,13 +1680,13 @@ function NotificationsButton({ tone = "rail" }) {
       type="button"
       aria-label="Notifications"
       title="Notifications"
-      className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
+      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition duration-150 ${
         tone === "rail"
-          ? "text-white/70 hover:bg-white/[0.08] hover:text-white"
+          ? "text-white/75 hover:bg-white/[0.08] hover:text-white"
           : "text-white hover:bg-white/10"
       }`}
     >
-      <Bell className="h-5 w-5" strokeWidth={1.75} />
+      <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
       <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-ink" />
     </button>
   );
