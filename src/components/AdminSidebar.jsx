@@ -745,16 +745,20 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
         aria-label="Search"
         title="Search"
         onClick={onExpand}
-        className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-ink text-white/70 transition hover:text-white"
+        className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-brand-gold-400/90 transition duration-150 hover:border-brand-gold-500/50 hover:bg-white/[0.08] hover:text-brand-gold-400"
       >
-        <Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+        <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </button>
     );
   }
 
   return (
-    <label className="group flex h-10 items-center gap-2.5 rounded-xl bg-transparent px-3 text-white/55 transition focus-within:text-white">
-      <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+    <label className="group flex h-9 w-full items-center gap-2 rounded-lg border border-white/12 bg-white/[0.04] px-3 transition duration-150 hover:border-brand-gold-500/50 hover:bg-white/[0.07] focus-within:border-brand-gold-400 focus-within:bg-white/[0.08]">
+      <Search
+        className="h-4 w-4 shrink-0 text-brand-gold-400/85 transition group-hover:text-brand-gold-400 group-focus-within:text-brand-gold-400"
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
       <input
         ref={inputRef}
         type="text"
@@ -770,7 +774,7 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
           }
         }}
         style={{ outline: "none", boxShadow: "none" }}
-        className="w-full min-w-0 bg-transparent text-[15px] text-white outline-none placeholder:text-white/55"
+        className="w-full min-w-0 bg-transparent text-[13.5px] text-white/95 outline-none placeholder:text-white/50"
       />
       {query ? (
         <button
@@ -781,12 +785,14 @@ function NavSearch({ inputRef, query, setQuery, onSubmit, collapsed, onExpand })
             setQuery("");
             inputRef?.current?.focus();
           }}
-          className="shrink-0 text-white/55 transition hover:text-white"
+          className="shrink-0 rounded p-0.5 text-white/50 transition hover:bg-white/10 hover:text-white"
         >
-          <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         </button>
       ) : (
-        <kbd className="shrink-0 font-sans text-[13px] text-[rgba(24,24,27,0.65)]">⌘K</kbd>
+        <kbd className="shrink-0 font-sans text-[11px] font-medium tracking-wide text-white/40 transition group-focus-within:text-white/55">
+          ⌘K
+        </kbd>
       )}
     </label>
   );
