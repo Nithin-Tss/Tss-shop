@@ -1,15 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig()),
   apiGet: vi.fn(async () => ({ ok: true, data: { messages: [] } })),
   apiPost: vi.fn(async () => ({ ok: true, data: { messages: [] } })),
+  apiUpload: vi.fn(async () => ({
+    ok: true,
+    data: { id: "img-1", name: "shot.png", url: "https://example.com/s/_img/img-1" },
+  })),
 }));
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/featureFlags", () => ({ useFlag: () => flag.on }));
 
+import { apiPost, apiUpload } from "@/lib/api";
 import HelpWidget, { Widget } from "@/components/HelpWidget";
 import { openHelpChat } from "@/lib/helpChat";
 
@@ -193,5 +198,104 @@ describe("HelpWidget", () => {
     mount({ load });
     expect(await screen.findByText("One of our executives will contact you.")).toBeTruthy();
     expect(screen.getByLabelText("Message to support").disabled).toBe(false);
+  });
+
+  it("hides attachments in AI chat and sends uploaded attachment IDs in human support chat", async () => {
+    apiUpload.mockClear();
+    apiPost.mockReset();
+    apiPost.mockResolvedValue({
+      ok: true,
+      data: {
+        messages: [
+          {
+            id: "m1",
+            senderType: "owner",
+            body: "Here is the screenshot",
+            attachments: ["https://example.com/s/_img/img-1"],
+            createdAt: "2026-12-21T10:00:00Z",
+          },
+        ],
+      },
+    });
+
+    mount();
+    expect(screen.queryByRole("button", { name: "Attach image" })).toBeNull();
+    ask("How do I add a domain?");
+    await screen.findByText("Open Settings > Domains.");
+    // Still hidden while talking to the AI assistant
+    expect(screen.queryByRole("button", { name: "Attach image" })).toBeNull();
+
+    // Switch to human support
+    fireEvent.click(screen.getByRole("button", { name: "Talk to a human" }));
+    await screen.findByLabelText("Message to support");
+    expect(screen.getByRole("button", { name: "Attach image" })).toBeTruthy();
+
+    const file = new File(["png"], "shot.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Attach images"), { target: { files: [file] } });
+    expect(await screen.findByRole("img", { name: "shot.png" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Message to support"), {
+      target: { value: "Here is the screenshot" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith("/api/v1/support/tickets/t1/messages/", {
+        message: "Here is the screenshot",
+        attachments: ["img-1"],
+      })
+    );
+    const thumbBtn = await screen.findByRole("button", { name: "View Attachment 1" });
+    fireEvent.click(thumbBtn);
+
+    const dialog = screen.getByRole("dialog", { name: "Attachment 1" });
+    expect(dialog).toBeTruthy();
+    expect(within(dialog).getByText("100%")).toBeTruthy();
+
+    // Clicking the image toggles zoom without closing
+    fireEvent.click(within(dialog).getByRole("img", { name: "Attachment 1" }));
+    expect(within(dialog).getByText("200%")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Attachment 1" })).toBeTruthy();
+
+    // Zoom in/out buttons across full 50%-400% range
+    const zoomIn = within(dialog).getByRole("button", { name: "Zoom in" });
+    const zoomOut = within(dialog).getByRole("button", { name: "Zoom out" });
+    fireEvent.click(zoomIn);
+    expect(within(dialog).getByText("250%")).toBeTruthy();
+    fireEvent.click(zoomIn);
+    expect(within(dialog).getByText("300%")).toBeTruthy();
+    fireEvent.click(zoomIn);
+    expect(within(dialog).getByText("400%")).toBeTruthy();
+    expect(zoomIn.disabled).toBe(true);
+
+    // Step back down to 50% minimum
+    for (const label of ["300%", "250%", "200%", "150%", "125%", "100%", "75%", "50%"]) {
+      fireEvent.click(zoomOut);
+      expect(within(dialog).getByText(label)).toBeTruthy();
+    }
+    expect(zoomOut.disabled).toBe(true);
+
+    // Close via Close button
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close image preview" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // Close via Escape
+    fireEvent.click(thumbBtn);
+    expect(screen.getByRole("dialog", { name: "Attachment 1" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // Close via backdrop click
+    fireEvent.click(thumbBtn);
+    fireEvent.click(screen.getByRole("dialog", { name: "Attachment 1" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // Handles broken image URL gracefully
+    fireEvent.click(thumbBtn);
+    const retryDialog = screen.getByRole("dialog", { name: "Attachment 1" });
+    fireEvent.error(within(retryDialog).getByRole("img", { name: "Attachment 1" }));
+    expect(within(retryDialog).getByText("Image could not be loaded.")).toBeTruthy();
+    fireEvent.click(within(retryDialog).getByRole("button", { name: "Close image preview" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

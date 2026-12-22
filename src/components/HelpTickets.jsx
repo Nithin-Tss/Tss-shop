@@ -150,29 +150,173 @@ export function PaperclipIcon({ className = "h-4 w-4" }) {
   );
 }
 
+const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4];
+
+function CloseIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}
+
+function ImagePreviewModal({ image, onClose }) {
+  const [zoom, setZoom] = useState(1);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
+
+  const zoomOut = () => {
+    setZoom((z) => [...ZOOM_STEPS].reverse().find((s) => s < z) ?? ZOOM_STEPS[0]);
+  };
+  const zoomIn = () => {
+    setZoom((z) => ZOOM_STEPS.find((s) => s > z) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1]);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={image.name}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex flex-col bg-ink/85 backdrop-blur-[2px]"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="flex shrink-0 items-center justify-between gap-3 border-b border-white/15 bg-ink/80 px-4 py-3 text-white sm:px-6"
+      >
+        <p className="min-w-0 truncate text-sm font-medium">{image.name}</p>
+        <div className="flex shrink-0 items-center gap-2">
+          {!failed && (
+            <>
+              <button
+                type="button"
+                aria-label="Zoom out"
+                disabled={zoom <= ZOOM_STEPS[0]}
+                onClick={zoomOut}
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-white/25 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                −
+              </button>
+              <span className="min-w-[3.25rem] text-center text-xs font-medium tabular-nums text-white/90">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+                onClick={zoomIn}
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-white/25 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                +
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            aria-label="Close image preview"
+            title="Close (Esc)"
+            onClick={onClose}
+            className="ml-2 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-white/40 bg-white/15 px-3 text-sm font-semibold text-white transition hover:bg-white/25"
+          >
+            <CloseIcon className="h-4 w-4 text-white" />
+            <span>Close</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={`flex flex-1 overflow-auto p-4 sm:p-8 ${
+          zoom > 1 ? "items-start justify-start" : "items-center justify-center"
+        }`}
+      >
+        {failed ? (
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="rounded-xl border border-white/20 bg-ink/90 px-6 py-5 text-center text-sm text-white/90"
+          >
+            <p className="font-medium">Image could not be loaded.</p>
+            <p className="mt-1 text-xs text-white/70">
+              The file may have been removed or its URL is invalid.
+            </p>
+          </div>
+        ) : (
+          <img
+            src={image.url}
+            alt={image.name}
+            onError={() => setFailed(true)}
+            onClick={(event) => {
+              event.stopPropagation();
+              setZoom((z) => (z > 1 ? 1 : 2));
+            }}
+            style={
+              zoom > 1
+                ? { width: `${zoom * 100}%`, maxWidth: "none", height: "auto" }
+                : zoom < 1
+                  ? { width: `${zoom * 100}%`, height: "auto" }
+                  : undefined
+            }
+            className={`shrink-0 rounded-md bg-white/5 shadow-2xl transition-[width] duration-150 ${
+              zoom > 1
+                ? "cursor-zoom-out object-contain"
+                : "max-h-full max-w-full cursor-zoom-in object-contain"
+            }`}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function AttachmentList({ attachments, className = "mt-2" }) {
+  const [preview, setPreview] = useState(null);
   const items = (attachments || []).map(normalizeAttachment).filter(Boolean);
   if (items.length === 0) return null;
   return (
-    <ul className={`${className} flex flex-wrap gap-2`}>
-      {items.map((file) => (
-        <li key={file.id}>
-          <a
-            href={file.url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-1"
-            title={file.name}
-          >
-            <img
-              src={file.url}
-              alt={file.name}
-              className="h-20 w-20 rounded-md object-cover ring-1 ring-slate-900/15 transition hover:opacity-90"
-            />
-          </a>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={`${className} flex flex-wrap gap-2`}>
+        {items.map((file) => (
+          <li key={file.id}>
+            <button
+              type="button"
+              onClick={() => setPreview(file)}
+              aria-label={`View ${file.name}`}
+              title={file.name}
+              className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-1"
+            >
+              <img
+                src={file.url}
+                alt={file.name}
+                className="h-20 w-20 cursor-zoom-in rounded-md object-cover ring-1 ring-slate-900/15 transition hover:opacity-90"
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {preview && (
+        <ImagePreviewModal key={preview.id} image={preview} onClose={() => setPreview(null)} />
+      )}
+    </>
   );
 }
 
@@ -351,39 +495,41 @@ export function TicketConversation({ ticketId }) {
   }
 
   return (
-    <>
-      <Link
-        to={LIST_PATH}
-        className="inline-flex items-center gap-1 text-[13px] text-slate-500 hover:underline"
-      >
-        <Icon name="arrow-left" className="h-3.5 w-3.5" /> Support tickets
-      </Link>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold tracking-tight">
-            #{ticket.ticketNumber} · {ticket.subject}
-          </h1>
-          <p className="mt-1 text-[13px] text-slate-500">
-            {categoryLabel(ticket.category)} · Opened {when(ticket.createdAt)}
-            {ticket.executiveName ? ` · ${ticket.executiveName} is helping` : ""}
-          </p>
-        </div>
-        <div className="text-right">
-          <StatusBadge status={ticket.status} />
-          <p className="mt-1 text-[12px] text-slate-500">{STATUS_HELP[ticket.status]}</p>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0">
+        <Link
+          to={LIST_PATH}
+          className="inline-flex items-center gap-1 text-[13px] text-slate-500 hover:underline"
+        >
+          <Icon name="arrow-left" className="h-3.5 w-3.5" /> Support tickets
+        </Link>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="break-words text-[22px] font-semibold tracking-tight sm:text-[24px]">
+              #{ticket.ticketNumber} · {ticket.subject}
+            </h1>
+            <p className="mt-0.5 text-[13px] text-slate-500">
+              {categoryLabel(ticket.category)} · Opened {when(ticket.createdAt)}
+              {ticket.executiveName ? ` · ${ticket.executiveName} is helping` : ""}
+            </p>
+          </div>
+          <div className="text-right">
+            <StatusBadge status={ticket.status} />
+            <p className="mt-1 text-[12px] text-slate-500">{STATUS_HELP[ticket.status]}</p>
+          </div>
         </div>
       </div>
 
-      {ticket.summary && (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <h2 className="text-[12px] font-semibold text-slate-500">What you told us</h2>
-          <p className="mt-1 whitespace-pre-wrap text-[14px] leading-6 text-ink">
-            {ticket.summary}
-          </p>
-        </div>
-      )}
+      <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pb-4 pr-1">
+        {ticket.summary && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <h2 className="text-[12px] font-semibold text-slate-500">What you told us</h2>
+            <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-6 text-ink">
+              {ticket.summary}
+            </p>
+          </div>
+        )}
 
-      <div className="mt-6 space-y-3">
         {ticket.messages.length === 0 ? (
           <p className="text-[13px] text-slate-500">
             No replies yet. Our team will write here once someone picks this up.
@@ -393,16 +539,16 @@ export function TicketConversation({ ticketId }) {
         )}
       </div>
 
-      <form onSubmit={send} className="mt-6 border-t border-slate-200 pt-4">
+      <form onSubmit={send} className="shrink-0 border-t border-slate-200 bg-white pb-4 pt-3">
         <label htmlFor="ticket-reply" className="text-[13px] font-medium">
           {isFinished(ticket.status) ? "Reply to reopen this ticket" : "Your reply"}
         </label>
         <textarea
           id="ticket-reply"
-          rows={3}
+          rows={2}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          className={`${inputClass} mt-1 w-full`}
+          className={`${inputClass} mt-1 max-h-28 w-full resize-y`}
         />
         <AttachmentPreviews images={attach.images} onRemove={attach.remove} />
         {error && (
@@ -410,7 +556,7 @@ export function TicketConversation({ ticketId }) {
             {error}
           </p>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
           <input
             ref={fileInputRef}
             type="file"
@@ -438,6 +584,6 @@ export function TicketConversation({ ticketId }) {
           </button>
         </div>
       </form>
-    </>
+    </div>
   );
 }

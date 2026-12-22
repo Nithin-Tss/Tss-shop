@@ -218,7 +218,7 @@ export function Widget({
 
   async function submit(text) {
     const message = text.trim();
-    if (!message || busy) return;
+    if (!message || busy || attach.uploading) return;
     if (escalated) {
       if (ticketId) await sendToSupport(message);
       return;
@@ -287,6 +287,7 @@ export function Widget({
     setTicketMessages([]);
     setExecutiveJoined(false);
     setExecutiveName("");
+    attach.clear();
   }
 
   function startNewChat() {
@@ -480,60 +481,25 @@ export function Widget({
         </div>
       </div>
 
-      {(escalated ? Boolean(ticketId) : triedAssistant || error) && (
+      {!escalated && (triedAssistant || error) && (
+        /* Always visible, also while the assistant is answering or after a ticket exists */
         <div className="mx-auto w-full max-w-[720px] shrink-0 px-5 sm:px-8">
-          <input
-            ref={fileInputRef}
-            type="file"
-            hidden
-            multiple
-            accept={ACCEPTED_IMAGES}
-            onChange={attach.pick}
-            aria-label="Attach images"
-          />
-          {!escalated && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-ink">Need a person?</p>
-                <p className="text-[12px] text-slate-600">
-                  An executive will contact you. We'll pass on this chat.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={busy || attach.uploading || attach.full}
-                  className={outlineButton}
-                >
-                  <PaperclipIcon className="h-3.5 w-3.5" />
-                  {attach.uploading ? "Uploading…" : "Attach image"}
-                </button>
-                <button
-                  type="button"
-                  onClick={humanPlease}
-                  disabled={busy || attach.uploading}
-                  className={outlineButton}
-                >
-                  Talk to a human
-                </button>
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-ink">Need a person?</p>
+              <p className="text-[12px] text-slate-600">
+                An executive will contact you. We'll pass on this chat.
+              </p>
             </div>
-          )}
-          {escalated && (
-            <div className="flex items-center justify-end pb-1">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={busy || attach.uploading || attach.full}
-                className={outlineButton}
-              >
-                <PaperclipIcon className="h-3.5 w-3.5" />
-                {attach.uploading ? "Uploading…" : "Attach image"}
-              </button>
-            </div>
-          )}
-          <AttachmentPreviews images={attach.images} onRemove={attach.remove} />
+            <button
+              type="button"
+              onClick={humanPlease}
+              disabled={busy || attach.uploading}
+              className={outlineButton}
+            >
+              Talk to a human
+            </button>
+          </div>
         </div>
       )}
 
@@ -547,6 +513,42 @@ export function Widget({
         disabled={escalated && !ticketId}
         label={escalated ? "Message to support" : "Your question"}
         placeholder={escalated ? "Write to our support team…" : "Ask anything about your store…"}
+        above={
+          escalated && ticketId && attach.images.length > 0 ? (
+            <AttachmentPreviews images={attach.images} onRemove={attach.remove} />
+          ) : null
+        }
+        leading={
+          escalated && ticketId ? (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                hidden
+                multiple
+                accept={ACCEPTED_IMAGES}
+                onChange={attach.pick}
+                aria-label="Attach images"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={busy || attach.uploading || attach.full}
+                aria-label={attach.uploading ? "Uploading image" : "Attach image"}
+                title={
+                  attach.full
+                    ? "Maximum 3 images attached"
+                    : attach.uploading
+                      ? "Uploading image…"
+                      : "Attach image (PNG, JPG, WEBP)"
+                }
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 ${chatFocusRing}`}
+              >
+                <PaperclipIcon className="h-4 w-4" />
+              </button>
+            </>
+          ) : null
+        }
       />
     </aside>
   );
