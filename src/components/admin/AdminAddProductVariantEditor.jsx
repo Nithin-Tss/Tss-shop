@@ -117,12 +117,14 @@ function VariantEditor({
       if (!res.ok) {
         const fe = res.fieldErrors || {};
         setSaving(false);
-        setServerErrors({ sku: fe.sku, price: fe.price, compareAt: fe.compare_at_price, weight: fe.weight });
+        setServerErrors({
+          sku: fe.sku,
+          price: fe.price,
+          compareAt: fe.compare_at_price,
+          weight: fe.weight,
+        });
         setError(
-          res.formError ||
-            Object.values(fe)[0] ||
-            res.error ||
-            "The variant couldn't be saved."
+          res.formError || Object.values(fe)[0] || res.error || "The variant couldn't be saved."
         );
         return;
       }
