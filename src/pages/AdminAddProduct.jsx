@@ -2159,7 +2159,12 @@ export function ProductForm({ productId }) {
                       <Field label="SKU" help="Your own stock code" error={fieldErrors.sku}>
                         <input
                           value={sku}
-                          onChange={(e) => setSku(e.target.value)}
+                          onChange={(e) => {
+                            setSku(e.target.value);
+                            if (fieldErrors.sku) {
+                              setFieldErrors((prev) => ({ ...prev, sku: undefined }));
+                            }
+                          }}
                           placeholder="e.g. WINE-ZC-750"
                           className={`${inputClass} ${withError(fieldErrors.sku)}`}
                         />

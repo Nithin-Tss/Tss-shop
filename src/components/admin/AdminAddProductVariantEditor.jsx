@@ -54,8 +54,14 @@ function VariantEditor({
   const [savedStock, setSavedStock] = useState(initialStock);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [serverErrors, setServerErrors] = useState({});
 
-  const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
+  const set = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (serverErrors[key]) {
+      setServerErrors((prev) => ({ ...prev, [key]: undefined }));
+    }
+  };
   const dirty = JSON.stringify([form, stock]) !== JSON.stringify([savedForm, savedStock]);
   const tracked = Boolean(variant) && items.some((i) => i.variant === variant.id);
 
@@ -109,10 +115,12 @@ function VariantEditor({
         ? await apiPatch(`/api/v1/catalog/variants/${id}/`, body)
         : await apiPost("/api/v1/catalog/variants/", { product: productId, ...body });
       if (!res.ok) {
+        const fe = res.fieldErrors || {};
         setSaving(false);
+        setServerErrors({ sku: fe.sku, price: fe.price, compareAt: fe.compare_at_price, weight: fe.weight });
         setError(
           res.formError ||
-            Object.values(res.fieldErrors || {})[0] ||
+            Object.values(fe)[0] ||
             res.error ||
             "The variant couldn't be saved."
         );
@@ -146,17 +154,20 @@ function VariantEditor({
     onSaved({});
   };
 
-  const field = (label, key, input, help) => (
-    <label className="block">
-      <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">{label}</span>
-      {input}
-      {errors[key] ? (
-        <span className="mt-1 block text-[12.5px] text-red-600">{errors[key]}</span>
-      ) : (
-        help && <span className="mt-1 block text-[12.5px] text-slate-500">{help}</span>
-      )}
-    </label>
-  );
+  const field = (label, key, input, help) => {
+    const message = errors[key] || serverErrors[key];
+    return (
+      <label className="block">
+        <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">{label}</span>
+        {input}
+        {message ? (
+          <span className="mt-1 block text-[12.5px] text-red-600">{message}</span>
+        ) : (
+          help && <span className="mt-1 block text-[12.5px] text-slate-500">{help}</span>
+        )}
+      </label>
+    );
+  };
   const disabledField = (label) => (
     <label className="block">
       <span className="mb-1 block text-[12.5px] font-semibold text-slate-700">{label}</span>
@@ -248,7 +259,7 @@ function VariantEditor({
             <input
               value={form.sku}
               onChange={(e) => set("sku", e.target.value)}
-              className={cellInput}
+              className={`${cellInput} ${errors.sku || serverErrors.sku ? "border-red-500 focus:border-red-500" : ""}`}
             />
           )}
           {disabledField("Barcode")}

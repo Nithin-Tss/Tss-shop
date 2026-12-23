@@ -259,6 +259,7 @@ const sampleProducts = [
 function ImportProductsModal({ onClose, onImported }) {
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
+  const [rowErrors, setRowErrors] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState("");
@@ -289,6 +290,7 @@ function ImportProductsModal({ onClose, onImported }) {
     if (!selected) return;
     const message = validateFile(selected);
     setSheet(null);
+    setRowErrors([]);
     if (message) {
       setFile(null);
       setError(message);
@@ -333,6 +335,7 @@ function ImportProductsModal({ onClose, onImported }) {
     if (!sheet || importing || missingRequired.length) return;
     setImporting(true);
     setError("");
+    setRowErrors([]);
 
     // Keep the names for mapped generic columns; a name only makes sense with data behind it
     const nextLabels = {};
@@ -358,15 +361,39 @@ function ImportProductsModal({ onClose, onImported }) {
 
     const rows = buildProductRows(sheet.rows, mapping);
 
+    // Detect duplicate SKUs across the entire file (including across request batches)
+    const skuPositions = new Map();
+    rows.forEach((row, index) => {
+      const sku = (row.sku || "").trim();
+      if (!sku) return;
+      if (!skuPositions.has(sku)) skuPositions.set(sku, []);
+      skuPositions.get(sku).push(index);
+    });
+
     const failures = [];
+    const sendable = [];
+    rows.forEach((row, index) => {
+      const sku = (row.sku || "").trim();
+      const positions = sku ? skuPositions.get(sku) : [];
+      if (sku && positions.length > 1) {
+        const rowNums = positions.map((p) => p + 2).join(", ");
+        failures.push(
+          `Row ${index + 2} (${row.title || "no title"}): SKU '${sku}': Duplicate SKU in uploaded file (rows ${rowNums}). This SKU already exists. Please enter a unique SKU.`
+        );
+      } else {
+        sendable.push({ row, originalIndex: index });
+      }
+    });
+
     let created = 0;
     let skipped = 0;
     let stockUpdated = 0;
     let processed = 0;
 
-    for (let start = 0; start < rows.length; start += IMPORT_BATCH_SIZE) {
-      const batch = rows.slice(start, start + IMPORT_BATCH_SIZE);
-      setProgress(`Importing ${processed} of ${rows.length}...`);
+    for (let start = 0; start < sendable.length; start += IMPORT_BATCH_SIZE) {
+      const chunk = sendable.slice(start, start + IMPORT_BATCH_SIZE);
+      const batch = chunk.map((item) => item.row);
+      setProgress(`Importing ${processed} of ${sendable.length}...`);
 
       const res = await apiPost("/api/v1/catalog/products/bulk/", { products: batch });
 
@@ -374,6 +401,7 @@ function ImportProductsModal({ onClose, onImported }) {
         setImporting(false);
         setProgress("");
         if (created) onImported();
+        setRowErrors(failures);
         setError(
           `${created} of ${rows.length} products imported before the import stopped. ` +
             (res.status === 401
@@ -388,12 +416,13 @@ function ImportProductsModal({ onClose, onImported }) {
       created += res.data.created;
       skipped += res.data.skipped;
       stockUpdated += res.data.stockUpdated || 0;
-      res.data.errors.forEach((e) =>
-        failures.push(
-          `Row ${start + e.index + 2} (${batch[e.index].title || "no title"}): ${e.message}`
-        )
-      );
-      processed += batch.length;
+      res.data.errors.forEach((e) => {
+        const item = chunk[e.index];
+        const rowNumber = (item ? item.originalIndex : start + e.index) + 2;
+        const title = item ? item.row.title : batch[e.index]?.title;
+        failures.push(`Row ${rowNumber} (${title || "no title"}): ${e.message}`);
+      });
+      processed += chunk.length;
     }
 
     setProgress("");
@@ -401,11 +430,13 @@ function ImportProductsModal({ onClose, onImported }) {
     if (created || stockUpdated) onImported();
 
     if (failures.length) {
-      setFile(null);
+      setRowErrors(failures);
       setError(
-        `${created} of ${rows.length} products imported${skipped ? `, ${skipped} already existed` : ""}${stockUpdated ? `, ${stockUpdated} quantities updated` : ""}. ${failures.slice(0, 3).join("; ")}${
-          failures.length > 3 ? `; and ${failures.length - 3} more` : ""
-        }.`
+        `${created} of ${rows.length} products imported. ${failures.length} ${
+          failures.length === 1 ? "row was" : "rows were"
+        } rejected due to errors below.${
+          skipped ? ` ${skipped} skipped.` : ""
+        }${stockUpdated ? ` ${stockUpdated} quantities updated.` : ""}`
       );
       return;
     }
@@ -563,13 +594,22 @@ function ImportProductsModal({ onClose, onImported }) {
           )}
 
           {error && (
-            <p
+            <div
               role="alert"
-              className="mt-3 flex items-start gap-2 rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-700"
+              className="mt-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-700"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
-              {error}
-            </p>
+              <p className="flex items-start gap-2 font-medium">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
+                {error}
+              </p>
+              {rowErrors.length > 0 && (
+                <ul className="mt-2 max-h-40 list-disc space-y-1 overflow-y-auto pl-6 text-xs text-orange-800">
+                  {rowErrors.map((msg, idx) => (
+                    <li key={idx}>{msg}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
 
